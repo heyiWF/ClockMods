@@ -58,6 +58,8 @@ public final class CalendarImportAcceptance extends Instrumentation {
             if ("availability".equals(arguments.getString("mode"))) {
                 checkAvailability(fixture, today);
                 checkCellMarquee();
+            } else if ("document".equals(arguments.getString("mode"))) {
+                checkDocumentImport(fixture);
             } else if ("motion".equals(arguments.getString("mode"))) {
                 checkMenuMotion();
             } else {
@@ -232,15 +234,58 @@ public final class CalendarImportAcceptance extends Instrumentation {
         return frame;
     }
 
+    private android.view.View viewWithText(String text) {
+        java.util.ArrayList<android.view.View> matches = new java.util.ArrayList<>();
+        active.getWindow().getDecorView().findViewsWithText(matches, text, android.view.View.FIND_VIEWS_WITH_TEXT);
+        for (android.view.View view : matches) if (view.isShown()) return view;
+        throw new AssertionError("Missing visible view: " + text);
+    }
+
+    private void checkSwitchMotion(String label) {
+        java.util.Set<Integer> thumbPositions = new java.util.HashSet<>();
+        java.util.Set<Integer> verticalPositions = new java.util.HashSet<>();
+        com.google.android.material.materialswitch.MaterialSwitch[] target = new com.google.android.material.materialswitch.MaterialSwitch[1];
+        android.view.ViewTreeObserver.OnPreDrawListener sample = () -> {
+            int[] xy = new int[2];
+            target[0].getLocationOnScreen(xy);
+            verticalPositions.add(xy[1]);
+            thumbPositions.add(target[0].getThumbDrawable().getBounds().centerX());
+            return true;
+        };
+        onUi(() -> {
+            target[0] = (com.google.android.material.materialswitch.MaterialSwitch) viewWithText(label);
+            sample.onPreDraw();
+            target[0].getViewTreeObserver().addOnPreDrawListener(sample);
+            target[0].performClick();
+        });
+        SystemClock.sleep(500);
+        onUi(() -> {
+            target[0].getViewTreeObserver().removeOnPreDrawListener(sample);
+            sample.onPreDraw();
+            check(viewWithText(label) == target[0] && verticalPositions.size() == 1,
+                    "switch remains attached at the same position: " + label);
+            check(thumbPositions.size() > 2, "switch thumb traverses intermediate frames: " + thumbPositions);
+        });
+    }
+
     private void checkAvailability(byte[] fixture, LocalDate date) throws Exception {
-        UserCalendarStore.Source first = store.importStream(new ByteArrayInputStream(fixture), "First.ics");
+        UserCalendarStore.Source first = store.importStream(new ByteArrayInputStream(fixture), "First.ics",
+                "https://example.invalid/calendar.ics", false);
         byte[] other = new String(fixture, StandardCharsets.UTF_8).replace("Team sync", "Second meeting")
                 .getBytes(StandardCharsets.UTF_8);
         UserCalendarStore.Source second = store.importStream(new ByteArrayInputStream(other), "Second.ics");
         check(awaitEvents(date, 6).size() == 6, "both imports initially available");
         launch(new Intent(context, CalendarManagerActivity.class));
         String toggle = active.getString(R.string.calendar_import_enabled);
-        check(waitText(toggle, true) && click(toggle), "calendar switch accepts a tap");
+        check(waitText(toggle, true), "calendar switch is visible");
+        String subscription = active.getString(R.string.calendar_sync_enabled);
+        checkSwitchMotion(subscription);
+        check(store.files().stream().anyMatch(it -> it.id.equals(first.id) && it.syncEnabled),
+                "subscription switch persists on the same file");
+        checkSwitchMotion(toggle);
+        String carousel = active.getString(R.string.calendar_import_carousel);
+        checkSwitchMotion(carousel);
+        check(click(carousel), "restore original date carousel setting");
         List<UserCalendarStore.Occurrence> visible = awaitEvents(date, 3);
         check(visible.size() == 3 && visible.stream().allMatch(it -> it.source.id.equals(second.id)),
                 "disabled calendar leaves only the sibling calendar's events");
@@ -322,6 +367,16 @@ public final class CalendarImportAcceptance extends Instrumentation {
             until=SystemClock.uptimeMillis()+10000;
             while(store.files().size()!=count && SystemClock.uptimeMillis()<until)SystemClock.sleep(100);
             check(store.files().size()==count,"manager deletes file");
+            String deleted = active.getString(R.string.calendar_import_deleted);
+            check(waitText(deleted, true), "delete result is shown");
+            onUi(() -> {
+                android.widget.TextView message = (android.widget.TextView) viewWithText(deleted);
+                android.view.View body = (android.view.View) message.getParent();
+                check(body.getPaddingTop() == body.getPaddingBottom()
+                                && message.getPaddingTop() == message.getPaddingBottom() && !message.getIncludeFontPadding(),
+                        "delete result text has symmetric vertical space");
+            });
+            screenshot("delete-result");
         } finally {if(picker!=null)removeMonitor(picker);closeScreen();context.getContentResolver().delete(uri,null,null);}
     }
     private List<UserCalendarStore.Occurrence> awaitEvents(LocalDate date,int expected) {

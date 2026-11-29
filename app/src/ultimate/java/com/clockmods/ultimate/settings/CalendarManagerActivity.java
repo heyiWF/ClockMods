@@ -23,6 +23,7 @@ import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.color.DynamicColors;
 import com.google.android.material.color.MaterialColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.android.material.materialswitch.MaterialSwitch;
 import com.google.android.material.progressindicator.LinearProgressIndicator;
 import com.google.android.material.floatingactionbutton.FloatingActionButton;
 
@@ -30,6 +31,11 @@ import com.google.android.material.floatingactionbutton.FloatingActionButton;
 public final class CalendarManagerActivity extends AppCompatActivity {
     private LinearLayout content;
     private ScrollView scroll;
+    private final java.util.Map<String, SourceCard> cards = new java.util.LinkedHashMap<>();
+    private LinearLayout results, sources, empty, progress;
+    private java.util.List<CalendarImportModel.Result> shownResults;
+    private MaterialSwitch carousel;
+    private boolean binding;
     private MaterialToolbar toolbar;
     private FloatingActionButton add;
     private View menuScrim;
@@ -121,73 +127,125 @@ public final class CalendarManagerActivity extends AppCompatActivity {
         getOnBackPressedDispatcher().addCallback(this, closeMenu);
         if (savedInstanceState != null && savedInstanceState.getBoolean("import_menu"))
             setMenuExpanded(true, false);
+        buildLibrary();
         model.state.observe(this, ignored -> render());
         UserCalendarStore.get(this).changes.observe(this, ignored -> render());
     }
-    private void render() {
-        int scrollY = scroll.getScrollY();
-        content.removeAllViews(); add.setEnabled(!model.busy);
-        if (model.busy && menuExpanded) setMenuExpanded(false, true);
+    private void buildLibrary() {
         text(content, getString(R.string.calendar_import_summary), 16, false, false);
-        com.google.android.material.materialswitch.MaterialSwitch carousel = new com.google.android.material.materialswitch.MaterialSwitch(this);
-        carousel.setText(R.string.calendar_import_carousel); carousel.setMinHeight(dp(48));
-        carousel.setChecked(UserCalendarStore.get(this).showInDateCarousel());
-        carousel.setOnCheckedChangeListener((button, checked) -> UserCalendarStore.get(this).setShowInDateCarousel(checked));
+        carousel = new MaterialSwitch(this);
+        carousel.setText(R.string.calendar_import_carousel);
+        carousel.setMinHeight(dp(48));
+        carousel.setOnCheckedChangeListener((button, checked) -> {
+            if (!binding) UserCalendarStore.get(this).setShowInDateCarousel(checked);
+        });
         content.addView(carousel, new LinearLayout.LayoutParams(-1, -2));
         text(content, getString(R.string.calendar_import_carousel_hint), 14, false, true);
-        if (model.busy) {
-            LinearProgressIndicator progress = new LinearProgressIndicator(this);
-            progress.setIndeterminate(true); content.addView(progress, new LinearLayout.LayoutParams(-1, dp(8)));
-            text(content, getString(R.string.calendar_import_busy), 14, false, true);
-        }
-        for (CalendarImportModel.Result result : model.results) {
-            TextView message = text(card(com.google.android.material.R.attr.colorSecondaryContainer),
-                    getString(result.message, result.name), 14, false, false);
-            message.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
-        }
-        if (UserCalendarStore.get(this).files().isEmpty()) {
-            LinearLayout empty = card(com.google.android.material.R.attr.colorSurfaceContainerLow);
+        progress = section();
+        LinearProgressIndicator indicator = new LinearProgressIndicator(this);
+        indicator.setIndeterminate(true);
+        progress.addView(indicator, new LinearLayout.LayoutParams(-1, dp(8)));
+        text(progress, getString(R.string.calendar_import_busy), 14, false, true);
+        results = section();
+        empty = card(content, com.google.android.material.R.attr.colorSurfaceContainerLow);
+        text(empty, getString(R.string.calendar_import_empty), 22, true, false);
+        text(empty, getString(R.string.calendar_import_empty_hint), 15, false, true);
+        sources = section();
+    }
 
-            text(empty, getString(R.string.calendar_import_empty), 22, true, false);
-            text(empty, getString(R.string.calendar_import_empty_hint), 15, false, true);
-        }
-        for (UserCalendarStore.Source source : UserCalendarStore.get(this).files()) {
-            LinearLayout group = card(com.google.android.material.R.attr.colorSurfaceContainerLow);
-            text(group, source.title, 22, true, false).setAccessibilityHeading(true);
-            com.google.android.material.materialswitch.MaterialSwitch enabled =
-                    new com.google.android.material.materialswitch.MaterialSwitch(this);
-            enabled.setText(R.string.calendar_import_enabled);
-            enabled.setMinHeight(dp(48));
-            enabled.setChecked(source.enabled);
-            enabled.setEnabled(!model.busy);
-            enabled.setOnCheckedChangeListener((button, value) -> model.setEnabled(source.id, value));
-            group.addView(enabled, new LinearLayout.LayoutParams(-1, -2));
-            text(group, source.name, 16, false, false);
-            text(group, getString(R.string.calendar_import_count, source.eventCount,
-                    android.text.format.Formatter.formatShortFileSize(this, source.bytes)), 14, false, true);
-            if (UserCalendarStore.get(this).error(source.id) != null)
-                text(group, getString(R.string.calendar_import_query_error), 14, false, true);
-            if (source.enabled && !source.sourceUrl.isEmpty()) {
-                com.google.android.material.materialswitch.MaterialSwitch sync = subscriptionSwitch(source.syncEnabled, !model.busy);
-                sync.setOnCheckedChangeListener((button, checked) -> model.setSyncEnabled(source.id, checked));
-                group.addView(sync, new LinearLayout.LayoutParams(-1, -2));
-                if (source.lastSyncedAt > 0) text(group, getString(R.string.calendar_sync_last,
-                        java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT, java.text.DateFormat.SHORT)
-                                .format(new java.util.Date(source.lastSyncedAt))), 14, false, true);
-                if (source.syncFailed) text(group, getString(R.string.calendar_sync_failed), 14, false, true);
-                if (source.syncEnabled) {
-                    MaterialButton refresh = new MaterialButton(this, null, androidx.appcompat.R.attr.borderlessButtonStyle);
-                    refresh.setText(R.string.calendar_sync_now); refresh.setEnabled(!model.busy);
-                    refresh.setOnClickListener(view -> model.syncNow(source)); group.addView(refresh);
+    private LinearLayout section() {
+        LinearLayout section = new LinearLayout(this);
+        section.setOrientation(LinearLayout.VERTICAL);
+        content.addView(section, new LinearLayout.LayoutParams(-1, -2));
+        return section;
+    }
+
+    private void render() {
+        binding = true;
+        try {
+            UserCalendarStore store = UserCalendarStore.get(this);
+            if (carousel.isChecked() != store.showInDateCarousel()) carousel.setChecked(store.showInDateCarousel());
+            add.setEnabled(!model.busy);
+            if (model.busy && menuExpanded) setMenuExpanded(false, true);
+            progress.setVisibility(model.busy && !model.savingSwitches() ? View.VISIBLE : View.GONE);
+            if (shownResults != model.results) {
+                shownResults = model.results;
+                results.removeAllViews();
+                for (CalendarImportModel.Result result : shownResults) {
+                    LinearLayout body = card(results, com.google.android.material.R.attr.colorSecondaryContainer);
+                    body.setPadding(dp(20), dp(12), dp(20), dp(12));
+                    TextView message = text(body, getString(result.message, result.name), 14, false, false);
+                    message.setIncludeFontPadding(false);
+                    message.setGravity(Gravity.CENTER_VERTICAL);
+                    message.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
                 }
             }
-            MaterialButton remove = new MaterialButton(this, null, androidx.appcompat.R.attr.borderlessButtonStyle);
+            java.util.List<UserCalendarStore.Source> files = store.files();
+            ((View) empty.getParent()).setVisibility(files.isEmpty() ? View.VISIBLE : View.GONE);
+            java.util.Set<String> retained = new java.util.HashSet<>();
+            for (UserCalendarStore.Source file : files) retained.add(file.id);
+            cards.entrySet().removeIf(entry -> {
+                if (retained.contains(entry.getKey())) return false;
+                sources.removeView(entry.getValue().card);
+                return true;
+            });
+            for (int i = 0; i < files.size(); i++) {
+                UserCalendarStore.Source file = files.get(i);
+                SourceCard row = cards.get(file.id);
+                if (row == null) {
+                    row = new SourceCard(file);
+                    cards.put(file.id, row);
+                }
+                if (sources.indexOfChild(row.card) != i) {
+                    sources.removeView(row.card);
+                    sources.addView(row.card, i);
+                }
+                row.bind(file);
+            }
+        } finally {
+            binding = false;
+        }
+    }
+
+    private final class SourceCard {
+        final LinearLayout group = card(sources, com.google.android.material.R.attr.colorSurfaceContainerLow);
+        final View card = (View) group.getParent();
+        final TextView title, name, count, error, lastSync, failed;
+        final MaterialSwitch enabled, sync;
+        final MaterialButton refresh, remove;
+        UserCalendarStore.Source source;
+
+        SourceCard(UserCalendarStore.Source file) {
+            source = file;
+            title = text(group, "", 22, true, false);
+            title.setAccessibilityHeading(true);
+            enabled = new MaterialSwitch(CalendarManagerActivity.this);
+            enabled.setText(R.string.calendar_import_enabled);
+            enabled.setMinHeight(dp(48));
+            enabled.setOnCheckedChangeListener((button, value) -> {
+                if (!binding) model.setEnabled(source.id, value);
+            });
+            group.addView(enabled, new LinearLayout.LayoutParams(-1, -2));
+            name = text(group, "", 16, false, false);
+            count = text(group, "", 14, false, true);
+            error = text(group, getString(R.string.calendar_import_query_error), 14, false, true);
+            sync = subscriptionSwitch(false, true);
+            sync.setOnCheckedChangeListener((button, value) -> {
+                if (!binding) model.setSyncEnabled(source.id, value);
+            });
+            group.addView(sync, new LinearLayout.LayoutParams(-1, -2));
+            lastSync = text(group, "", 14, false, true);
+            failed = text(group, getString(R.string.calendar_sync_failed), 14, false, true);
+            refresh = new MaterialButton(CalendarManagerActivity.this, null, androidx.appcompat.R.attr.borderlessButtonStyle);
+            refresh.setText(R.string.calendar_sync_now);
+            refresh.setOnClickListener(view -> model.syncNow(source));
+            group.addView(refresh);
+            remove = new MaterialButton(CalendarManagerActivity.this, null, androidx.appcompat.R.attr.borderlessButtonStyle);
             remove.setText(R.string.calendar_import_delete); remove.setIconResource(R.drawable.import_ic_delete);
             remove.setTextColor(color(androidx.appcompat.R.attr.colorError));
             remove.setIconTint(ColorStateList.valueOf(color(androidx.appcompat.R.attr.colorError)));
-            remove.setContentDescription(getString(R.string.calendar_import_delete) + " " + source.name);
-            remove.setMinHeight(dp(48)); remove.setEnabled(!model.busy);
-            remove.setOnClickListener(view -> new com.clockmods.ultimate.navigation.PredictiveAlertDialogBuilder(this)
+            remove.setMinHeight(dp(48));
+            remove.setOnClickListener(view -> new com.clockmods.ultimate.navigation.PredictiveAlertDialogBuilder(CalendarManagerActivity.this)
                     .setTitle(R.string.calendar_import_delete)
                     .setMessage(getString(R.string.calendar_import_delete_confirm, source.name))
                     .setNegativeButton(android.R.string.cancel, null)
@@ -195,7 +253,33 @@ public final class CalendarManagerActivity extends AppCompatActivity {
             LinearLayout.LayoutParams action = new LinearLayout.LayoutParams(-2, -2);
             action.gravity = Gravity.END; group.addView(remove, action);
         }
-        content.post(() -> scroll.scrollTo(0, scrollY));
+
+        void bind(UserCalendarStore.Source file) {
+            source = file;
+            boolean available = model.enabled(file);
+            boolean subscribed = model.syncEnabled(file);
+            title.setText(file.title);
+            name.setText(file.name);
+            count.setText(getString(R.string.calendar_import_count, file.eventCount,
+                    android.text.format.Formatter.formatShortFileSize(CalendarManagerActivity.this, file.bytes)));
+            error.setVisibility(UserCalendarStore.get(CalendarManagerActivity.this).error(file.id) != null ? View.VISIBLE : View.GONE);
+            if (enabled.isChecked() != available) enabled.setChecked(available);
+            if (sync.isChecked() != subscribed) sync.setChecked(subscribed);
+            // Keep subscription controls in place while a switch animates.
+            boolean link = !file.sourceUrl.isEmpty();
+            sync.setVisibility(link ? View.VISIBLE : View.GONE);
+            lastSync.setVisibility(link && file.lastSyncedAt > 0 ? View.VISIBLE : View.GONE);
+            if (link && file.lastSyncedAt > 0) lastSync.setText(getString(R.string.calendar_sync_last,
+                    java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT, java.text.DateFormat.SHORT)
+                            .format(new java.util.Date(file.lastSyncedAt))));
+            failed.setVisibility(link && file.syncFailed ? View.VISIBLE : View.GONE);
+            refresh.setVisibility(link ? View.VISIBLE : View.GONE);
+            sync.setEnabled(available && (!model.busy || model.savingSwitches()));
+            refresh.setEnabled(available && subscribed && !model.busy);
+            enabled.setEnabled(!model.busy || model.savingSwitches());
+            remove.setEnabled(!model.busy);
+            remove.setContentDescription(getString(R.string.calendar_import_delete) + " " + file.name);
+        }
     }
     private void showLinkDialog() {
         com.google.android.material.textfield.TextInputLayout field = new com.google.android.material.textfield.TextInputLayout(this);
@@ -334,13 +418,13 @@ public final class CalendarManagerActivity extends AppCompatActivity {
     @Override protected void onSaveInstanceState(Bundle state) {
         state.putBoolean("import_menu",menuExpanded);super.onSaveInstanceState(state);
     }
-    private LinearLayout card(int colorAttr) {
+    private LinearLayout card(LinearLayout parent, int colorAttr) {
         MaterialCardView card = new MaterialCardView(this);
         card.setRadius(dp(28)); card.setCardElevation(0); card.setStrokeWidth(0); card.setCardBackgroundColor(color(colorAttr));
         LinearLayout body = new LinearLayout(this); body.setOrientation(LinearLayout.VERTICAL);
         body.setPadding(dp(20), dp(16), dp(20), dp(12)); card.addView(body);
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);
-        params.topMargin = dp(16); content.addView(card, params); return body;
+        params.topMargin = dp(16); parent.addView(card, params); return body;
     }
     private TextView text(LinearLayout parent, String value, int size, boolean bold, boolean supporting) {
         TextView text = new TextView(this); text.setText(value); text.setTextSize(size);

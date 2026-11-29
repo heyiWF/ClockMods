@@ -79,17 +79,44 @@ public final class CalendarImportModel extends AndroidViewModel {
         updateSource(id, enabled, false);
     }
 
+    private final java.util.Map<String, Boolean> pendingEnabled = new java.util.HashMap<>();
+    private final java.util.Map<String, Boolean> pendingSync = new java.util.HashMap<>();
+    private int pendingWrites;
+
+    boolean savingSwitches() { return pendingWrites != 0; }
+
+    boolean enabled(UserCalendarStore.Source source) {
+        return pendingEnabled.getOrDefault(source.id, source.enabled);
+    }
+
+    boolean syncEnabled(UserCalendarStore.Source source) {
+        return pendingSync.getOrDefault(source.id, source.syncEnabled);
+    }
+
     private void updateSource(String id, boolean enabled, boolean sync) {
-        if (busy) return; busy=true; state.setValue(1);
+        if (busy && !savingSwitches()) return;
+        (sync ? pendingSync : pendingEnabled).put(id, enabled);
+        pendingWrites++;
+        busy = true;
+        state.setValue(1);
         worker.execute(() -> {
-            List<Result> next=new ArrayList<>();
+            boolean saved;
             try {
                 UserCalendarStore store = UserCalendarStore.get(getApplication());
                 if (sync) store.setSyncEnabled(id, enabled);
                 else store.setEnabled(id, enabled);
-            }
-            catch (Exception failure) { next.add(new Result(R.string.calendar_sync_failed, "")); }
-            results=next; busy=false; state.postValue(2);
+                saved = true;
+            } catch (Exception failure) { saved = false; }
+            final boolean success = saved;
+            new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
+                if (!success) results = java.util.Collections.singletonList(new Result(R.string.calendar_sync_failed, ""));
+                if (--pendingWrites == 0) {
+                    pendingSync.clear();
+                    pendingEnabled.clear();
+                    busy = false;
+                }
+                state.setValue(2);
+            });
         });
     }
     public void syncNow(UserCalendarStore.Source source) {
