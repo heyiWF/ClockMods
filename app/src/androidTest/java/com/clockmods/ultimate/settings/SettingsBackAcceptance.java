@@ -299,7 +299,20 @@ public final class SettingsBackAcceptance extends Instrumentation {
                 previous = alpha;
             }
             verify(!hasText(homeLabel), "Detail page did not cover the settings home");
-            if ("keys".equals(mode)) {
+            if ("arrow".equals(mode)) {
+                android.view.ViewGroup content = detail.findViewById(android.R.id.content);
+                android.view.ViewGroup host = (android.view.ViewGroup) content.getChildAt(0);
+                android.view.View page = host.getChildAt(host.getChildCount() - 1);
+                java.util.concurrent.atomic.AtomicBoolean moved = new java.util.concurrent.atomic.AtomicBoolean();
+                runOnMainSync(() -> page.getViewTreeObserver().addOnPreDrawListener(() -> {
+                    if (page.getTranslationX() > 0 && page.getScaleX() < 1f) moved.set(true);
+                    return true;
+                }));
+                clickText(detail.getString(R.string.ultimate_back_to_settings));
+                settle();
+                verify(moved.get() && detail.isFinishing() && hasText(homeLabel),
+                        "toolbar arrow animates detail offscreen and returns to settings home");
+            } else if ("keys".equals(mode)) {
                 sendKeyDownUpSync(KeyEvent.KEYCODE_BACK);
                 settle();
             } else {

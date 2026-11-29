@@ -874,7 +874,10 @@ public class UltimateSettingsActivity extends AppCompatActivity {
         } else {
             toolbar.setNavigationIcon(R.drawable.ultimate_ic_arrow_back);
             toolbar.setNavigationIconTint(onSurfaceColor());
-            toolbar.setNavigationOnClickListener(view -> finishAfterTransition());
+            toolbar.setNavigationOnClickListener(view -> {
+                if (detailPage) getOnBackPressedDispatcher().onBackPressed();
+                else finishAfterTransition();
+            });
             toolbar.setNavigationContentDescription(detailPage
                     ? R.string.ultimate_back_to_settings
                     : R.string.ultimate_close_settings);

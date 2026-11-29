@@ -154,10 +154,16 @@ public final class PageCardBack extends OnBackPressedCallback {
 
     @Override public void handleOnBackPressed() {
         if (finished) return;
-        // Without a gesture preview the Activity keeps its ordinary exit transition.
-        if (scrim.getVisibility() != View.VISIBLE || page.getWidth() == 0) {
+        if (page.getWidth() == 0) {
             activity.finishAfterTransition();
             return;
+        }
+        if (scrim.getVisibility() != View.VISIBLE) {
+            cancelEnter();
+            fromLeft = true;
+            pivotY = page.getHeight() / 2f;
+            apply(0f);
+            scrim.setVisibility(View.VISIBLE);
         }
         finished = true;
         slide(page.getWidth() + GESTURE_SHIFT_DP * density, 380L, () -> {
