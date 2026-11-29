@@ -110,7 +110,7 @@ final class CountdownPage extends LinearLayout {
         add.setIconResource(R.drawable.ultimate_ic_add);
         add.setIconGravity(MaterialButton.ICON_GRAVITY_TEXT_START);
         add.setOnClickListener(v -> edit(null));
-        expanded.addView(add);
+        expanded.addView(add, new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT));
         scroll = new ScrollView(getContext());
         list = new LinearLayout(getContext());
         list.setOrientation(VERTICAL);
@@ -125,12 +125,17 @@ final class CountdownPage extends LinearLayout {
         ProFontApplier.apply(headerArea);
     }
 
-    @Override protected void onSizeChanged(int w, int h, int oldw, int oldh) {
-        super.onSizeChanged(w, h, oldw, oldh);
-        int inset = Math.max(dp(16), (w - dp(648)) / 2);
-        setPadding(inset, dp(8), inset, 0);
-        int groupInset = Math.max(0, (w - 2 * inset - dp(320)) / 2);
-        expanded.setPadding(groupInset, 0, groupInset, 0);
+    @Override protected void onMeasure(int widthSpec, int heightSpec) {
+        int width = MeasureSpec.getSize(widthSpec);
+        int inset = Math.max(dp(16), (width - dp(648)) / 2);
+        setPadding(inset, getPaddingTop(), inset, getPaddingBottom());
+        int gridWidth = Math.min(dp(320), Math.max(0, width - 2 * inset));
+        FrameLayout.LayoutParams params = (FrameLayout.LayoutParams) expanded.getLayoutParams();
+        if (params.width != gridWidth) {
+            params.width = gridWidth;
+            expanded.setLayoutParams(params);
+        }
+        super.onMeasure(widthSpec, heightSpec);
     }
 
     private void setEmpty(boolean value, boolean animate) {

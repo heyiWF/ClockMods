@@ -10,16 +10,25 @@ import android.graphics.Rect;
 import android.os.Bundle;
 import android.os.SystemClock;
 import android.service.notification.StatusBarNotification;
+import android.view.View;
+import android.view.ViewGroup;
 import android.view.accessibility.AccessibilityNodeInfo;
+import androidx.fragment.app.Fragment;
+import com.clockmods.pro.ProTimerFragment;
 import com.clockmods.R;
 import com.clockmods.ultimate.UltimateMainActivity;
 
 /** Device regression checks. Run only against a separate audit application ID. */
 public final class TimingAcceptance extends Instrumentation {
     private int checks;
-    private boolean countdownTest, layoutTest;
+    private String mode;
     private Activity activity;
-    @Override public void onCreate(Bundle args) { super.onCreate(args); countdownTest = "countdowns".equals(args.getString("mode")); layoutTest = "layout".equals(args.getString("mode")); start(); }
+
+    @Override public void onCreate(Bundle args) {
+        super.onCreate(args);
+        mode = args.getString("mode", "");
+        start();
+    }
     private void check(boolean value, String message) {
         checks++;
         if (!value) throw new AssertionError(message);
@@ -31,9 +40,11 @@ public final class TimingAcceptance extends Instrumentation {
             getTargetContext().getSharedPreferences("clockmods_onboarding", 0).edit()
                     .putBoolean("completed", true).commit();
             getTargetContext().getSharedPreferences("clock_prefs", 0).edit()
-                    .putString("clock_language", "en").putInt("screen_orientation", 1).commit();
-            if (countdownTest) checkCountdowns();
-            else if (layoutTest) checkToolLayout();
+                    .putString("clock_language", "en")
+                    .putInt("screen_orientation", "landscapePresets".equals(mode) ? 2 : 1).commit();
+            if ("landscapePresets".equals(mode)) checkLandscapePresets();
+            else if ("countdowns".equals(mode)) checkCountdowns();
+            else if ("layout".equals(mode)) checkToolLayout();
             else { checkNotifications(); checkLaps(); }
             result.putString("stream", "PASS " + checks + " timing checks; SDK " + android.os.Build.VERSION.SDK_INT
                     + "; promoted system UI requires a supporting device.\n");
@@ -43,6 +54,90 @@ public final class TimingAcceptance extends Instrumentation {
             finish(Activity.RESULT_CANCELED, result);
         }
     }
+    private void checkLandscapePresets() {
+        android.content.Context context = getTargetContext();
+        CountdownTimers store = new CountdownTimers(context);
+        for (CountdownTimers.Timer timer : store.all()) store.remove(timer.id);
+        getUiAutomation();
+        activity = startActivitySync(new Intent(context, UltimateMainActivity.class)
+                .putExtra(TimingLiveUpdates.EXTRA_DESTINATION, "countdown").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        try {
+            Rect screen = new Rect();
+            controlBounds(activity.getString(R.string.timer_custom));
+            runOnMainSync(() -> activity.findViewById(android.R.id.content).getGlobalVisibleRect(screen));
+            check(screen.width() > screen.height(), "countdown page opened in landscape");
+            checkPresetResize();
+            for (int[] pair : new int[][]{{5, 10}, {30, 60}}) {
+                Rect left = controlBounds(activity.getString(R.string.timer_minutes, pair[0]));
+                Rect right = controlBounds(activity.getString(R.string.timer_minutes, pair[1]));
+                check(left.right < right.left && Math.abs(left.width() - right.width()) <= 1
+                                && left.top == right.top && left.bottom == right.bottom,
+                        "both presets fully visible and equal in size: " + left + " " + right);
+                check(Math.abs(left.left + right.right - 2 * screen.exactCenterX()) <= 2,
+                        "preset pair centered: " + left + " " + right + " in " + screen);
+            }
+            String custom = activity.getString(R.string.timer_custom);
+            check(Math.abs(controlBounds(custom).exactCenterX() - screen.exactCenterX()) <= 1,
+                    "custom button centered below the preset grid");
+            clickWhenReady(custom);
+            controlBounds("1");
+            getUiAutomation().performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK);
+            for (int minutes : new int[]{5, 10, 30, 60}) {
+                clickWhenReady(activity.getString(R.string.timer_minutes, minutes));
+                check(store.all().size() == 1 && store.all().get(0).duration == minutes * 60_000L,
+                        "expanded preset starts " + minutes + " minutes");
+                clickWhenReady(activity.getString(R.string.countdown_delete));
+                SystemClock.sleep(400);
+            }
+        } finally {
+            runOnMainSync(activity::finish);
+            for (CountdownTimers.Timer timer : store.all()) store.remove(timer.id);
+        }
+    }
+
+    private void checkPresetResize() {
+        // Inspect the first layout at the new width, before another frame can remeasure the grid.
+        Rect left = new Rect();
+        Rect right = new Rect();
+        int[] newWidth = new int[1];
+        runOnMainSync(() -> {
+            for (Fragment fragment : ((UltimateMainActivity) activity).getSupportFragmentManager().getFragments()) {
+                if (!(fragment instanceof ProTimerFragment) || !fragment.isResumed()) continue;
+                ViewGroup page = (ViewGroup) fragment.requireView();
+                int width = page.getWidth();
+                int height = page.getHeight();
+                newWidth[0] = width / 2;
+                int heightSpec = View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY);
+                try {
+                    page.measure(View.MeasureSpec.makeMeasureSpec(newWidth[0], View.MeasureSpec.EXACTLY), heightSpec);
+                    page.layout(page.getLeft(), page.getTop(), page.getLeft() + newWidth[0], page.getBottom());
+                    presetRect(page, 5, left);
+                    presetRect(page, 10, right);
+                } finally {
+                    page.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY), heightSpec);
+                    page.layout(page.getLeft(), page.getTop(), page.getLeft() + width, page.getBottom());
+                    page.requestLayout();
+                }
+                break;
+            }
+        });
+        check(!left.isEmpty() && !right.isEmpty() && left.right < right.left
+                        && left.left >= 0 && right.right <= newWidth[0]
+                        && Math.abs(left.left + right.right - newWidth[0]) <= 2,
+                "first resized frame centers both presets: " + left + " " + right + " in " + newWidth[0]);
+    }
+
+    private void presetRect(ViewGroup page, int minutes, Rect out) {
+        java.util.ArrayList<View> views = new java.util.ArrayList<>();
+        page.findViewsWithText(views, activity.getString(R.string.timer_minutes, minutes), View.FIND_VIEWS_WITH_TEXT);
+        for (View view : views) {
+            if (!view.isShown()) continue;
+            view.getDrawingRect(out);
+            page.offsetDescendantRectToMyCoords(view, out);
+            return;
+        }
+    }
+
     private void checkCountdowns() throws Exception {
         android.content.Context context = getTargetContext();
         CountdownTimers store = new CountdownTimers(context);
