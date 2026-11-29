@@ -39,6 +39,7 @@ import com.clockmods.pro.MonthGestureLayout;
 import com.clockmods.pro.style.CalendarLayoutCapabilities.Capability;
 import com.clockmods.ui.AlmanacLineView;
 import com.clockmods.ui.CalendarLabelCarouselView;
+import com.clockmods.ui.CalendarCarouselTimeline;
 import com.clockmods.ui.ClockTypefaceResolver;
 import com.clockmods.ui.QWeatherLogoView;
 import com.clockmods.ui.StatusBarView;
@@ -81,6 +82,7 @@ public final class AgendaCalendarLayout implements CalendarLayout, CalendarPager
     private final List<DayCell> cells = new ArrayList<>();
 
     private Context context;
+    private final CalendarCarouselTimeline dateTimeline = new CalendarCarouselTimeline();
     private boolean active;
     private View root;
     private CalendarLayoutHost host;
@@ -989,6 +991,7 @@ public final class AgendaCalendarLayout implements CalendarLayout, CalendarPager
                 accentParams.setMarginEnd(Math.round(density * 6f));
                 addView(accentMark, accentParams);
             }
+            if (interactive) ((CalendarLabelCarouselView) lunarSlot).setTimeline(dateTimeline);
         }
 
         void bind(CalendarPageState.DayInfo day, CalendarPageState state, int index,

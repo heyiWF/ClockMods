@@ -26,7 +26,7 @@ import java.util.List;
  * static label schedules only one wake-up (at its next transition) instead of animating every
  * frame — only labels that actually scroll or transition redraw continuously. Long labels hold their final glyph before moving to the next field.
  */
-public final class CalendarLabelCarouselView extends View {
+public final class CalendarLabelCarouselView extends View implements CalendarCarouselTimeline.Cell {
     private static final com.clockmods.sdk.style.MarqueeSpec MOTION = com.clockmods.sdk.style.MarqueeSpec.DEFAULT;
     private static final long FRAME_DELAY_MS = 16L;
     private static final float HORIZONTAL_PADDING_DP = 2f;
@@ -36,9 +36,8 @@ public final class CalendarLabelCarouselView extends View {
     private final float density;
     private List<String> items = Collections.emptyList();
     private boolean active;
-    private int index;
-    private long shownAt;
-    private boolean sharedPhase;
+    private CalendarCarouselTimeline timeline = new CalendarCarouselTimeline();
+    private long singleStartedAt;
     private float preferredTextSize;
 
     public CalendarLabelCarouselView(Context context) { this(context, null); }
@@ -107,55 +106,55 @@ public final class CalendarLabelCarouselView extends View {
     }
 
     private void updateTiming() {
-        index = 0;
-        shownAt = SystemClock.uptimeMillis();
-        sharedPhase = items.size() > 1;
-        for (String item : items) {
-            if (MOTION.holdMillis(overflow(item), density) > CalendarCarouselTimeline.HOLD_MS) {
-                sharedPhase = false;
-                break;
-            }
-        }
+        singleStartedAt = SystemClock.uptimeMillis();
+        if (active) timeline.changed();
+    }
+
+    public void setTimeline(CalendarCarouselTimeline next) {
+        if (active) timeline.leave(this);
+        timeline = next;
+        if (active) timeline.join(this, SystemClock.uptimeMillis());
+    }
+
+    @Override public long holdForRound(long round) {
+        if (items.isEmpty() || (items.size() == 1 && round > 0)) return 0;
+        return MOTION.holdMillis(overflow(items.get((int) (round % items.size()))), density);
     }
 
     public void setActive(boolean value) {
         if (value == active) return;
         active = value;
         if (active) {
-            index = 0;
-            shownAt = SystemClock.uptimeMillis();
-            invalidate();
-        }
+            singleStartedAt = SystemClock.uptimeMillis();
+            timeline.join(this, singleStartedAt);
+        } else timeline.leave(this);
+        invalidate();
+    }
+
+    @Override protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        if (active) timeline.join(this, SystemClock.uptimeMillis());
     }
 
     @Override protected void onDetachedFromWindow() {
-        active = false;
+        timeline.leave(this);
         super.onDetachedFromWindow();
     }
 
     @Override protected void onDraw(Canvas canvas) {
         super.onDraw(canvas);
         if (items.isEmpty()) return;
-        long now = SystemClock.uptimeMillis();
-
         if (!active) {
             drawItem(canvas, items.get(0), 0f, 0L);
             return;
         }
-
-        if (sharedPhase) index = CalendarCarouselTimeline.indexAt(now, items.size());
+        long now = isAttachedToWindow() ? getDrawingTime() : SystemClock.uptimeMillis();
+        timeline.update(now);
+        int index = (int) (timeline.round() % items.size());
         String current = items.get(index);
         float distance = overflow(current);
-        long hold = MOTION.holdMillis(distance, density);
-        long elapsed = sharedPhase ? CalendarCarouselTimeline.elapsedAt(now) : now - shownAt;
-        if (items.size() > 1 && elapsed >= hold + CalendarCarouselTimeline.TRANSITION_MS) {
-            index = (index + 1) % items.size();
-            shownAt = now;
-            elapsed = 0;
-            current = items.get(index);
-            distance = overflow(current);
-            hold = MOTION.holdMillis(distance, density);
-        }
+        long hold = timeline.hold();
+        long elapsed = items.size() == 1 ? Math.max(0, now - singleStartedAt) : timeline.elapsed(now);
         if (items.size() == 1 || elapsed < hold) {
             drawItem(canvas, current, 0f, elapsed);
             long delay = MOTION.scrollFrameDelay(elapsed, distance, density);

@@ -204,6 +204,13 @@ public final class CalendarImportAcceptance extends Instrumentation {
     private void checkCellMarquee() {
         onUi(() -> {
             com.clockmods.ui.CalendarLabelCarouselView cell = new com.clockmods.ui.CalendarLabelCarouselView(context);
+            com.clockmods.ui.CalendarCarouselTimeline timeline = new com.clockmods.ui.CalendarCarouselTimeline();
+            cell.setTimeline(timeline);
+            com.clockmods.ui.CalendarLabelCarouselView sibling = new com.clockmods.ui.CalendarLabelCarouselView(context);
+            sibling.setTimeline(timeline);
+            sibling.setItems(Arrays.asList("A", "B"));
+            sibling.layout(0, 0, 80, 40);
+            sibling.setActive(true);
             String title = "A long imported event with a distinct ending";
             cell.setTextSizePx(24f);
             cell.setItems(Arrays.asList(title, "Next"));
@@ -215,20 +222,25 @@ public final class CalendarImportAcceptance extends Instrumentation {
             float overflow = paint.measureText(title) - (80f - 4f * density);
             long hold = com.clockmods.ui.CalendarMarqueeTiming.holdMillis(overflow, density);
             try {
-                java.lang.reflect.Field start = cell.getClass().getDeclaredField("shownAt");
+                java.lang.reflect.Field start = timeline.getClass().getDeclaredField("startedAt");
                 start.setAccessible(true);
-                android.graphics.Bitmap head = drawCell(cell, start, 0);
-                android.graphics.Bitmap tail = drawCell(cell, start, hold - 800);
+                android.graphics.Bitmap shortHead = drawCell(timeline, sibling, start, 0);
+                check(shortHead.sameAs(drawCell(timeline, sibling, start, hold - 100)),
+                        "short date waits at its current field for the longer date");
+                android.graphics.Bitmap head = drawCell(timeline, cell, start, 0);
+                android.graphics.Bitmap tail = drawCell(timeline, cell, start, hold - 800);
                 check(!head.sameAs(tail), "long event scrolls to a different visible suffix");
-                check(tail.sameAs(drawCell(cell, start, hold - 100)), "suffix holds still before the field changes");
-                check(!tail.sameAs(drawCell(cell, start, hold + 250)), "next field follows the tail pause");
+                check(tail.sameAs(drawCell(timeline, cell, start, hold - 100)), "suffix holds still before the field changes");
+                check(!tail.sameAs(drawCell(timeline, cell, start, hold + 250)), "next field follows the tail pause");
+                check(!shortHead.sameAs(drawCell(timeline, sibling, start, 0)),
+                        "short date advances in the same round as the long date");
             } catch (ReflectiveOperationException failure) { throw new AssertionError(failure); }
         });
     }
 
-    private static android.graphics.Bitmap drawCell(android.view.View cell, java.lang.reflect.Field start,
+    private static android.graphics.Bitmap drawCell(com.clockmods.ui.CalendarCarouselTimeline timeline, android.view.View cell, java.lang.reflect.Field start,
             long elapsed) throws IllegalAccessException {
-        start.setLong(cell, SystemClock.uptimeMillis() - elapsed);
+        start.setLong(timeline, SystemClock.uptimeMillis() - elapsed);
         android.graphics.Bitmap frame = android.graphics.Bitmap.createBitmap(80, 40, android.graphics.Bitmap.Config.ARGB_8888);
         cell.draw(new android.graphics.Canvas(frame));
         return frame;
@@ -301,6 +313,7 @@ public final class CalendarImportAcceptance extends Instrumentation {
                 .putExtra("com.clockmods.ultimate.extra.DESTINATION", "calendar"));
         selectCalendarPage();
         check(waitText("Imported all-day", true), "enabled events appear in the agenda");
+        checkNativeCarousels(false);
         screenshot("agenda-availability");
         closeScreen();
     }
@@ -452,9 +465,21 @@ public final class CalendarImportAcceptance extends Instrumentation {
                 List<android.view.View> views=new ArrayList<>();collectCarousels(screen.getWindow().getDecorView(),views);
                 if(views.isEmpty())return; // Compose paints its own labels.
                 int imported=0;
+                Object gridClock = null;
+                int members = 0;
                 for(android.view.View view:views){
                     java.lang.reflect.Field items=view.getClass().getDeclaredField("items");items.setAccessible(true);
                     List<?> labels=(List<?>)items.get(view);
+                    java.lang.reflect.Field activeField = view.getClass().getDeclaredField("active");
+                    activeField.setAccessible(true);
+                    if (activeField.getBoolean(view)) {
+                        java.lang.reflect.Field timeline = view.getClass().getDeclaredField("timeline");
+                        timeline.setAccessible(true);
+                        Object clock = timeline.get(view);
+                        if (gridClock == null) gridClock = clock;
+                        if (gridClock != clock) throw new AssertionError("date cells use different clocks");
+                        members++;
+                    }
                     if(!labels.contains("Imported all-day"))continue;
                     imported++;
                     java.lang.reflect.Field running=view.getClass().getDeclaredField("active");running.setAccessible(true);
@@ -462,6 +487,7 @@ public final class CalendarImportAcceptance extends Instrumentation {
                     check(!labels.contains(""),"imported carousel has no blank page");
                     if(lunar)check(labels.stream().anyMatch(label -> !Arrays.asList("Imported all-day", "Team sync", "Overnight").contains(label)),"lunar and event labels share the carousel");
                 }
+                check(members > 1, "visible date cells share a carousel clock");
                 check(imported>0,"live native carousel includes imported event");
             } catch(Exception failure){throw new AssertionError(failure);}
         });

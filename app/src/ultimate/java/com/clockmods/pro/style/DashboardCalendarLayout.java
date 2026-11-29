@@ -36,6 +36,7 @@ import com.clockmods.pro.MonthGestureLayout;
 import com.clockmods.pro.style.CalendarLayoutCapabilities.Capability;
 import com.clockmods.ui.CalendarFooterCarouselView;
 import com.clockmods.ui.CalendarLabelCarouselView;
+import com.clockmods.ui.CalendarCarouselTimeline;
 import com.clockmods.ui.ClockTypefaceResolver;
 import com.clockmods.ui.QWeatherLogoView;
 import com.clockmods.ui.StatusBarView;
@@ -97,6 +98,7 @@ public class DashboardCalendarLayout implements CalendarLayout, CalendarPager {
     private ClockPreferences preferences;
     private CalendarTheme theme = CalendarTheme.resolve(null);
     private CalendarPageState pageState;
+    private final CalendarCarouselTimeline dateTimeline = new CalendarCarouselTimeline();
     private boolean active;
     private int previewDirection;
 
@@ -921,6 +923,7 @@ public class DashboardCalendarLayout implements CalendarLayout, CalendarPager {
         boolean hasLabels = false;
         for (String item : carouselItems) if (item != null && !item.trim().isEmpty()) hasLabels = true;
         CalendarLabelCarouselView lunar = new CalendarLabelCarouselView(context);
+        if (interactive) lunar.setTimeline(dateTimeline);
         lunar.setItems(carouselItems);
         lunar.setVisibility(hasLabels ? View.VISIBLE : state.hasDayLabels ? View.INVISIBLE : View.GONE);
         lunar.setTextSizePx(FontScalePolicy.cap(lunarSize * preferences.getSupportingFontScale(
