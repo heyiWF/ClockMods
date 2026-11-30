@@ -10,15 +10,19 @@ import java.util.Calendar
 import java.util.Locale
 import java.util.TimeZone
 
-class DailyForecastRepository(context: Context) {
+class DailyForecastRepository @JvmOverloads constructor(context: Context, private val extended: Boolean = false) {
+    private val cacheKey = if (extended) "extended_data" else "data"
     private val appContext = context.applicationContext
     private val preferences: SharedPreferences = appContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
     fun getCached(source: String, locationId: String, now: Long, timeZone: TimeZone): WeatherModels.DailyForecastData? {
-        val value = preferences.getString("data", null) ?: return null
+        val value = preferences.getString(cacheKey, null) ?: return null
         return try {
             val json = JSONObject(value)
             if (source != json.optString("source") || (source == "manual" && locationId != json.optString("locationId")) || currentLanguage() != json.optString("lang")) return null
-            read(json).takeIf { isReusable(it, now, timeZone) }
+            read(json).takeIf {
+                if (extended) it.updatedAt <= now && now - it.updatedAt <= MAX_AGE_MS
+                else isReusable(it, now, timeZone)
+            }
         } catch (_: Exception) { null }
     }
     fun save(data: WeatherModels.DailyForecastData, source: String) {
@@ -42,7 +46,7 @@ class DailyForecastRepository(context: Context) {
             putNullable(json, "city", data.city)
             putNullable(json, "district", data.district)
             json.put("updatedAt", data.updatedAt).put("lang", currentLanguage()).put("entries", entries)
-            preferences.edit().putString("data", json.toString()).apply()
+            preferences.edit().putString(cacheKey, json.toString()).apply()
         } catch (_: Exception) { }
     }
     private fun currentLanguage() = ClockPreferences(appContext).getClockLanguage()

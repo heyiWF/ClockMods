@@ -3,7 +3,6 @@ package com.clockmods.widget.provider
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.Context
-import android.content.Intent
 import android.os.Bundle
 import com.clockmods.widget.model.WidgetKind
 import com.clockmods.widget.store.WidgetConfigStore
@@ -12,17 +11,6 @@ import com.clockmods.widget.update.WidgetUpdateCoordinator
 abstract class BaseClockModsWidgetProvider : AppWidgetProvider() {
     protected abstract fun getWidgetKind(): WidgetKind
 
-    override fun onReceive(context: Context, intent: Intent) {
-        val action = intent.action
-        if (action != AppWidgetManager.ACTION_APPWIDGET_UPDATE &&
-            action != AppWidgetManager.ACTION_APPWIDGET_OPTIONS_CHANGED &&
-            action != AppWidgetManager.ACTION_APPWIDGET_DELETED &&
-            action != AppWidgetManager.ACTION_APPWIDGET_ENABLED &&
-            action != AppWidgetManager.ACTION_APPWIDGET_DISABLED &&
-            action != AppWidgetManager.ACTION_APPWIDGET_RESTORED
-        ) return
-        super.onReceive(context, intent)
-    }
 
     private fun async(context: Context, work: () -> Unit) {
         val pending = goAsync()
@@ -30,7 +18,7 @@ abstract class BaseClockModsWidgetProvider : AppWidgetProvider() {
             try {
                 work()
             } finally {
-                pending.finish()
+                pending?.finish()
             }
         }
     }
@@ -53,9 +41,6 @@ abstract class BaseClockModsWidgetProvider : AppWidgetProvider() {
         WidgetUpdateCoordinator.reconcile(context)
     }
 
-    override fun onEnabled(context: Context) = async(context) {
-        WidgetUpdateCoordinator.reconcile(context)
-    }
 
     override fun onDisabled(context: Context) = async(context) {
         WidgetUpdateCoordinator.reconcile(context)

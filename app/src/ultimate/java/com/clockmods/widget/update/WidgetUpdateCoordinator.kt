@@ -9,6 +9,8 @@ import com.clockmods.widget.provider.AnalogClockWidgetProvider
 import com.clockmods.widget.provider.CalendarWidgetProvider
 import com.clockmods.widget.provider.DigitalClockWidgetProvider
 import com.clockmods.widget.provider.WeatherClockWidgetProvider
+import com.clockmods.widget.provider.WeatherCardWidgetProvider.Style
+import com.clockmods.widget.render.WeatherCardRemoteViews
 import com.clockmods.widget.render.WidgetRemoteViewsFactory
 import com.clockmods.widget.store.WidgetConfigStore
 import java.util.concurrent.ExecutorService
@@ -23,6 +25,16 @@ object WidgetUpdateCoordinator {
         CalendarWidgetProvider::class.java,
     )
 
+    private fun widgetIds(context: Context, provider: Class<*>): IntArray =
+        AppWidgetManager.getInstance(context).getAppWidgetIds(ComponentName(context, provider))
+
+    private fun weatherIds(context: Context, forecastOnly: Boolean = false): List<Int> = buildList {
+        if (!forecastOnly) addAll(widgetIds(context, WeatherClockWidgetProvider::class.java).asIterable())
+        for (style in Style.values()) {
+            if (!forecastOnly || style.showsForecast) addAll(widgetIds(context, style.provider).asIterable())
+        }
+    }
+
     @JvmStatic fun execute(work: Runnable) {
         executor.execute(work)
     }
@@ -30,6 +42,7 @@ object WidgetUpdateCoordinator {
     @JvmStatic fun kindFor(context: Context, id: Int): WidgetKind? {
         val info = AppWidgetManager.getInstance(context).getAppWidgetInfo(id)
         if (info == null || context.packageName != info.provider.packageName) return null
+        if (Style.forProvider(info.provider.className) != null) return WidgetKind.WEATHER
         for (index in providers.indices) {
             if (providers[index].name == info.provider.className) return WidgetKind.values()[index]
         }
@@ -39,10 +52,11 @@ object WidgetUpdateCoordinator {
     @JvmStatic fun active(context: Context): List<WidgetConfig> {
         val all = ArrayList<WidgetConfig>()
         val store = WidgetConfigStore(context)
-        val manager = AppWidgetManager.getInstance(context)
         for (index in providers.indices) {
             val kind = WidgetKind.values()[index]
-            for (id in manager.getAppWidgetIds(ComponentName(context, providers[index]))) {
+            val ids = if (kind == WidgetKind.WEATHER) weatherIds(context)
+                else widgetIds(context, providers[index]).asIterable()
+            for (id in ids) {
                 val config = store.getOrDefault(id, kind)
                 if (!store.contains(id)) store.save(config)
                 all += config
@@ -51,12 +65,22 @@ object WidgetUpdateCoordinator {
         return all
     }
 
-    @JvmStatic fun weatherCount(context: Context): Int = AppWidgetManager.getInstance(context)
-        .getAppWidgetIds(ComponentName(context, WeatherClockWidgetProvider::class.java)).size
+    @JvmStatic fun weatherCount(context: Context): Int = weatherIds(context).size
+
+    fun hasForecastWidgets(context: Context): Boolean = weatherIds(context, forecastOnly = true).isNotEmpty()
 
     @JvmStatic fun updateOne(context: Context, id: Int) {
         val kind = kindFor(context, id) ?: return
-        AppWidgetManager.getInstance(context).updateAppWidget(id, WidgetRemoteViewsFactory.createResponsive(context, id, kind))
+        val manager = AppWidgetManager.getInstance(context)
+        val info = manager.getAppWidgetInfo(id) ?: return
+        val style = Style.forProvider(info.provider.className)
+        val views = if (style == null) {
+            WidgetRemoteViewsFactory.createResponsive(context, id, kind)
+        } else {
+            val zone = WidgetConfigStore(context).getOrDefault(id, kind).zone()
+            WeatherCardRemoteViews.create(context, id, style, zone)
+        }
+        manager.updateAppWidget(id, views)
     }
 
     @JvmStatic fun updateAll(context: Context) {
@@ -65,9 +89,7 @@ object WidgetUpdateCoordinator {
     }
 
     @JvmStatic fun updateWeatherWidgets(context: Context) {
-        val manager = AppWidgetManager.getInstance(context)
-        manager.getAppWidgetIds(ComponentName(context, WeatherClockWidgetProvider::class.java))
-            .forEach { updateOne(context, it) }
+        weatherIds(context).forEach { updateOne(context, it) }
     }
 
     @JvmStatic fun reconcile(context: Context) {

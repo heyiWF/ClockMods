@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string-array name="widget_observance_labels">
+        <item>Winter Solstice</item>
+        <item>Minor Cold</item>
+        <item>Major Cold</item>
+        <item>Start of Spring</item>
+        <item>Rain Water</item>
+        <item>Awakening of Insects</item>
+        <item>Spring Equinox</item>
+        <item>Qingming</item>
+        <item>Grain Rain</item>
+        <item>Start of Summer</item>
+        <item>Grain Buds</item>
+        <item>Grain in Ear</item>
+        <item>Summer Solstice</item>
+        <item>Minor Heat</item>
+        <item>Major Heat</item>
+        <item>Start of Autumn</item>
+        <item>End of Heat</item>
+        <item>White Dew</item>
+        <item>Autumn Equinox</item>
+        <item>Cold Dew</item>
+        <item>Frost Descent</item>
+        <item>Start of Winter</item>
+        <item>Minor Snow</item>
+        <item>Major Snow</item>
+        <item>Lunar New Year</item>
+        <item>Lantern Festival</item>
+        <item>Dragon Head Festival</item>
+        <item>Shangsi Festival</item>
+        <item>Qingming</item>
+        <item>Dragon Boat Festival</item>
+        <item>Qixi Festival</item>
+        <item>Ghost Festival</item>
+        <item>Mid-Autumn Festival</item>
+        <item>Double Ninth Festival</item>
+        <item>Winter Solstice</item>
+        <item>Laba Festival</item>
+        <item>Lunar New Year’s Eve</item>
+        <item>New Year’s Day</item>
+        <item>Women’s Day</item>
+        <item>Arbor Day</item>
+        <item>Labour Day</item>
+        <item>Youth Day</item>
+        <item>Children’s Day</item>
+        <item>Party Founding Day</item>
+        <item>Army Day</item>
+        <item>Teachers’ Day</item>
+        <item>National Day</item>
+        <item>Winter Nine 1</item>
+        <item>Winter Nine 2</item>
+        <item>Winter Nine 3</item>
+        <item>Winter Nine 4</item>
+        <item>Winter Nine 5</item>
+        <item>Winter Nine 6</item>
+        <item>Winter Nine 7</item>
+        <item>Winter Nine 8</item>
+        <item>Winter Nine 9</item>
+        <item>First Dog Days</item>
+        <item>Middle Dog Days</item>
+        <item>Last Dog Days</item>
+    </string-array>
+    <string name="widget_observance_default">Observance</string>
+    <string name="widget_lunar_numeric">Lunar %1$d/%2$d</string>
+    <string name="widget_lunar_numeric_leap">Lunar leap %1$d/%2$d</string>
+</resources>

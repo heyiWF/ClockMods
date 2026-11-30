@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string-array name="widget_observance_labels">
+        <item>冬至</item>
+        <item>小寒</item>
+        <item>大寒</item>
+        <item>立春</item>
+        <item>雨水</item>
+        <item>啓蟄</item>
+        <item>春分</item>
+        <item>清明</item>
+        <item>穀雨</item>
+        <item>立夏</item>
+        <item>小満</item>
+        <item>芒種</item>
+        <item>夏至</item>
+        <item>小暑</item>
+        <item>大暑</item>
+        <item>立秋</item>
+        <item>処暑</item>
+        <item>白露</item>
+        <item>秋分</item>
+        <item>寒露</item>
+        <item>霜降</item>
+        <item>立冬</item>
+        <item>小雪</item>
+        <item>大雪</item>
+        <item>春節</item>
+        <item>元宵節</item>
+        <item>竜頭節</item>
+        <item>上巳節</item>
+        <item>清明</item>
+        <item>端午節</item>
+        <item>七夕節</item>
+        <item>中元節</item>
+        <item>中秋節</item>
+        <item>重陽節</item>
+        <item>冬至</item>
+        <item>臘八節</item>
+        <item>旧暦の大晦日</item>
+        <item>元日</item>
+        <item>国際女性デー</item>
+        <item>植樹節</item>
+        <item>労働節</item>
+        <item>青年節</item>
+        <item>児童節</item>
+        <item>建党記念日</item>
+        <item>建軍記念日</item>
+        <item>教師の日</item>
+        <item>国慶節</item>
+        <item>数九・一九</item>
+        <item>数九・二九</item>
+        <item>数九・三九</item>
+        <item>数九・四九</item>
+        <item>数九・五九</item>
+        <item>数九・六九</item>
+        <item>数九・七九</item>
+        <item>数九・八九</item>
+        <item>数九・九九</item>
+        <item>初伏</item>
+        <item>中伏</item>
+        <item>末伏</item>
+    </string-array>
+    <string name="widget_observance_default">節日・節気</string>
+    <string name="widget_lunar_numeric">旧暦%1$d月%2$d日</string>
+    <string name="widget_lunar_numeric_leap">旧暦閏%1$d月%2$d日</string>
+</resources>

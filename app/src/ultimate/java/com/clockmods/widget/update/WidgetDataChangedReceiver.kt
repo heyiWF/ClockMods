@@ -18,7 +18,7 @@ class WidgetDataChangedReceiver : BroadcastReceiver() {
             action == Intent.ACTION_USER_PRESENT ||
             action == Intent.ACTION_CONFIGURATION_CHANGED ||
             action == Intent.ACTION_WALLPAPER_CHANGED
-        if (!system && action != REFRESH && action != MIDNIGHT && action != WEATHER_CHANGED) return
+        if (!system && action != REFRESH && action != MIDNIGHT && action != WEATHER_CHANGED && action != LANGUAGE_CHANGED) return
 
         val pending = goAsync()
         val appContext = context.applicationContext
@@ -33,7 +33,10 @@ class WidgetDataChangedReceiver : BroadcastReceiver() {
                         ) WidgetRefreshWorker.refresh(appContext)
                     }
                     action == WEATHER_CHANGED -> WidgetUpdateCoordinator.updateWeatherWidgets(appContext)
-                    else -> WidgetUpdateCoordinator.updateAll(appContext)
+                    else -> {
+                        WidgetUpdateCoordinator.updateAll(appContext)
+                        if (action == LANGUAGE_CHANGED) WidgetRefreshWorker.refreshAfterLanguageChange(appContext)
+                    }
                 }
             } finally {
                 pending.finish()
@@ -44,6 +47,7 @@ class WidgetDataChangedReceiver : BroadcastReceiver() {
     companion object {
         const val REFRESH = "com.clockmods.widget.REFRESH"
         const val MIDNIGHT = "com.clockmods.widget.MIDNIGHT"
+        const val LANGUAGE_CHANGED = "com.clockmods.widget.LANGUAGE_CHANGED"
         const val WEATHER_CHANGED = "com.clockmods.widget.WEATHER_CHANGED"
     }
 }

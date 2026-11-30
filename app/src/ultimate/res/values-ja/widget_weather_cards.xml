@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_card_city">ClockMods 都市の時計と天気</string>
+    <string name="widget_card_flip">ClockMods フリップ時計と天気</string>
+    <string name="widget_card_forecast">ClockMods 5日間の天気予報</string>
+    <string name="widget_card_outlook">ClockMods ブルーの時計と天気予報</string>
+    <string name="widget_card_city_description">デジタル時計、天気、日付。推奨サイズ 4×1</string>
+    <string name="widget_card_flip_description">フリップ時計、天気、旧暦の日付。推奨サイズ 4×2</string>
+    <string name="widget_card_forecast_description">今日から5日間の天気予報。推奨サイズ 4×1</string>
+    <string name="widget_card_outlook_description">時計、今日の天気、明日から3日間の予報。推奨サイズ 4×2</string>
+    <string name="widget_card_weather_unavailable">天気情報なし</string>
+    <string name="widget_card_example_location">深圳・宝安</string>
+    <string name="widget_card_example_condition">くもり</string>
+</resources>

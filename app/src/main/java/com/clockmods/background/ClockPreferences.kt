@@ -10,6 +10,7 @@ import java.util.Calendar
 
 /** SharedPreferences facade. Key names and defaults are part of the upgrade contract. */
 open class ClockPreferences(context: Context) {
+    private val appContext = context.applicationContext
     private val preferences: SharedPreferences =
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
     init { ThemeLibrary.migrateCalendarLayout(preferences) }
@@ -145,7 +146,14 @@ open class ClockPreferences(context: Context) {
     }
     fun setClockLanguage(value: String?) {
         val normalized = normalizeClockLanguage(value)
+        val changed = normalized != getClockLanguage()
         preferences.edit().putString(KEY_CLOCK_LANGUAGE, normalized).putBoolean(KEY_CLOCK_USE_ENGLISH, normalized == LANGUAGE_ENGLISH).apply()
+        if (changed) notifyWidgetLanguageChanged()
+    }
+
+    private fun notifyWidgetLanguageChanged() {
+        appContext.sendBroadcast(android.content.Intent("com.clockmods.widget.LANGUAGE_CHANGED")
+            .setClassName(appContext.packageName, "com.clockmods.widget.update.WidgetDataChangedReceiver"))
     }
     fun isClockUseEnglish(): Boolean = getClockLanguage() == LANGUAGE_ENGLISH
     fun setClockUseEnglish(value: Boolean) { setClockLanguage(if (value) LANGUAGE_ENGLISH else LANGUAGE_SIMPLIFIED) }
@@ -247,6 +255,7 @@ open class ClockPreferences(context: Context) {
             .putString(KEY_WEATHER_TEMPERATURE_UNIT, DEFAULT_WEATHER_TEMPERATURE_UNIT).putInt(KEY_WEATHER_INTERVAL_MINUTES, DEFAULT_WEATHER_INTERVAL_MINUTES)
             .putString(KEY_WEATHER_LOCATION_MODE, DEFAULT_WEATHER_LOCATION_MODE).remove(KEY_WEATHER_LOCATION_ID).remove(KEY_WEATHER_PROVINCE)
             .remove(KEY_WEATHER_CITY).remove(KEY_WEATHER_DISTRICT).remove(KEY_WEATHER_LATITUDE).remove(KEY_WEATHER_LONGITUDE).apply()
+        notifyWidgetLanguageChanged()
     }
 
     companion object {

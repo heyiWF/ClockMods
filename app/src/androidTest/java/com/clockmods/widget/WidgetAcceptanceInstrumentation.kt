@@ -27,6 +27,7 @@ import com.clockmods.widget.config.WidgetConfigActivity
 import com.clockmods.widget.model.WidgetConfig
 import com.clockmods.widget.model.WidgetKind
 import com.clockmods.widget.model.WidgetSizeClass
+import com.clockmods.widget.provider.WeatherCardWidgetProvider.Style
 import com.clockmods.widget.render.WidgetRemoteViewsFactory
 import com.clockmods.widget.render.WidgetThemeRegistry
 import com.clockmods.widget.render.WidgetWeatherIconFactory
@@ -40,6 +41,7 @@ import java.io.StringWriter
 
 /** Device tests deliberately exercise real RemoteViews reflection and launcher binding APIs. */
 class WidgetAcceptanceInstrumentation : Instrumentation() {
+    private var weatherCardsOnly = false
     private var messageAcceptance = false
     private var calendarAcceptance = false
     private var calendarWeather = false
@@ -55,6 +57,7 @@ class WidgetAcceptanceInstrumentation : Instrumentation() {
 
     override fun onCreate(arguments: Bundle?) {
         super.onCreate(arguments)
+        weatherCardsOnly = arguments?.getString("weatherCardsOnly") == "true"
         messageAcceptance = arguments?.getString("message") == "true"
         calendarAcceptance = arguments?.getString("calendar") == "true"
         calendarWeather = arguments?.getString("weather") == "true"
@@ -85,13 +88,15 @@ class WidgetAcceptanceInstrumentation : Instrumentation() {
             for (info in AppWidgetManager.getInstance(app).installedProviders) {
                 if (info.provider.packageName == app.packageName) providers += info
             }
-            check(providers.size == 4, "four picker entries")
+            check(providers.size == 4 + Style.values().size, "eight picker entries")
             uiAutomation.adoptShellPermissionIdentity("android.permission.BIND_APPWIDGET")
             val activeHost = AppWidgetHost(app, 9917).also { it.startListening() }
             host = activeHost
             val ids = ArrayList<Int>()
             for (info in providers) {
-                check(info.configure != null && info.previewLayout != 0, "picker configuration and preview")
+                val card = Style.forProvider(info.provider.className)
+                if (weatherCardsOnly && card == null) continue
+                check(info.previewLayout != 0 && (info.configure != null) == (card == null), "picker configuration and preview")
                 val id = activeHost.allocateAppWidgetId()
                 ids += id
                 check(
@@ -101,6 +106,11 @@ class WidgetAcceptanceInstrumentation : Instrumentation() {
                 val detectedKind = WidgetUpdateCoordinator.kindFor(app, id)
                 check(detectedKind != null, "provider detection")
                 val kind = detectedKind!!
+                if (card != null) {
+                    check(kind == WidgetKind.WEATHER, "weather card uses the weather update pipeline")
+                    WeatherCardAcceptance.verify(this, app, info, activeHost, id, card)
+                    continue
+                }
                 val saved = WidgetConfig.builder(id, kind)
                     .themeId("paper.warm")
                     .useSystemTimeZone(false)

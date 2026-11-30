@@ -22,11 +22,15 @@ class WidgetRefreshWorker(
     override fun doWork(): Result {
         val context = applicationContext
         if (!WidgetRefreshPolicy.shouldSchedule(WidgetUpdateCoordinator.weatherCount(context))) return Result.success()
-        val result = WeatherRefreshUseCase(context).refreshForWidget(inputData.getBoolean("force", false))
+        val force = inputData.getBoolean("force", false)
+        val result = WeatherRefreshUseCase(context).refreshForWidget(force)
+        val forecastFailed = result == WeatherRefreshUseCase.RefreshResult.SUCCESS &&
+            WidgetUpdateCoordinator.hasForecastWidgets(context) &&
+            WeatherCardForecast.refreshFailed(context, force)
         WidgetUpdateCoordinator.updateWeatherWidgets(context)
         return if (WidgetRefreshPolicy.shouldRetry(
                 QWeatherConfig.isConfigured(),
-                result == WeatherRefreshUseCase.RefreshResult.TRANSIENT_FAILURE,
+                forecastFailed || result == WeatherRefreshUseCase.RefreshResult.TRANSIENT_FAILURE,
                 runAttemptCount,
             )
         ) Result.retry() else Result.success()
@@ -52,14 +56,22 @@ class WidgetRefreshWorker(
             )
         }
 
-        @JvmStatic fun refresh(context: Context) {
+        @JvmStatic fun refresh(context: Context) = refresh(context, true)
+
+        @JvmStatic fun refresh(context: Context, force: Boolean) =
+            enqueueRefresh(context, force, ExistingWorkPolicy.KEEP)
+
+        fun refreshAfterLanguageChange(context: Context) =
+            enqueueRefresh(context, false, ExistingWorkPolicy.REPLACE)
+
+        private fun enqueueRefresh(context: Context, force: Boolean, policy: ExistingWorkPolicy) {
             if (WidgetUpdateCoordinator.weatherCount(context) == 0) return
             WorkManager.getInstance(context).enqueueUniqueWork(
                 MANUAL,
-                ExistingWorkPolicy.KEEP,
+                policy,
                 OneTimeWorkRequest.Builder(WidgetRefreshWorker::class.java)
                     .setConstraints(network())
-                    .setInputData(Data.Builder().putBoolean("force", true).build())
+                    .setInputData(Data.Builder().putBoolean("force", force).build())
                     .build(),
             )
         }

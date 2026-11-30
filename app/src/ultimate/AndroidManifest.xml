@@ -1,5 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <queries>
+        <intent><action android:name="android.intent.action.SHOW_ALARMS" /></intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="content" android:host="com.android.calendar" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.APP_CALENDAR" />
+        </intent>
+    </queries>
+
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
@@ -102,6 +114,30 @@
         <receiver android:name=".widget.provider.CalendarWidgetProvider" android:exported="true" android:permission="android.permission.BIND_APPWIDGET" android:label="@string/widget_calendar">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_calendar_info"/>
+        </receiver>
+        <receiver android:name=".widget.provider.WeatherCardWidgetProvider$City"
+            android:exported="true" android:permission="android.permission.BIND_APPWIDGET"
+            android:label="@string/widget_card_city">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_card_city_info" />
+        </receiver>
+        <receiver android:name=".widget.provider.WeatherCardWidgetProvider$Flip"
+            android:exported="true" android:permission="android.permission.BIND_APPWIDGET"
+            android:label="@string/widget_card_flip">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_card_flip_info" />
+        </receiver>
+        <receiver android:name=".widget.provider.WeatherCardWidgetProvider$Forecast"
+            android:exported="true" android:permission="android.permission.BIND_APPWIDGET"
+            android:label="@string/widget_card_forecast">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_card_forecast_info" />
+        </receiver>
+        <receiver android:name=".widget.provider.WeatherCardWidgetProvider$Outlook"
+            android:exported="true" android:permission="android.permission.BIND_APPWIDGET"
+            android:label="@string/widget_card_outlook">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_card_outlook_info" />
         </receiver>
         <receiver android:name=".widget.update.WidgetDataChangedReceiver" android:exported="false">
             <intent-filter>
