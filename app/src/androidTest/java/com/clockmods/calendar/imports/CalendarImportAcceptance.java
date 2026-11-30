@@ -257,15 +257,21 @@ public final class CalendarImportAcceptance extends Instrumentation {
         java.util.Set<Integer> thumbPositions = new java.util.HashSet<>();
         java.util.Set<Integer> verticalPositions = new java.util.HashSet<>();
         com.google.android.material.materialswitch.MaterialSwitch[] target = new com.google.android.material.materialswitch.MaterialSwitch[1];
+        android.view.View[] remove = new android.view.View[1];
+        java.util.Set<String> removeStates = new java.util.HashSet<>();
         android.view.ViewTreeObserver.OnPreDrawListener sample = () -> {
             int[] xy = new int[2];
             target[0].getLocationOnScreen(xy);
             verticalPositions.add(xy[1]);
             thumbPositions.add(target[0].getThumbDrawable().getBounds().centerX());
+            remove[0].getLocationOnScreen(xy);
+            removeStates.add(xy[0] + "," + xy[1] + "," + remove[0].isEnabled());
             return true;
         };
         onUi(() -> {
             target[0] = (com.google.android.material.materialswitch.MaterialSwitch) viewWithText(label);
+            remove[0] = viewWithText(active.getString(R.string.calendar_import_delete));
+            check(remove[0].isEnabled(), "delete starts enabled");
             sample.onPreDraw();
             target[0].getViewTreeObserver().addOnPreDrawListener(sample);
             target[0].performClick();
@@ -277,6 +283,9 @@ public final class CalendarImportAcceptance extends Instrumentation {
             check(viewWithText(label) == target[0] && verticalPositions.size() == 1,
                     "switch remains attached at the same position: " + label);
             check(thumbPositions.size() > 2, "switch thumb traverses intermediate frames: " + thumbPositions);
+            check(remove[0] == viewWithText(active.getString(R.string.calendar_import_delete))
+                            && remove[0].isEnabled() && removeStates.size() == 1,
+                    "delete stays in place and enabled throughout the switch animation: " + removeStates);
         });
     }
 

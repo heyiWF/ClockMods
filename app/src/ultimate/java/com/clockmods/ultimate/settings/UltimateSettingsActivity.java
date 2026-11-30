@@ -1331,19 +1331,23 @@ public class UltimateSettingsActivity extends AppCompatActivity {
     private void addWorldClockSettings(LinearLayout body) {
         addSectionLabel(body, R.string.ultimate_world_clock_section, 22);
         WorldClockRepository worldRepository = new WorldClockRepository(this);
-        List<WorldClockEntry> selected = worldRepository.getSelected();
+        TextView[] count = new TextView[1];
         addSwitch(body, R.string.ultimate_world_clock_enabled,
                 R.string.ultimate_world_clock_summary, worldRepository.isEnabled(), enabled -> {
                     worldRepository.setEnabled(enabled);
                     if (enabled && worldRepository.getSelected().isEmpty()) {
                         worldRepository.save(WorldClockCatalog.defaults());
+                        CharSequence summary = getString(R.string.ultimate_world_clock_count,
+                                worldRepository.getSelected().size());
+                        count[0].setText(summary);
+                        View row = (View) count[0].getParent().getParent();
+                        row.setContentDescription(getString(R.string.ultimate_world_clock_manage) + ", " + summary);
                     }
                     markChanged("world_clock_enabled");
-                    showPage(Page.STYLE);
                 });
-        addActionRow(body, R.string.ultimate_world_clock_manage,
-                getString(R.string.ultimate_world_clock_count, selected.size()),
-                R.drawable.ultimate_ic_chevron_right, this::showWorldClockDialog);
+        addActionRow(body, getString(R.string.ultimate_world_clock_manage),
+                getString(R.string.ultimate_world_clock_count, worldRepository.getSelected().size()),
+                R.drawable.ultimate_ic_chevron_right, this::showWorldClockDialog, count);
     }
 
     private void showWorldClockDialog() {
@@ -2051,11 +2055,12 @@ public class UltimateSettingsActivity extends AppCompatActivity {
                     repository.setAvoidDisplayCutout(value);
                     markChanged("avoid_display_cutout");
                 });
+        View[] statusRows = new View[2];
         addSwitch(body, R.string.ultimate_show_status_icons,
                 R.string.ultimate_show_status_icons_summary, repository.isShowStatusIcons(), value -> {
                     repository.setShowStatusIcons(value);
                     markChanged("show_status_icons");
-                    showPage(Page.BACKGROUND);
+                    for (View row : statusRows) setViewTreeEnabled(row, value);
                 });
         View statusScale = addScaleSlider(body, R.string.ultimate_status_icon_size,
                 repository.getStatusIconScale(), ClockPreferences.MIN_STATUS_ICON_SCALE,
@@ -2070,6 +2075,8 @@ public class UltimateSettingsActivity extends AppCompatActivity {
                     showPage(Page.BACKGROUND);
                 }));
         setViewTreeEnabled(statusStyle, repository.isShowStatusIcons());
+        statusRows[0] = statusScale;
+        statusRows[1] = statusStyle;
 
         addSectionLabel(body, R.string.ultimate_dimming_section, 22);
         addSwitch(body, R.string.ultimate_dim_background,
@@ -2077,12 +2084,13 @@ public class UltimateSettingsActivity extends AppCompatActivity {
                     repository.setDimBackground(value);
                     markChanged("dim_background");
                 });
+        View[] dimRows = new View[2];
         addSwitch(body, R.string.ultimate_schedule_dim_background,
                 R.string.ultimate_schedule_dim_background_summary,
                 repository.isScheduleDimBackground(), value -> {
                     repository.setScheduleDimBackground(value);
                     markChanged("schedule_dim_background");
-                    showPage(Page.BACKGROUND);
+                    for (View row : dimRows) setViewTreeEnabled(row, value);
                 });
         View dimStart = addActionRow(body, R.string.ultimate_dim_start,
                 formatMinutes(repository.getDimStartMinutes()),
@@ -2096,6 +2104,8 @@ public class UltimateSettingsActivity extends AppCompatActivity {
                         repository::setDimEndMinutes, "dim_end", Page.BACKGROUND));
         setViewTreeEnabled(dimStart, repository.isScheduleDimBackground());
         setViewTreeEnabled(dimEnd, repository.isScheduleDimBackground());
+        dimRows[0] = dimStart;
+        dimRows[1] = dimEnd;
         return scrollable(body);
     }
 
@@ -2874,10 +2884,16 @@ public class UltimateSettingsActivity extends AppCompatActivity {
         int foreground = checked ? onPrimaryContainerColor() : onSurfaceColor();
         int background = checked ? primaryContainerColor() : surfaceContainerColor();
         title.setTextColor(foreground);
-        GradientDrawable content = roundedRectangle(background, dp(32));
-        GradientDrawable mask = roundedRectangle(Color.WHITE, dp(32));
-        holder.setBackground(new RippleDrawable(
-                ColorStateList.valueOf(withAlpha(foreground, 0.14f)), content, mask));
+        ColorStateList rippleColor = ColorStateList.valueOf(withAlpha(foreground, 0.14f));
+        if (holder.getBackground() instanceof RippleDrawable) {
+            RippleDrawable ripple = (RippleDrawable) holder.getBackground();
+            ((GradientDrawable) ripple.getDrawable(0)).setColor(background);
+            ripple.setColor(rippleColor);
+        } else {
+            GradientDrawable content = roundedRectangle(background, dp(32));
+            GradientDrawable mask = roundedRectangle(Color.WHITE, dp(32));
+            holder.setBackground(new RippleDrawable(rippleColor, content, mask));
+        }
     }
 
     private View addActionRow(LinearLayout parent, int titleRes, CharSequence summary, int iconRes,
@@ -2887,6 +2903,11 @@ public class UltimateSettingsActivity extends AppCompatActivity {
 
     private View addActionRow(LinearLayout parent, CharSequence titleValue,
             CharSequence summaryValue, int iconRes, Runnable action) {
+        return addActionRow(parent, titleValue, summaryValue, iconRes, action, null);
+    }
+
+    private View addActionRow(LinearLayout parent, CharSequence titleValue,
+            CharSequence summaryValue, int iconRes, Runnable action, TextView[] summaryRef) {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
@@ -2899,6 +2920,7 @@ public class UltimateSettingsActivity extends AppCompatActivity {
         text.setOrientation(LinearLayout.VERTICAL);
         TextView title = label(titleValue, 16, false);
         TextView summary = label(summaryValue, 14, false);
+        if (summaryRef != null) summaryRef[0] = summary;
         summary.setTextColor(onSurfaceVariantColor());
         text.addView(title, wrapParams());
         text.addView(summary, topMargin(wrapParams(), dp(2)));
@@ -3216,7 +3238,9 @@ public class UltimateSettingsActivity extends AppCompatActivity {
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         previewParams.gravity = wideLayout ? Gravity.TOP : Gravity.CENTER_HORIZONTAL;
         if (wideLayout) previewParams.setMarginEnd(dp(24));
-        content.addView(preview, previewParams);
+        FrameLayout previewFrame = new FrameLayout(this);
+        previewFrame.addView(preview, new FrameLayout.LayoutParams(-2, -2));
+        content.addView(previewFrame, previewParams);
         LinearLayout controls = new LinearLayout(this);
         controls.setOrientation(LinearLayout.VERTICAL);
         content.addView(controls, new LinearLayout.LayoutParams(
@@ -3228,42 +3252,31 @@ public class UltimateSettingsActivity extends AppCompatActivity {
         solidControls.setOrientation(LinearLayout.VERTICAL);
         LinearLayout blurControls = new LinearLayout(this);
         blurControls.setOrientation(LinearLayout.VERTICAL);
-        MaterialSwitch blurSwitch = imageBackground ? addSwitch(controls,
-                R.string.ultimate_palette_gaussian_blur, R.string.ultimate_palette_gaussian_blur_summary,
-                draft[0].gaussianBlur, enabled -> {
-                    draft[0] = draft[0].withGaussianBlur(enabled);
-                    solidControls.setVisibility(enabled ? View.GONE : View.VISIBLE);
-                    blurControls.setVisibility(enabled ? View.VISIBLE : View.GONE);
-                    preview.setPalette(draft[0]);
-                }) : null;
-        if (blurSwitch != null) {
-            LinearLayout switchRow = (LinearLayout) blurSwitch.getParent();
-            switchRow.removeView(blurSwitch);
-            FrameLayout switchSlot = new FrameLayout(this);
-            switchSlot.addView(blurSwitch, new FrameLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
-                    Gravity.CENTER));
+        final MaterialSwitch blurSwitch;
+        if (imageBackground) {
+            blurSwitch = addSwitch(controls, R.string.ultimate_palette_gaussian_blur,
+                    R.string.ultimate_palette_gaussian_blur_summary, draft[0].gaussianBlur, enabled -> {
+                        draft[0] = draft[0].withGaussianBlur(enabled);
+                        solidControls.setVisibility(enabled ? View.GONE : View.VISIBLE);
+                        blurControls.setVisibility(enabled ? View.VISIBLE : View.GONE);
+                        preview.setPalette(draft[0]);
+                    });
             CircularProgressIndicator progress = new CircularProgressIndicator(this);
             progress.setIndeterminate(true);
+            progress.setIndicatorSize(dp(22));
+            progress.setTrackThickness(dp(2));
+            progress.setContentDescription(getString(R.string.ultimate_palette_gaussian_blur_loading));
+            progress.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
             progress.setVisibility(View.GONE);
-            switchSlot.addView(progress, new FrameLayout.LayoutParams(dp(22), dp(22),
-                    Gravity.CENTER));
-            LinearLayout.LayoutParams slotParams = new LinearLayout.LayoutParams(
-                    dp(64), dp(48));
-            slotParams.setMarginStart(dp(16));
-            switchRow.addView(switchSlot, slotParams);
-            LinearLayout switchLabels = (LinearLayout) switchRow.getChildAt(0);
-            TextView summary = (TextView) switchLabels.getChildAt(1);
-            preview.setBlurLoadingListener(loading -> {
-                blurSwitch.setEnabled(!loading);
-                blurSwitch.setVisibility(loading ? View.INVISIBLE : View.VISIBLE);
-                progress.setVisibility(loading ? View.VISIBLE : View.GONE);
-                summary.setText(loading ? R.string.ultimate_palette_gaussian_blur_loading
-                        : R.string.ultimate_palette_gaussian_blur_summary);
-                switchRow.setContentDescription(getString(R.string.ultimate_palette_gaussian_blur)
-                        + ", " + summary.getText());
-            });
+            FrameLayout.LayoutParams position = new FrameLayout.LayoutParams(-2, -2,
+                    Gravity.TOP | Gravity.END);
+            position.topMargin = dp(8);
+            position.setMarginEnd(dp(8));
+            previewFrame.addView(progress, position);
+            preview.setBlurLoadingListener(loading -> progress.setVisibility(loading ? View.VISIBLE : View.GONE));
             preview.setAwaitingBackground(true);
+        } else {
+            blurSwitch = null;
         }
         solidControls.setVisibility(imageBackground && draft[0].gaussianBlur ? View.GONE : View.VISIBLE);
         blurControls.setVisibility(imageBackground && draft[0].gaussianBlur ? View.VISIBLE : View.GONE);

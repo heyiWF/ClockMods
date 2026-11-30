@@ -19,6 +19,7 @@ import java.util.Arrays;
 
 public final class AlarmEditorActivity extends AlarmUi {
     private String childMode;
+    private boolean timeChosen;
     private final ActivityResultLauncher<Intent> child = registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
         if (result.getResultCode() != RESULT_OK || result.getData() == null) return;
         try {
@@ -38,16 +39,20 @@ public final class AlarmEditorActivity extends AlarmUi {
     });
     @Override public void onCreate(Bundle state) {
         super.onCreate(state); childMode = state == null ? null : state.getString("childMode");
+        timeChosen = state != null && state.getBoolean("timeChosen");
         if (state == null && getIntent().hasExtra(AlarmScheduler.EXTRA_ID)) {
             AlarmSpec saved = new AlarmStore(this).find(getIntent().getLongExtra(AlarmScheduler.EXTRA_ID, 0));
             if (saved == null) { finish(); return; } draft = saved;
-        } else if (state == null && draft.id == 0) draft.onceDate = AlarmPlan.nextDate(draft.hour, draft.minute, System.currentTimeMillis(), ZoneId.systemDefault());
+        } else if (state == null && draft.id == 0 && !getIntent().hasExtra(DRAFT)) draft.initializeNewTime();
         render();
     }
     @Override protected void onSaveInstanceState(Bundle state) {
-        state.putString("childMode", childMode); super.onSaveInstanceState(state);
+        state.putString("childMode", childMode);
+        state.putBoolean("timeChosen", timeChosen);
+        super.onSaveInstanceState(state);
     }
     @Override protected void timeSelected(int value) {
+        timeChosen = true;
         int old = draft.hour * 60 + draft.minute; draft.hour = value / 60; draft.minute = value % 60;
         for (int i = 0; i < 62; i++) if (draft.cycleMinutes[i] == old) draft.cycleMinutes[i] = value;
         if (draft.repeat == AlarmSpec.Repeat.ONCE) draft.onceDate = AlarmPlan.nextDate(draft.hour, draft.minute, System.currentTimeMillis(), ZoneId.systemDefault());
@@ -56,7 +61,7 @@ public final class AlarmEditorActivity extends AlarmUi {
     @Override protected void dateSelected(java.time.LocalDate date) { if (draft.repeat == AlarmSpec.Repeat.ALTERNATING) draft.alternatingStart = date; else draft.onceDate = date; render(); }
     private void render() {
         screen(draft.id == 0 ? R.string.alarm_add : R.string.alarm_edit_title, this::save);
-        timeHeader(draft.hour * 60 + draft.minute, () -> timePicker(draft.hour * 60 + draft.minute));
+        timeHeader(draft.hour * 60 + draft.minute, () -> timePicker(draft.id == 0 && !timeChosen ? 0 : draft.hour * 60 + draft.minute));
         row(R.string.alarm_repeat, AlarmLabels.repeat(this, draft), this::repeatPicker);
         if (draft.repeat == AlarmSpec.Repeat.ONCE)
             row(R.string.alarm_once_date, date(draft.onceDate), () -> datePicker(draft.onceDate));

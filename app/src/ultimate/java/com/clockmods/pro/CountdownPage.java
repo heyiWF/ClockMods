@@ -4,6 +4,10 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.os.Handler;
 import android.os.Looper;
+import android.text.SpannableString;
+import android.text.Spanned;
+import android.text.style.AbsoluteSizeSpan;
+import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.FrameLayout;
@@ -32,7 +36,11 @@ final class CountdownPage extends LinearLayout {
     private final View topSpace;
     private final FrameLayout headerArea;
     private final LinearLayout header;
+    private static final int[] EXPANDED_MINUTES = {5, 10, 15, 20, 30, 60};
     private final LinearLayout expanded;
+    private final MaterialButton[] presetButtons = new MaterialButton[EXPANDED_MINUTES.length];
+    private final MaterialButton customDuration;
+    private int presetDiameter, presetGap;
     private boolean empty;
     private final Map<String, Row> rows = new LinkedHashMap<>();
     private final Handler handler = new Handler(Looper.getMainLooper());
@@ -89,28 +97,35 @@ final class CountdownPage extends LinearLayout {
         expanded = new LinearLayout(getContext());
         expanded.setOrientation(VERTICAL);
         expanded.setGravity(Gravity.CENTER);
-        headerArea.addView(expanded, new FrameLayout.LayoutParams(-1, -2, Gravity.CENTER));
-        for (int[] minutesPair : new int[][]{{5, 10}, {30, 60}}) {
+        headerArea.addView(expanded, new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER));
+        for (int i = 0; i < EXPANDED_MINUTES.length; i += 2) {
             LinearLayout pair = new LinearLayout(getContext());
-            pair.setGravity(Gravity.CENTER);
-            expanded.addView(pair, new LayoutParams(-1, -2));
-            for (int minutes : minutesPair) {
+            LayoutParams row = new LayoutParams(-2, -2);
+            expanded.addView(pair, row);
+            for (int j = i; j < i + 2; j++) {
+                int minutes = EXPANDED_MINUTES[j];
                 MaterialButton preset = new MaterialButton(getContext(), null,
                         com.google.android.material.R.attr.materialButtonTonalStyle);
-                preset.setText(getResources().getString(R.string.timer_minutes, minutes));
+                preset.setContentDescription(getResources().getString(R.string.timer_minutes, minutes));
+                preset.setAllCaps(false);
+                preset.setIncludeFontPadding(false);
+                preset.setGravity(Gravity.CENTER);
+                preset.setStrokeWidth(0);
+                prepareGridButton(preset);
+                preset.setPadding(0, 0, 0, 0);
                 preset.setOnClickListener(v -> store.startNew(minutes * 60_000L, ""));
-                LayoutParams cell = new LayoutParams(0, -2, 1);
-                cell.setMargins(dp(4), dp(2), dp(4), dp(2));
-                preset.setMinimumHeight(dp(54));
+                LayoutParams cell = new LayoutParams(0, 0);
                 pair.addView(preset, cell);
+                presetButtons[j] = preset;
             }
         }
-        MaterialButton add = new MaterialButton(getContext());
-        add.setText(R.string.timer_custom);
-        add.setIconResource(R.drawable.ultimate_ic_add);
-        add.setIconGravity(MaterialButton.ICON_GRAVITY_TEXT_START);
-        add.setOnClickListener(v -> edit(null));
-        expanded.addView(add, new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT));
+        customDuration = new MaterialButton(getContext());
+        customDuration.setText(R.string.timer_custom);
+        customDuration.setIconResource(R.drawable.ultimate_ic_add);
+        customDuration.setIconGravity(MaterialButton.ICON_GRAVITY_TEXT_START);
+        customDuration.setOnClickListener(v -> edit(null));
+        prepareGridButton(customDuration);
+        expanded.addView(customDuration, new LayoutParams(0, 0));
         scroll = new ScrollView(getContext());
         list = new LinearLayout(getContext());
         list.setOrientation(VERTICAL);
@@ -129,13 +144,53 @@ final class CountdownPage extends LinearLayout {
         int width = MeasureSpec.getSize(widthSpec);
         int inset = Math.max(dp(16), (width - dp(648)) / 2);
         setPadding(inset, getPaddingTop(), inset, getPaddingBottom());
-        int gridWidth = Math.min(dp(320), Math.max(0, width - 2 * inset));
-        FrameLayout.LayoutParams params = (FrameLayout.LayoutParams) expanded.getLayoutParams();
-        if (params.width != gridWidth) {
-            params.width = gridWidth;
-            expanded.setLayoutParams(params);
+        int availableHeight = MeasureSpec.getSize(heightSpec) - getPaddingTop() - getPaddingBottom();
+        int gap = Math.max(0, Math.min(dp(12), (availableHeight - 4 * dp(48)) / 3));
+        int diameter = Math.max(dp(48), Math.min(dp(96),
+                Math.min((width - 2 * inset - gap) / 2, (availableHeight - 3 * gap) / 4)));
+        if (diameter != presetDiameter || gap != presetGap) {
+            presetDiameter = diameter;
+            presetGap = gap;
+            String unit = getResources().getString(R.string.timer_minutes_unit);
+            java.text.NumberFormat numbers = java.text.NumberFormat.getIntegerInstance(
+                    getResources().getConfiguration().getLocales().get(0));
+            int numberSize = Math.min(sp(36), Math.round(diameter * .44f));
+            int unitSize = Math.min(sp(14), Math.round(diameter * .21f));
+            for (int i = 0; i < presetButtons.length; i++) {
+                MaterialButton preset = presetButtons[i];
+                String number = numbers.format(EXPANDED_MINUTES[i]);
+                SpannableString label = new SpannableString(number + "\n" + unit);
+                label.setSpan(new AbsoluteSizeSpan(numberSize), 0, number.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                label.setSpan(new AbsoluteSizeSpan(unitSize), number.length() + 1, label.length(),
+                        Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                preset.setText(label);
+                preset.setCornerRadius(diameter / 2);
+                LayoutParams cell = (LayoutParams) preset.getLayoutParams();
+                cell.width = diameter;
+                cell.height = diameter;
+                if (i % 2 == 0) {
+                    cell.setMarginEnd(gap);
+                    cell.resolveLayoutDirection(getLayoutDirection());
+                    ((LayoutParams) ((View) preset.getParent()).getLayoutParams()).bottomMargin = gap;
+                }
+            }
+            customDuration.setCornerRadius(diameter / 2);
+            customDuration.getLayoutParams().width = 2 * diameter + gap;
+            customDuration.getLayoutParams().height = diameter;
         }
         super.onMeasure(widthSpec, heightSpec);
+    }
+
+    private static void prepareGridButton(MaterialButton button) {
+        button.setInsetTop(0);
+        button.setInsetBottom(0);
+        button.setMinimumWidth(0);
+        button.setMinWidth(0);
+    }
+
+    private int sp(int value) {
+        return Math.round(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, value,
+                getResources().getDisplayMetrics()));
     }
 
     private void setEmpty(boolean value, boolean animate) {

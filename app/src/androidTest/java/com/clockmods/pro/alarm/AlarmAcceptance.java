@@ -25,16 +25,22 @@ import java.time.LocalDate;
 /** Run only under a disposable clockmods.auditApplicationId; never clears an installed user's data. */
 public final class AlarmAcceptance extends Instrumentation {
     private int checks;
-    private boolean toolsOnly, typographyOnly;
+    private boolean toolsOnly, typographyOnly, defaultsTimeout;
     private String captureLabel;
     private Context context;
     private void check(boolean value, String message) { if (!value) throw new AssertionError(message); checks++; }
-    @Override public void onCreate(Bundle args) { super.onCreate(args); typographyOnly = args != null && "typography".equals(args.getString("mode")); toolsOnly = args != null && "tools".equals(args.getString("mode")); captureLabel = args == null ? "default" : args.getString("label", "default"); start(); }
+    @Override public void onCreate(Bundle args) { super.onCreate(args); defaultsTimeout = "defaultsTimeout".equals(args.getString("mode")); typographyOnly = args != null && "typography".equals(args.getString("mode")); toolsOnly = args != null && "tools".equals(args.getString("mode")); captureLabel = args == null ? "default" : args.getString("label", "default"); start(); }
     @Override public void onStart() {
         Bundle result = new Bundle();
         try {
             context = getTargetContext();
             check(context.getPackageName().startsWith("com.clockmods.nov11"), "Use the isolated audit app");
+            if (defaultsTimeout) {
+                checkDefaultsAndTimeout();
+                result.putString("stream", "PASS " + checks + " alarm default and timeout checks\n");
+                finish(Activity.RESULT_OK, result);
+                return;
+            }
             if (typographyOnly) {
             typography();
             AlarmEditorActivity sample = (AlarmEditorActivity) launch(AlarmEditorActivity.class, new Intent());
@@ -128,6 +134,54 @@ public final class AlarmAcceptance extends Instrumentation {
             result.putString("stream", android.util.Log.getStackTraceString(failure)); finish(Activity.RESULT_CANCELED, result);
         }
     }
+    private void checkDefaultsAndTimeout() throws Exception {
+        context.getSharedPreferences("clock_prefs", 0).edit().putBoolean("use_24_hour", true).commit();
+        java.time.LocalTime before = java.time.LocalTime.now();
+        AlarmEditorActivity editor = (AlarmEditorActivity) launch(AlarmEditorActivity.class, new Intent());
+        java.time.LocalTime after = java.time.LocalTime.now();
+        int minutes = editor.draft.hour * 60 + editor.draft.minute;
+        check(minutes == before.getHour() * 60 + before.getMinute()
+                || minutes == after.getHour() * 60 + after.getMinute(), "new alarm shows the current minute");
+        String choose = editor.getString(R.string.alarm_choose_time);
+        clickAccessible(choose);
+        screenshot("new-alarm-midnight");
+        clickAccessible(editor.getString(android.R.string.ok));
+        check(editor.draft.hour == 0 && editor.draft.minute == 0, "untouched dial begins at midnight");
+
+        AlarmStore store = new AlarmStore(context);
+        AlarmSpec alarm = new AlarmSpec();
+        alarm.repeat = AlarmSpec.Repeat.WEEKLY;
+        alarm.ringtone = "silent";
+        alarm.vibrate = false;
+        store.save(alarm);
+        try {
+            long started = SystemClock.elapsedRealtime();
+            runOnMainSync(() -> AlarmDelivery.ring(context, alarm));
+            awaitRing(store, alarm.id);
+            long deadline = store.beginAlarmRing(alarm.id);
+            check(deadline >= started + AlarmStore.RING_TIMEOUT_MILLIS
+                    && deadline <= SystemClock.elapsedRealtime() + AlarmStore.RING_TIMEOUT_MILLIS,
+                    "the active occurrence gets ten minutes");
+            Intent service = new Intent(context, AlarmRingingService.class);
+            context.stopService(service);
+            awaitRing(store, 0);
+            // Recreate the service near the end of its saved limit, without waiting ten minutes.
+            context.getSharedPreferences("pro_alarm", 0).edit()
+                    .putLong("playing_alarm_deadline_elapsed", SystemClock.elapsedRealtime() + 3000L).commit();
+            AlarmRingingActivity ringing = (AlarmRingingActivity) launch(AlarmRingingActivity.class, new Intent());
+            awaitRing(store, alarm.id);
+            awaitRing(store, 0);
+            check(!store.pendingRings().containsKey(alarm.id) && store.find(alarm.id).enabled,
+                    "timeout clears only the ringing occurrence and leaves the recurring alarm enabled");
+            runOnMainSync(ringing::finish);
+        } finally {
+            context.stopService(new Intent(context, AlarmRingingService.class));
+            store.forgetRing(alarm.id);
+            store.delete(alarm.id);
+            runOnMainSync(editor::finish);
+        }
+    }
+
     private Activity launch(Class<? extends Activity> type, Intent extras) {
         Intent intent = new Intent(context, type).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtras(extras);
         ActivityMonitor monitor = addMonitor(type.getName(), null, false);

@@ -1,6 +1,7 @@
 package com.clockmods.pro;
 
 import android.app.Dialog;
+import android.content.res.Configuration;
 import android.os.Bundle;
 import android.widget.EditText;
 import android.widget.ScrollView;
@@ -17,6 +18,7 @@ import com.google.android.material.color.MaterialColors;
 public final class CountdownDialog extends DialogFragment {
     private String digits = "", label = "";
     private EditText rename;
+    private boolean landscape;
 
     static void open(Fragment host, String id) {
         CountdownDialog dialog = new CountdownDialog();
@@ -29,14 +31,18 @@ public final class CountdownDialog extends DialogFragment {
     @NonNull @Override public Dialog onCreateDialog(Bundle state) {
         CountdownTimers store = new CountdownTimers(requireContext());
         String id = requireArguments().getString("id");
+        Configuration configuration = getResources().getConfiguration();
+        landscape = id == null && configuration.orientation == Configuration.ORIENTATION_LANDSCAPE;
         digits = state == null ? "" : state.getString("digits", "");
         label = state == null ? (id == null ? "" : store.preferences.getString(id + "_label", "")) : state.getString("label", "");
         ScrollView content = new ScrollView(requireContext());
-        int pad = Math.round(20 * getResources().getDisplayMetrics().density);
-        content.setPadding(pad, 0, pad, 0);
+        float density = getResources().getDisplayMetrics().density;
+        int pad = Math.round(20 * density);
+        int top = landscape ? Math.min(20, Math.max(0, configuration.screenHeightDp - 336)) : 0;
+        content.setPadding(pad, Math.round(top * density), pad, 0);
         if (id == null) {
             CountdownKeypad keypad = new CountdownKeypad(requireContext(), digits, label,
-                    MaterialColors.getColor(content, com.google.android.material.R.attr.colorSurfaceContainerHigh),
+                    MaterialColors.getColor(content, com.google.android.material.R.attr.colorSurfaceContainerHighest),
                     MaterialColors.getColor(content, com.google.android.material.R.attr.colorOnSurface),
                     (value, name) -> {
                         digits = value;
@@ -55,9 +61,9 @@ public final class CountdownDialog extends DialogFragment {
             content.addView(rename);
         }
         ProFontApplier.apply(content);
-        return new PredictiveAlertDialogBuilder(requireContext())
-                .setTitle(id == null ? R.string.countdown_new : R.string.countdown_label)
-                .setView(content).setNegativeButton(R.string.cancel, null)
+        PredictiveAlertDialogBuilder builder = new PredictiveAlertDialogBuilder(requireContext());
+        if (!landscape) builder.setTitle(id == null ? R.string.countdown_new : R.string.countdown_label);
+        return builder.setView(content).setNegativeButton(R.string.cancel, null)
                 .setPositiveButton(id == null ? R.string.timer_start : R.string.apply, (dialog, which) -> {
                     if (id == null) store.startNew(CountdownTimers.keypadMillis(digits), label);
                     else store.rename(id, rename.getText().toString());
@@ -66,6 +72,10 @@ public final class CountdownDialog extends DialogFragment {
 
     @Override public void onStart() {
         super.onStart();
+        if (landscape) {
+            int width = Math.min(568, getResources().getConfiguration().screenWidthDp - 24);
+            requireDialog().getWindow().setLayout(Math.round(width * getResources().getDisplayMetrics().density), -2);
+        }
         if (rename == null) ((AlertDialog) requireDialog()).getButton(AlertDialog.BUTTON_POSITIVE)
                 .setEnabled(CountdownTimers.keypadMillis(digits) > 0);
     }

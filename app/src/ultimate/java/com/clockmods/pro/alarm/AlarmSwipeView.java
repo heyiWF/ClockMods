@@ -25,6 +25,7 @@ import java.util.function.Consumer;
 /** DeskClock-style pulse, directional hint and circular confirmation for one ringing occurrence. */
 @SuppressLint("ViewConstructor")
 public final class AlarmSwipeView extends LinearLayout {
+    private static final float TARGET_GROWTH = .12f;
     private final FrameLayout strip;
     private final ImageButton handle, snooze, stop;
     private final TextView hint;
@@ -88,7 +89,13 @@ public final class AlarmSwipeView extends LinearLayout {
     }
 
     private void addIcon(View icon, int gravity, int size) {
-        FrameLayout.LayoutParams cell = new FrameLayout.LayoutParams(dp(size), dp(size), gravity | Gravity.CENTER_VERTICAL);
+        int diameter = dp(size);
+        FrameLayout.LayoutParams cell = new FrameLayout.LayoutParams(diameter, diameter, gravity | Gravity.CENTER_VERTICAL);
+        if (gravity != Gravity.CENTER_HORIZONTAL) {
+            int growthInset = (int) Math.ceil(diameter * TARGET_GROWTH / 2f);
+            cell.setMarginStart(growthInset);
+            cell.setMarginEnd(growthInset);
+        }
         strip.addView(icon, cell);
     }
 
@@ -135,8 +142,8 @@ public final class AlarmSwipeView extends LinearLayout {
     private void progress(ImageButton target, float fraction) {
         target.getBackground().setAlpha(Math.round(255 * fraction));
         target.setColorFilter(fraction > .5f ? onPrimary : onSurface);
-        target.setScaleX(1 + .12f * fraction);
-        target.setScaleY(1 + .12f * fraction);
+        target.setScaleX(1 + TARGET_GROWTH * fraction);
+        target.setScaleY(1 + TARGET_GROWTH * fraction);
     }
 
     @Override public boolean onInterceptTouchEvent(MotionEvent event) { return true; }

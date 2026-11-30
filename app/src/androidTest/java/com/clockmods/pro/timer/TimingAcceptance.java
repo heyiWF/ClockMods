@@ -42,6 +42,11 @@ public final class TimingAcceptance extends Instrumentation {
             getTargetContext().getSharedPreferences("clock_prefs", 0).edit()
                     .putString("clock_language", "en")
                     .putInt("screen_orientation", "landscapePresets".equals(mode) ? 2 : 1).commit();
+            if ("landscapePresets".equals(mode) || "countdowns".equals(mode)) {
+                getUiAutomation().setRotation("landscapePresets".equals(mode)
+                        ? android.app.UiAutomation.ROTATION_FREEZE_90 : android.app.UiAutomation.ROTATION_FREEZE_0);
+                SystemClock.sleep(500);
+            }
             if ("landscapePresets".equals(mode)) checkLandscapePresets();
             else if ("countdowns".equals(mode)) checkCountdowns();
             else if ("layout".equals(mode)) checkToolLayout();
@@ -52,6 +57,9 @@ public final class TimingAcceptance extends Instrumentation {
         } catch (Throwable error) {
             result.putString("stream", android.util.Log.getStackTraceString(error));
             finish(Activity.RESULT_CANCELED, result);
+        } finally {
+            if ("landscapePresets".equals(mode) || "countdowns".equals(mode))
+                getUiAutomation().setRotation(android.app.UiAutomation.ROTATION_UNFREEZE);
         }
     }
     private void checkLandscapePresets() {
@@ -67,22 +75,45 @@ public final class TimingAcceptance extends Instrumentation {
             runOnMainSync(() -> activity.findViewById(android.R.id.content).getGlobalVisibleRect(screen));
             check(screen.width() > screen.height(), "countdown page opened in landscape");
             checkPresetResize();
-            for (int[] pair : new int[][]{{5, 10}, {30, 60}}) {
+            Rect first = null;
+            Rect right = null;
+            Rect previous = null;
+            int gap = 0;
+            for (int[] pair : new int[][]{{5, 10}, {15, 20}, {30, 60}}) {
                 Rect left = controlBounds(activity.getString(R.string.timer_minutes, pair[0]));
-                Rect right = controlBounds(activity.getString(R.string.timer_minutes, pair[1]));
-                check(left.right < right.left && Math.abs(left.width() - right.width()) <= 1
+                right = controlBounds(activity.getString(R.string.timer_minutes, pair[1]));
+                check(left.right < right.left && left.width() == right.width()
+                                && Math.abs(left.width() - left.height()) <= 1
                                 && left.top == right.top && left.bottom == right.bottom,
-                        "both presets fully visible and equal in size: " + left + " " + right);
-                check(Math.abs(left.left + right.right - 2 * screen.exactCenterX()) <= 2,
-                        "preset pair centered: " + left + " " + right + " in " + screen);
+                        "square preset bounds for both circles: " + left + " " + right);
+                if (first == null) {
+                    first = left;
+                    gap = right.left - left.right;
+                } else {
+                    check(left.left == first.left && left.width() == first.width()
+                                    && Math.abs(left.top - previous.bottom - gap) <= 1,
+                            "preset rows have equal spacing and aligned columns");
+                }
+                previous = left;
             }
             String custom = activity.getString(R.string.timer_custom);
-            check(Math.abs(controlBounds(custom).exactCenterX() - screen.exactCenterX()) <= 1,
-                    "custom button centered below the preset grid");
+            Rect customBounds = controlBounds(custom);
+            check(customBounds.left == first.left && customBounds.right == right.right
+                            && Math.abs(customBounds.height() - first.height()) <= 1
+                            && Math.abs(customBounds.top - previous.bottom - gap) <= 1,
+                    "custom action aligns with the grid: " + customBounds);
+            captureCountdown("presets-landscape");
             clickWhenReady(custom);
-            controlBounds("1");
+            Rect field = new Rect();
+            awaitEditable().getBoundsInScreen(field);
+            Rect firstKey = controlBounds("1");
+            Rect lastKey = controlBounds("0");
+            check(field.right < firstKey.left && Math.abs(firstKey.height() - lastKey.height()) <= 1,
+                    "landscape label and complete keypad are visible without scrolling");
+            SystemClock.sleep(350);
+            captureCountdown("keypad-landscape");
             getUiAutomation().performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK);
-            for (int minutes : new int[]{5, 10, 30, 60}) {
+            for (int minutes : new int[]{5, 10, 15, 20, 30, 60}) {
                 clickWhenReady(activity.getString(R.string.timer_minutes, minutes));
                 check(store.all().size() == 1 && store.all().get(0).duration == minutes * 60_000L,
                         "expanded preset starts " + minutes + " minutes");
@@ -129,12 +160,21 @@ public final class TimingAcceptance extends Instrumentation {
 
     private void presetRect(ViewGroup page, int minutes, Rect out) {
         java.util.ArrayList<View> views = new java.util.ArrayList<>();
-        page.findViewsWithText(views, activity.getString(R.string.timer_minutes, minutes), View.FIND_VIEWS_WITH_TEXT);
+        page.findViewsWithText(views, activity.getString(R.string.timer_minutes, minutes), View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION);
         for (View view : views) {
             if (!view.isShown()) continue;
             view.getDrawingRect(out);
             page.offsetDescendantRectToMyCoords(view, out);
             return;
+        }
+    }
+
+    private void captureCountdown(String name) {
+        java.io.File file = new java.io.File(getTargetContext().getExternalFilesDir(null), name + ".png");
+        try (java.io.FileOutputStream out = new java.io.FileOutputStream(file)) {
+            getUiAutomation().takeScreenshot().compress(android.graphics.Bitmap.CompressFormat.PNG, 100, out);
+        } catch (java.io.IOException failure) {
+            throw new AssertionError(failure);
         }
     }
 

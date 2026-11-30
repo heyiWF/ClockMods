@@ -1,6 +1,7 @@
 package com.clockmods.pro.timer;
 
 import android.content.Context;
+import android.content.res.Configuration;
 import android.content.res.ColorStateList;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
@@ -12,6 +13,10 @@ import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import androidx.appcompat.widget.AppCompatTextView;
+import androidx.core.widget.TextViewCompat;
+import com.google.android.material.textfield.TextInputEditText;
+import com.google.android.material.textfield.TextInputLayout;
 import com.clockmods.R;
 import com.clockmods.ui.ClockTimeText;
 
@@ -21,6 +26,8 @@ import java.util.function.BiConsumer;
 public final class CountdownKeypad extends LinearLayout {
     private final TextView display;
     private final EditText label;
+    private final LinearLayout keypad;
+    private final boolean landscape;
     private final BiConsumer<String, String> changed;
     private String digits;
 
@@ -29,28 +36,54 @@ public final class CountdownKeypad extends LinearLayout {
         super(context);
         this.digits = digits;
         this.changed = changed;
-        setOrientation(VERTICAL);
+        landscape = getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE;
+        setOrientation(landscape ? HORIZONTAL : VERTICAL);
+        setGravity(Gravity.CENTER_VERTICAL);
         setFocusableInTouchMode(true);
-        label = new EditText(context);
+        LinearLayout fields = new LinearLayout(context);
+        fields.setOrientation(VERTICAL);
+        LayoutParams fieldParams = landscape ? new LayoutParams(0, -2, 1) : new LayoutParams(-1, -2);
+        if (landscape) fieldParams.setMarginEnd(dp(20));
+        addView(fields, fieldParams);
+        if (landscape) {
+            TextView title = new TextView(context);
+            title.setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_HeadlineSmall);
+            title.setTextColor(ink);
+            title.setText(R.string.countdown_new);
+            title.setAccessibilityHeading(true);
+            LayoutParams titleParams = new LayoutParams(-1, -2);
+            titleParams.bottomMargin = dp(16);
+            fields.addView(title, titleParams);
+        }
+        TextInputLayout nameField = new TextInputLayout(context, null,
+                com.google.android.material.R.attr.textInputOutlinedStyle);
+        nameField.setHint(R.string.countdown_label);
+        label = new TextInputEditText(nameField.getContext());
         label.setSingleLine();
         label.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
-        label.setHint(R.string.countdown_label);
         label.setText(name);
         label.setTextColor(ink);
-        label.setHintTextColor((ink & 0x00ffffff) | 0xb3000000);
-        addView(label);
-        display = new TextView(context);
+        nameField.addView(label, new LayoutParams(-1, -2));
+        fields.addView(nameField, new LayoutParams(-1, -2));
+
+        display = new AppCompatTextView(context);
         display.setTextColor(ink);
         display.setGravity(Gravity.CENTER);
-        display.setTextSize(36);
-        display.setPadding(0, dp(8), 0, dp(8));
+        display.setSingleLine();
+        TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(display, 16, 36, 1,
+                android.util.TypedValue.COMPLEX_UNIT_SP);
         display.setAccessibilityLiveRegion(ACCESSIBILITY_LIVE_REGION_POLITE);
-        addView(display);
+        fields.addView(display, new LayoutParams(-1, dp(60)));
+        keypad = new LinearLayout(context);
+        keypad.setOrientation(VERTICAL);
+        addView(keypad, new LayoutParams(landscape ? -2 : -1, -2));
         showDigits();
         for (String[] keys : new String[][] {{"1","2","3"},{"4","5","6"},{"7","8","9"},{"00","0","⌫"}}) {
             LinearLayout row = new LinearLayout(context);
             row.setGravity(Gravity.CENTER);
-            addView(row);
+            LayoutParams rowParams = new LayoutParams(-1, -2);
+            if (keypad.getChildCount() > 0) rowParams.topMargin = keyRowGap();
+            keypad.addView(row, rowParams);
             for (String key : keys) {
                 Button button = new Button(context);
                 button.setText(key);
@@ -63,7 +96,7 @@ public final class CountdownKeypad extends LinearLayout {
                 button.setBackground(new RippleDrawable(ColorStateList.valueOf((ink & 0xffffff) | 0x25000000), shape, null));
                 button.setStateListAnimator(null);
                 LayoutParams cell = new LayoutParams(dp(60), dp(60));
-                cell.setMargins(dp(4), dp(3), dp(4), dp(3));
+                if (row.getChildCount() > 0) cell.setMarginStart(dp(8));
                 row.addView(button, cell);
                 boolean erase = "⌫".equals(key);
                 if (erase) {
@@ -89,10 +122,14 @@ public final class CountdownKeypad extends LinearLayout {
 
     @Override protected void onMeasure(int widthSpec, int heightSpec) {
         int available = MeasureSpec.getSize(widthSpec) - getPaddingLeft() - getPaddingRight();
-        int size = Math.max(1, Math.min(dp(60), available / 3 - 2 * dp(4)));
-        for (int i = 0; i < getChildCount(); i++) {
-            if (!(getChildAt(i) instanceof LinearLayout)) continue;
-            LinearLayout row = (LinearLayout) getChildAt(i);
+        int limit = landscape ? available / 2 : available;
+        int heightLimit = landscape
+                ? Math.max(dp(48), (dp(getResources().getConfiguration().screenHeightDp - 132) - 3 * keyRowGap()) / 4)
+                : dp(60);
+        int size = Math.max(1, Math.min(Math.min(dp(60), heightLimit), (limit - 2 * dp(8)) / 3));
+        keypad.getLayoutParams().width = landscape ? 3 * size + 2 * dp(8) : -1;
+        for (int i = 0; i < keypad.getChildCount(); i++) {
+            LinearLayout row = (LinearLayout) keypad.getChildAt(i);
             for (int k = 0; k < row.getChildCount(); k++) {
                 LayoutParams params = (LayoutParams) row.getChildAt(k).getLayoutParams();
                 params.width = size;
@@ -100,6 +137,10 @@ public final class CountdownKeypad extends LinearLayout {
             }
         }
         super.onMeasure(widthSpec, heightSpec);
+    }
+
+    private int keyRowGap() {
+        return dp(!landscape ? 6 : getResources().getConfiguration().screenHeightDp < 340 ? 2 : 4);
     }
 
     private int dp(int value) { return Math.round(value * getResources().getDisplayMetrics().density); }

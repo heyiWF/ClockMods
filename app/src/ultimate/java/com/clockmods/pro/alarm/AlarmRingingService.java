@@ -12,6 +12,7 @@ import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
 import android.os.PowerManager;
+import android.os.SystemClock;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
 import android.os.VibratorManager;
@@ -41,12 +42,15 @@ public final class AlarmRingingService extends Service {
         for (Long id : store.pendingRings().keySet()) { AlarmSpec alarm = store.find(id); if (alarm != null) queue.put(id, alarm); }
         PowerManager power = getSystemService(PowerManager.class);
         wakeLock = power.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "ClockMods:alarm");
-        wakeLock.acquire(11 * 60_000L);
+        wakeLock.acquire(AlarmStore.RING_TIMEOUT_MILLIS + 60_000L);
         VibratorManager manager = getSystemService(VibratorManager.class);
         vibrator = manager == null ? null : manager.getDefaultVibrator();
     }
     @Override public int onStartCommand(Intent intent, int flags, int startId) {
-        if (intent == null) { playNext(true); return START_STICKY; }
+        if (intent == null) {
+            if (activeId == 0) playNext(true);
+            return START_STICKY;
+        }
         long id = intent.getLongExtra(AlarmScheduler.EXTRA_ID, activeId);
         if (AlarmDelivery.NEXT.equals(intent.getAction())) {
             AlarmSpec finished = queue.get(id);
@@ -59,8 +63,11 @@ public final class AlarmRingingService extends Service {
         } else if (AlarmDelivery.STOP.equals(intent.getAction()) || AlarmDelivery.SNOOZE.equals(intent.getAction())) {
             dismiss(id, AlarmDelivery.SNOOZE.equals(intent.getAction()));
         } else {
-            AlarmSpec alarm = new AlarmStore(this).find(id);
-            if (alarm != null) { new AlarmStore(this).rememberRing(id); queue.putIfAbsent(id, alarm); }
+            AlarmStore store = new AlarmStore(this);
+            if (!queue.containsKey(id) && store.pendingRings().containsKey(id)) {
+                AlarmSpec alarm = store.find(id);
+                if (alarm != null) queue.put(id, alarm);
+            }
             if (activeId == 0) playNext(true);
             else startForeground(100, AlarmDelivery.notification(this, queue.get(activeId), queue.size()));
         }
@@ -93,7 +100,9 @@ public final class AlarmRingingService extends Service {
             new AlarmStore(this).setRingingId(0); stopForeground(STOP_FOREGROUND_REMOVE); stopSelf(); return;
         }
         AlarmSpec alarm = queue.values().iterator().next(); activeId = alarm.id;
-        new AlarmStore(this).setRingingId(activeId);
+        AlarmStore store = new AlarmStore(this);
+        long deadline = alarm.isTimer() ? 0 : store.beginAlarmRing(activeId);
+        store.setRingingId(activeId);
         startForeground(100, AlarmDelivery.notification(this, alarm, queue.size()));
         AudioAttributes attributes = new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM)
                 .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build();
@@ -107,9 +116,11 @@ public final class AlarmRingingService extends Service {
         }
         if (alarm.vibrate && vibrator != null && vibrator.hasVibrator())
             vibrator.vibrate(VibrationEffect.createWaveform(new long[]{0, 500, 500}, 0), attributes);
-        if (wakeLock != null) { if (wakeLock.isHeld()) wakeLock.release(); wakeLock.acquire(11 * 60_000L); }
-        Long until = new AlarmStore(this).pendingRings().get(activeId);
-        handler.postDelayed(timeout, until == null ? 0 : Math.max(0, until - System.currentTimeMillis()));
+        if (wakeLock != null) { if (wakeLock.isHeld()) wakeLock.release(); wakeLock.acquire(AlarmStore.RING_TIMEOUT_MILLIS + 60_000L); }
+        long remaining = alarm.isTimer()
+                ? store.pendingRings().getOrDefault(activeId, 0L) - System.currentTimeMillis()
+                : deadline - SystemClock.elapsedRealtime();
+        handler.postDelayed(timeout, Math.max(0, remaining));
     }
     private boolean playRingtone(Uri uri, AudioAttributes attributes) {
         try {

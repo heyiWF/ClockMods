@@ -3,6 +3,7 @@ package com.clockmods.pro.alarm;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import java.time.LocalDate;
+import java.time.ZonedDateTime;
 import java.util.Arrays;
 import java.util.Set;
 import java.util.TreeSet;
@@ -34,6 +35,14 @@ public final class AlarmSpec {
     public long snoozeAt, scheduledAt, lastFiredAt;
 
     public AlarmSpec() { Arrays.fill(cycleMinutes, 450); }
+    void initializeNewTime() {
+        ZonedDateTime now = ZonedDateTime.now();
+        hour = now.getHour();
+        minute = now.getMinute();
+        Arrays.fill(cycleMinutes, hour * 60 + minute);
+        onceDate = AlarmPlan.nextDate(hour, minute, now.toInstant().toEpochMilli(), now.getZone());
+    }
+
     public AlarmSpec(AlarmSpec other) {
         this();
         try { read(other.toJson()); } catch (Exception e) { throw new IllegalArgumentException(e); }

@@ -167,7 +167,7 @@ public final class CalendarManagerActivity extends AppCompatActivity {
             if (carousel.isChecked() != store.showInDateCarousel()) carousel.setChecked(store.showInDateCarousel());
             add.setEnabled(!model.busy);
             if (model.busy && menuExpanded) setMenuExpanded(false, true);
-            progress.setVisibility(model.busy && !model.savingSwitches() ? View.VISIBLE : View.GONE);
+            progress.setVisibility(model.busy ? View.VISIBLE : View.GONE);
             if (shownResults != model.results) {
                 shownResults = model.results;
                 results.removeAllViews();
@@ -238,7 +238,7 @@ public final class CalendarManagerActivity extends AppCompatActivity {
             failed = text(group, getString(R.string.calendar_sync_failed), 14, false, true);
             refresh = new MaterialButton(CalendarManagerActivity.this, null, androidx.appcompat.R.attr.borderlessButtonStyle);
             refresh.setText(R.string.calendar_sync_now);
-            refresh.setOnClickListener(view -> model.syncNow(source));
+            refresh.setOnClickListener(view -> model.syncNow(source.id));
             group.addView(refresh);
             remove = new MaterialButton(CalendarManagerActivity.this, null, androidx.appcompat.R.attr.borderlessButtonStyle);
             remove.setText(R.string.calendar_import_delete); remove.setIconResource(R.drawable.import_ic_delete);
@@ -274,9 +274,9 @@ public final class CalendarManagerActivity extends AppCompatActivity {
                             .format(new java.util.Date(file.lastSyncedAt))));
             failed.setVisibility(link && file.syncFailed ? View.VISIBLE : View.GONE);
             refresh.setVisibility(link ? View.VISIBLE : View.GONE);
-            sync.setEnabled(available && (!model.busy || model.savingSwitches()));
+            sync.setEnabled(available && !model.busy);
             refresh.setEnabled(available && subscribed && !model.busy);
-            enabled.setEnabled(!model.busy || model.savingSwitches());
+            enabled.setEnabled(!model.busy);
             remove.setEnabled(!model.busy);
             remove.setContentDescription(getString(R.string.calendar_import_delete) + " " + file.name);
         }

@@ -44,7 +44,6 @@ public final class FontImportModel extends AndroidViewModel {
     public void setEnabled(String id, boolean enabled) {
         if (busy) return;
         UserFontStore.setEnabled(id, enabled);
-        state.setValue(2);
     }
 
     public void delete(String id) {

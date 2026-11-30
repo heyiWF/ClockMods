@@ -1,6 +1,8 @@
 package com.clockmods.ultimate.settings;
 import android.app.Application;
 import android.net.Uri;
+import android.os.Handler;
+import android.os.Looper;
 import androidx.lifecycle.AndroidViewModel;
 import androidx.lifecycle.MutableLiveData;
 import com.clockmods.R;
@@ -81,9 +83,8 @@ public final class CalendarImportModel extends AndroidViewModel {
 
     private final java.util.Map<String, Boolean> pendingEnabled = new java.util.HashMap<>();
     private final java.util.Map<String, Boolean> pendingSync = new java.util.HashMap<>();
+    private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private int pendingWrites;
-
-    boolean savingSwitches() { return pendingWrites != 0; }
 
     boolean enabled(UserCalendarStore.Source source) {
         return pendingEnabled.getOrDefault(source.id, source.enabled);
@@ -94,10 +95,9 @@ public final class CalendarImportModel extends AndroidViewModel {
     }
 
     private void updateSource(String id, boolean enabled, boolean sync) {
-        if (busy && !savingSwitches()) return;
+        if (busy) return;
         (sync ? pendingSync : pendingEnabled).put(id, enabled);
         pendingWrites++;
-        busy = true;
         state.setValue(1);
         worker.execute(() -> {
             boolean saved;
@@ -108,26 +108,31 @@ public final class CalendarImportModel extends AndroidViewModel {
                 saved = true;
             } catch (Exception failure) { saved = false; }
             final boolean success = saved;
-            new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
+            mainHandler.post(() -> {
                 if (!success) results = java.util.Collections.singletonList(new Result(R.string.calendar_sync_failed, ""));
                 if (--pendingWrites == 0) {
                     pendingSync.clear();
                     pendingEnabled.clear();
-                    busy = false;
                 }
                 state.setValue(2);
             });
         });
     }
-    public void syncNow(UserCalendarStore.Source source) {
+    public void syncNow(String id) {
         if (busy) return; busy=true; state.setValue(1);
         worker.execute(() -> {
             List<Result> next=new ArrayList<>();
             UserCalendarStore store=UserCalendarStore.get(getApplication());
-            try {store.synchronize(source);next.add(new Result(R.string.calendar_sync_success, ""));}
-            catch (Exception failure) {
-                try {store.syncFailed(source);} catch(Exception ignored) { }
-                next.add(new Result(R.string.calendar_sync_failed, ""));
+            UserCalendarStore.Source source = store.files().stream().filter(file -> file.id.equals(id))
+                    .findFirst().orElse(null);
+            if (source != null && source.enabled && source.syncEnabled) {
+                try {
+                    store.synchronize(source);
+                    next.add(new Result(R.string.calendar_sync_success, ""));
+                } catch (Exception failure) {
+                    try { store.syncFailed(source); } catch (Exception ignored) { }
+                    next.add(new Result(R.string.calendar_sync_failed, ""));
+                }
             }
             results=next;busy=false;state.postValue(2);
         });
