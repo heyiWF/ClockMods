@@ -2,6 +2,7 @@ package com.clockmods.pro;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.content.res.Configuration;
 import android.os.Handler;
 import android.os.Looper;
 import android.text.SpannableString;
@@ -29,6 +30,7 @@ import java.util.Map;
 
 /** A stable row and digit animator for each countdown, including while another timer changes. */
 final class CountdownPage extends LinearLayout {
+    private static final int[] PRESET_MINUTES = {5, 10, 15, 20, 30, 60};
     private final Fragment host;
     private final CountdownTimers store;
     private final LinearLayout list;
@@ -36,9 +38,9 @@ final class CountdownPage extends LinearLayout {
     private final View topSpace;
     private final FrameLayout headerArea;
     private final LinearLayout header;
-    private static final int[] EXPANDED_MINUTES = {5, 10, 15, 20, 30, 60};
     private final LinearLayout expanded;
-    private final MaterialButton[] presetButtons = new MaterialButton[EXPANDED_MINUTES.length];
+    private final int presetColumns;
+    private final MaterialButton[] presetButtons = new MaterialButton[PRESET_MINUTES.length];
     private final MaterialButton customDuration;
     private int presetDiameter, presetGap;
     private boolean empty;
@@ -67,6 +69,7 @@ final class CountdownPage extends LinearLayout {
         super(host.requireContext());
         this.host = host;
         store = new CountdownTimers(getContext());
+        presetColumns = getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE ? 3 : 2;
         setOrientation(VERTICAL);
         setPadding(dp(16), dp(8), dp(16), 0);
         topSpace = new View(getContext());
@@ -86,7 +89,7 @@ final class CountdownPage extends LinearLayout {
         header.addView(custom);
         LinearLayout choices = new LinearLayout(getContext());
         presets.addView(choices);
-        for (int minutes : new int[]{5, 10, 30, 60}) {
+        for (int minutes : PRESET_MINUTES) {
             Chip chip = new Chip(getContext());
             chip.setText(getResources().getString(R.string.timer_minutes, minutes));
             chip.setOnClickListener(v -> store.startNew(minutes * 60_000L, ""));
@@ -98,12 +101,12 @@ final class CountdownPage extends LinearLayout {
         expanded.setOrientation(VERTICAL);
         expanded.setGravity(Gravity.CENTER);
         headerArea.addView(expanded, new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER));
-        for (int i = 0; i < EXPANDED_MINUTES.length; i += 2) {
+        for (int i = 0; i < PRESET_MINUTES.length; i += presetColumns) {
             LinearLayout pair = new LinearLayout(getContext());
             LayoutParams row = new LayoutParams(-2, -2);
             expanded.addView(pair, row);
-            for (int j = i; j < i + 2; j++) {
-                int minutes = EXPANDED_MINUTES[j];
+            for (int j = i; j < i + presetColumns; j++) {
+                int minutes = PRESET_MINUTES[j];
                 MaterialButton preset = new MaterialButton(getContext(), null,
                         com.google.android.material.R.attr.materialButtonTonalStyle);
                 preset.setContentDescription(getResources().getString(R.string.timer_minutes, minutes));
@@ -145,9 +148,11 @@ final class CountdownPage extends LinearLayout {
         int inset = Math.max(dp(16), (width - dp(648)) / 2);
         setPadding(inset, getPaddingTop(), inset, getPaddingBottom());
         int availableHeight = MeasureSpec.getSize(heightSpec) - getPaddingTop() - getPaddingBottom();
-        int gap = Math.max(0, Math.min(dp(12), (availableHeight - 4 * dp(48)) / 3));
+        int presetRows = PRESET_MINUTES.length / presetColumns;
+        int gap = Math.max(0, Math.min(dp(12), (availableHeight - (presetRows + 1) * dp(48)) / presetRows));
         int diameter = Math.max(dp(48), Math.min(dp(96),
-                Math.min((width - 2 * inset - gap) / 2, (availableHeight - 3 * gap) / 4)));
+                Math.min((width - 2 * inset - (presetColumns - 1) * gap) / presetColumns,
+                        (availableHeight - presetRows * gap) / (presetRows + 1))));
         if (diameter != presetDiameter || gap != presetGap) {
             presetDiameter = diameter;
             presetGap = gap;
@@ -158,7 +163,7 @@ final class CountdownPage extends LinearLayout {
             int unitSize = Math.min(sp(14), Math.round(diameter * .21f));
             for (int i = 0; i < presetButtons.length; i++) {
                 MaterialButton preset = presetButtons[i];
-                String number = numbers.format(EXPANDED_MINUTES[i]);
+                String number = numbers.format(PRESET_MINUTES[i]);
                 SpannableString label = new SpannableString(number + "\n" + unit);
                 label.setSpan(new AbsoluteSizeSpan(numberSize), 0, number.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
                 label.setSpan(new AbsoluteSizeSpan(unitSize), number.length() + 1, label.length(),
@@ -168,14 +173,15 @@ final class CountdownPage extends LinearLayout {
                 LayoutParams cell = (LayoutParams) preset.getLayoutParams();
                 cell.width = diameter;
                 cell.height = diameter;
-                if (i % 2 == 0) {
-                    cell.setMarginEnd(gap);
-                    cell.resolveLayoutDirection(getLayoutDirection());
+                int column = i % presetColumns;
+                cell.setMarginEnd(column < presetColumns - 1 ? gap : 0);
+                cell.resolveLayoutDirection(getLayoutDirection());
+                if (column == 0) {
                     ((LayoutParams) ((View) preset.getParent()).getLayoutParams()).bottomMargin = gap;
                 }
             }
             customDuration.setCornerRadius(diameter / 2);
-            customDuration.getLayoutParams().width = 2 * diameter + gap;
+            customDuration.getLayoutParams().width = presetColumns * diameter + (presetColumns - 1) * gap;
             customDuration.getLayoutParams().height = diameter;
         }
         super.onMeasure(widthSpec, heightSpec);

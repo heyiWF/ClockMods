@@ -23,6 +23,7 @@ import androidx.fragment.app.Fragment;
 import com.clockmods.R;
 import com.clockmods.ui.ButtonTextSizer;
 import com.clockmods.ui.ClockTimeText;
+import com.clockmods.ui.ClockTextView;
 import com.google.android.material.button.MaterialButton;
 
 import java.util.Locale;
@@ -40,7 +41,7 @@ public final class ProStopwatchFragment extends Fragment {
         }
     };
     private SharedPreferences preferences;
-    private TextView display;
+    private ClockTextView display;
     private MaterialButton startPause;
     private LinearLayout laps;
     private ScrollView lapScroll;
@@ -64,6 +65,7 @@ public final class ProStopwatchFragment extends Fragment {
         View root = inflater.inflate(R.layout.fragment_pro_stopwatch, container, false);
         preferences = requireContext().getSharedPreferences("pro_stopwatch", Context.MODE_PRIVATE);
         display = root.findViewById(R.id.stopwatch_display);
+        display.fitTextToBounds("000:00.00");
         startPause = root.findViewById(R.id.stopwatch_start_pause);
         laps = root.findViewById(R.id.stopwatch_laps);
         lapScroll = (ScrollView) laps.getParent();
@@ -201,7 +203,7 @@ public final class ProStopwatchFragment extends Fragment {
     }
 
     private void renderTime() {
-        display.setText(ClockTimeText.align(format(elapsed())));
+        display.setText(format(elapsed()));
     }
 
     private void render() {

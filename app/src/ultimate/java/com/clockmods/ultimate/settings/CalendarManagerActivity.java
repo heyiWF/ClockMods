@@ -74,6 +74,7 @@ public final class CalendarManagerActivity extends AppCompatActivity {
     @Override public void onCreate(Bundle savedInstanceState) {
         DynamicColors.applyToActivityIfAvailable(this);
         super.onCreate(savedInstanceState);
+        com.clockmods.platform.ExperienceBridge.enableThemedEdgeToEdge(this);
         UserCalendarStore.get(this);
         model = new ViewModelProvider(this).get(CalendarImportModel.class);
         LinearLayout root = new LinearLayout(this);

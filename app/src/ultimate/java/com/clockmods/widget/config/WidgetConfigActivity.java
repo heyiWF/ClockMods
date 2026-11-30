@@ -87,7 +87,9 @@ public final class WidgetConfigActivity extends AppCompatActivity {
     private boolean building;
 
     @Override protected void onCreate(Bundle state) {
+        com.clockmods.platform.ExperienceBridge.applyThemeFeatures(this);
         super.onCreate(state);
+        com.clockmods.platform.ExperienceBridge.enableThemedEdgeToEdge(this);
         // Launcher flow: anything that is not an explicit "Done" must drop a freshly added widget.
         setResult(RESULT_CANCELED);
         int id = getIntent().getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID);

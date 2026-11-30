@@ -4,7 +4,6 @@ import android.Manifest;
 import android.content.Context;
 import android.content.pm.PackageManager;
 import android.content.res.Configuration;
-import android.graphics.drawable.ColorDrawable;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
@@ -15,11 +14,9 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
-import android.view.WindowManager;
 
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.core.view.WindowCompat;
 import androidx.viewpager2.widget.ViewPager2;
 
 import com.clockmods.R;
@@ -59,6 +56,7 @@ public abstract class ProMainActivity extends AppCompatActivity {
     private com.clockmods.pro.timer.TimingScreenOn timingScreenOn;
     private ViewPager2 pager;
     private BottomNavigationView navigation;
+    private View statusBarBackground;
     private GestureDetector chromeGestureDetector;
     private boolean navigationTouchSequence;
     private RadialChimeView radialChimeView;
@@ -84,13 +82,13 @@ public abstract class ProMainActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         ExperienceBridge.applyThemeFeatures(this);
         super.onCreate(savedInstanceState);
-        getWindow().setBackgroundDrawable(new ColorDrawable(surfaceColor()));
         applyScreenOrientation();
-        enableEdgeToEdge();
+        ExperienceBridge.enableThemedEdgeToEdge(this);
         timingScreenOn = new com.clockmods.pro.timer.TimingScreenOn(this);
         setContentView(R.layout.activity_pro);
 
         pager = findViewById(R.id.pro_pager);
+        statusBarBackground = findViewById(R.id.pro_status_bar_background);
         pager.setOnApplyWindowInsetsListener((view, insets) -> {
             applyPagerInsets(isImmersivePage(), insets);
             return insets;
@@ -251,6 +249,7 @@ public abstract class ProMainActivity extends AppCompatActivity {
 
     protected void showChromeTemporarily() {
         navigation.setVisibility(View.VISIBLE);
+        updateSystemBarAppearance(true);
         showSystemBars();
         chromeHandler.removeCallbacks(hideChromeRunnable);
         if (isImmersivePage()) {
@@ -263,6 +262,7 @@ public abstract class ProMainActivity extends AppCompatActivity {
         if (navigation != null) {
             navigation.setVisibility(isImmersivePage() ? View.GONE : View.VISIBLE);
         }
+        updateSystemBarAppearance(!isImmersivePage());
         hideSystemBars();
     }
 
@@ -273,21 +273,19 @@ public abstract class ProMainActivity extends AppCompatActivity {
         navigation.setVisibility(immersive ? View.GONE : View.VISIBLE);
         applyPagerInsets(immersive, pager.getRootWindowInsets());
         pager.requestApplyInsets();
-        WindowInsetsController controller = getWindow().getInsetsController();
-        if (controller != null) {
-            int lightBars = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
-                    | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
-            controller.setSystemBarsAppearance(
-                    !immersive && MaterialColors.isColorLight(surfaceColor()) ? lightBars : 0,
-                    lightBars);
-        }
+        updateSystemBarAppearance(!immersive);
         if (immersive) hideSystemBars();
         else showSystemBars();
     }
 
-    private int surfaceColor() {
-        return MaterialColors.getColor(this, com.google.android.material.R.attr.colorSurface,
-                "ProMainActivity");
+    private void updateSystemBarAppearance(boolean chromeVisible) {
+        statusBarBackground.setVisibility(chromeVisible && isImmersivePage() ? View.VISIBLE : View.GONE);
+        int surface = MaterialColors.getColor(this, com.google.android.material.R.attr.colorSurface,
+                "Tool surface");
+        int navigationSurface = MaterialColors.getColor(this,
+                com.google.android.material.R.attr.colorSurfaceContainer, "Navigation surface");
+        ExperienceBridge.setSystemBarAppearance(getWindow(), chromeVisible ? surface : android.graphics.Color.BLACK,
+                chromeVisible ? navigationSurface : android.graphics.Color.BLACK);
     }
 
     private void applyPagerInsets(boolean immersive, WindowInsets insets) {
@@ -295,6 +293,13 @@ public abstract class ProMainActivity extends AppCompatActivity {
                 : insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
         int navigationHeight = getResources().getDimensionPixelSize(R.dimen.pro_navigation_height);
         pager.setPadding(safe.left, safe.top, safe.right, immersive ? 0 : navigationHeight + safe.bottom);
+        int statusHeight = insets == null ? 0
+                : insets.getInsets(WindowInsets.Type.statusBars()).top;
+        ViewGroup.LayoutParams statusParams = statusBarBackground.getLayoutParams();
+        if (statusParams.height != statusHeight) {
+            statusParams.height = statusHeight;
+            statusBarBackground.setLayoutParams(statusParams);
+        }
         if (navigation != null) {
             android.view.ViewGroup.LayoutParams params = navigation.getLayoutParams();
             int height = navigationHeight + (insets == null ? 0 : insets.getInsets(WindowInsets.Type.navigationBars()).bottom);
@@ -313,12 +318,6 @@ public abstract class ProMainActivity extends AppCompatActivity {
 
     private boolean isCalendarPage() {
         return pager != null && pager.getCurrentItem() == ProPage.CALENDAR.ordinal();
-    }
-
-    private void enableEdgeToEdge() {
-        // WindowCompat, not Window: the platform setter is deprecated, and the compat one also
-        // keeps the inset behaviour identical across the versions this app still runs on.
-        WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
     }
 
     private void applyScreenOrientation() {

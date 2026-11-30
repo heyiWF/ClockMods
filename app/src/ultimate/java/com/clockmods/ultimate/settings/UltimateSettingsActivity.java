@@ -30,7 +30,6 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
 import android.view.WindowInsets;
-import android.view.WindowInsetsController;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.BaseAdapter;
 import android.widget.Button;
@@ -43,7 +42,6 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import androidx.activity.EdgeToEdge;
 import androidx.activity.result.ActivityResult;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
@@ -402,7 +400,7 @@ public class UltimateSettingsActivity extends AppCompatActivity {
             lastKnownEmbedded = false;
         }
         detailPreviewsReady = currentPage == Page.HOME || expectedEmbedded || savedInstanceState != null;
-        configureEdgeToEdge();
+        com.clockmods.platform.ExperienceBridge.enableThemedEdgeToEdge(this);
         buildShell();
         showPage(currentPage);
         if (currentPage != Page.HOME) {
@@ -419,30 +417,6 @@ public class UltimateSettingsActivity extends AppCompatActivity {
             setResult(RESULT_CANCELED);
         } else {
             publishResult();
-        }
-    }
-
-    private void configureEdgeToEdge() {
-        Window window = getWindow();
-        View decorView = window.getDecorView();
-        // One call replaces setDecorFitsSystemWindows plus the two bar-colour setters, all of
-        // which the platform has retired: from API 35 the bars are transparent regardless and the
-        // setters do nothing, while EdgeToEdge still makes older releases match.
-        EdgeToEdge.enable(this);
-        window.setNavigationBarContrastEnforced(false);
-        {
-            int surface = surfaceColor();
-            boolean lightBars = luminance(surface) > 0.55f;
-            WindowInsetsController controller = decorView.getWindowInsetsController();
-            if (controller != null) {
-                int appearance = lightBars
-                        ? WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
-                                | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
-                        : 0;
-                controller.setSystemBarsAppearance(appearance,
-                        WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
-                                | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS);
-            }
         }
     }
 
@@ -887,7 +861,9 @@ public class UltimateSettingsActivity extends AppCompatActivity {
 
     private void updatePaneAppearance(boolean embedded, boolean detailPage) {
         if (rootLayout != null) {
-            rootLayout.setBackgroundColor(detailPage ? surfaceColor() : settingsHomeCanvasColor());
+            int background = detailPage ? surfaceColor() : settingsHomeCanvasColor();
+            rootLayout.setBackgroundColor(background);
+            com.clockmods.platform.ExperienceBridge.setSystemBarAppearance(getWindow(), background, background);
         }
         if (toolbar != null && pageHost != null) {
             boolean hideAppBar = embedded && !detailPage;
@@ -1064,6 +1040,8 @@ public class UltimateSettingsActivity extends AppCompatActivity {
         Window window = themeStoreDialog.getWindow();
         if (window != null) {
             window.setBackgroundDrawableResource(android.R.color.transparent);
+            int surface = surfaceColor();
+            com.clockmods.platform.ExperienceBridge.setSystemBarAppearance(window, surface, surface);
             window.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
             androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(root, (view, insets) -> {
                 androidx.core.graphics.Insets bars = insets.getInsets(
@@ -4014,16 +3992,6 @@ public class UltimateSettingsActivity extends AppCompatActivity {
     private static int withAlpha(int color, float alpha) {
         return Color.argb(Math.round(Color.alpha(color) * alpha), Color.red(color),
                 Color.green(color), Color.blue(color));
-    }
-
-    private static float luminance(int color) {
-        float r = Color.red(color) / 255f;
-        float g = Color.green(color) / 255f;
-        float b = Color.blue(color) / 255f;
-        r = r <= .03928f ? r / 12.92f : (float) Math.pow((r + .055f) / 1.055f, 2.4);
-        g = g <= .03928f ? g / 12.92f : (float) Math.pow((g + .055f) / 1.055f, 2.4);
-        b = b <= .03928f ? b / 12.92f : (float) Math.pow((b + .055f) / 1.055f, 2.4);
-        return .2126f * r + .7152f * g + .0722f * b;
     }
 
     private enum RowPosition {

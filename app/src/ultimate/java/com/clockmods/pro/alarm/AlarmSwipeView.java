@@ -8,6 +8,7 @@ import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
+import android.view.WindowInsetsController;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewAnimationUtils;
@@ -234,16 +235,30 @@ public final class AlarmSwipeView extends LinearLayout {
         content.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
         root.addView(result, new FrameLayout.LayoutParams(-1, -1));
         result.setVisibility(INVISIBLE);
+        WindowInsetsController controller = root.getWindowInsetsController();
+        int appearanceMask = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
+                | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+        int previousAppearance = controller == null ? 0 : controller.getSystemBarsAppearance();
         androidx.core.view.OneShotPreDrawListener.add(result, () -> {
             result.setVisibility(VISIBLE);
             float radius = (float) Math.hypot(Math.max(x, result.getWidth() - x), Math.max(y, result.getHeight() - y));
             android.animation.Animator reveal = ViewAnimationUtils.createCircularReveal(result, x, y, 0, radius);
             reveal.setDuration(500);
+            if (controller != null) {
+                reveal.addListener(new android.animation.AnimatorListenerAdapter() {
+                    @Override public void onAnimationEnd(android.animation.Animator animation) {
+                        if (result.isAttachedToWindow()) {
+                            com.clockmods.platform.ExperienceBridge.setSystemBarAppearance(controller, primary, primary);
+                        }
+                    }
+                });
+            }
             reveal.start();
             message.setAlpha(0);
             message.animate().alpha(1).setStartDelay(250).setDuration(300).start();
             result.postDelayed(() -> {
                 content.setImportantForAccessibility(accessibility);
+                if (controller != null) controller.setSystemBarsAppearance(previousAppearance, appearanceMask);
                 root.removeView(result);
                 resultFinished.run();
             }, 2000);

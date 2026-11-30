@@ -3,7 +3,6 @@ package com.clockmods;
 import android.annotation.SuppressLint;
 import android.content.Context;
 import android.content.res.Configuration;
-import android.os.Build;
 
 import com.clockmods.background.ClockPreferences;
 import com.clockmods.ui.DateFormatter;
@@ -55,9 +54,7 @@ public final class LocaleManager {
     }
 
     /**
-     * Returns a context whose resources are configured for the selected interface language. On
-     * API 17+ this is a fresh configuration context; on older devices it
-     * mutates the shared resources configuration as a fallback and returns the original context.
+     * Overrides the interface language while inheriting the system's other configuration changes.
      */
     @SuppressLint("AppBundleLocaleChanges") // Deliberate, user-driven in-app language override.
     public static Context wrap(Context context) {
@@ -67,7 +64,7 @@ public final class LocaleManager {
         Locale locale = resolveLocale(context);
         Locale.setDefault(locale);
 
-        Configuration configuration = new Configuration(context.getResources().getConfiguration());
+        Configuration configuration = new Configuration();
         configuration.setLocale(locale);
         return context.createConfigurationContext(configuration);
     }

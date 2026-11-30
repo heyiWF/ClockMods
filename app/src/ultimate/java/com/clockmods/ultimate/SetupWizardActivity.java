@@ -20,7 +20,6 @@ import android.widget.ScrollView;
 import android.widget.Space;
 import android.widget.TextView;
 
-import androidx.activity.EdgeToEdge;
 import androidx.activity.OnBackPressedCallback;
 import androidx.appcompat.app.AppCompatActivity;
 
@@ -222,15 +221,13 @@ public final class SetupWizardActivity extends AppCompatActivity {
     private void buildShell() {
         // Preview the draft language only inside this flow. Completion still commits all choices
         // together, and rebuilding from saved state also restores the matching resource locale.
-        android.content.res.Configuration localized = new android.content.res.Configuration(
-                getResources().getConfiguration());
+        android.content.res.Configuration localized = new android.content.res.Configuration();
         localized.setLocale(LocaleManager.resolveLocale(selectedLanguage == null
                 ? preferences.getClockLanguage() : selectedLanguage));
         wizardContext = new androidx.appcompat.view.ContextThemeWrapper(
                 createConfigurationContext(localized), getTheme());
         stepTabs.clear();
-        EdgeToEdge.enable(this);
-        getWindow().setNavigationBarContrastEnforced(false);
+        ExperienceBridge.enableThemedEdgeToEdge(this);
 
         FrameLayout root = new FrameLayout(wizardContext);
         root.setBackgroundColor(surfaceColor());

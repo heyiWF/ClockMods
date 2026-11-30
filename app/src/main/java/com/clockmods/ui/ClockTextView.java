@@ -5,7 +5,9 @@ import android.content.Context;
 import android.content.res.TypedArray;
 import android.graphics.Canvas;
 import android.graphics.Paint;
+import android.graphics.Typeface;
 import android.util.AttributeSet;
+import android.util.TypedValue;
 import android.view.Gravity;
 import android.widget.TextView;
 
@@ -14,6 +16,10 @@ import android.widget.TextView;
 public final class ClockTextView extends TextView {
     private boolean includeFontPadding = true;
     private int stableBaseline = -1;
+    private String sizingText;
+    private float maximumTextSize;
+    private int fittedWidth, fittedHeight;
+    private Typeface fittedTypeface;
 
     public ClockTextView(Context context) { this(context, null); }
 
@@ -32,9 +38,38 @@ public final class ClockTextView extends TextView {
         includeFontPadding = includePadding;
     }
 
+    /** Fits a fixed time pattern to the available space independently of the displayed digits. */
+    public void fitTextToBounds(String sample) {
+        sizingText = sample;
+        maximumTextSize = getTextSize();
+        fittedWidth = 0;
+        requestLayout();
+    }
+
+    private void fitText(int widthSpec, int heightSpec) {
+        if (sizingText == null || MeasureSpec.getMode(widthSpec) == MeasureSpec.UNSPECIFIED) return;
+        int width = MeasureSpec.getSize(widthSpec) - getCompoundPaddingLeft() - getCompoundPaddingRight();
+        int height = MeasureSpec.getMode(heightSpec) == MeasureSpec.UNSPECIFIED ? Integer.MAX_VALUE
+                : MeasureSpec.getSize(heightSpec) - getCompoundPaddingTop() - getCompoundPaddingBottom();
+        Typeface typeface = getTypeface();
+        if (width <= 0 || height <= 0
+                || width == fittedWidth && height == fittedHeight && typeface == fittedTypeface) return;
+        fittedWidth = width;
+        fittedHeight = height;
+        fittedTypeface = typeface;
+        Paint measure = new Paint(getPaint());
+        measure.setTextSize(maximumTextSize);
+        float textWidth = ClockTextLayout.stableTextWidth(sizingText, measure);
+        Paint.FontMetrics metrics = measure.getFontMetrics();
+        float textHeight = includeFontPadding ? metrics.bottom - metrics.top : metrics.descent - metrics.ascent;
+        float scale = Math.min(1f, Math.min(width / textWidth, height / textHeight));
+        setTextSize(TypedValue.COMPLEX_UNIT_PX, maximumTextSize * scale);
+    }
+
     @Override
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
         stableBaseline = -1;
+        fitText(widthMeasureSpec, heightMeasureSpec);
         super.onMeasure(widthMeasureSpec, heightMeasureSpec);
         Paint.FontMetricsInt metrics = getPaint().getFontMetricsInt();
         int fontTop = includeFontPadding ? metrics.top : metrics.ascent;
@@ -80,6 +115,17 @@ public final class ClockTextView extends TextView {
         } else {
             cursor = getCompoundPaddingLeft();
         }
+        int saved = -1;
+        if (sizingText != null) {
+            float available = getWidth() - getCompoundPaddingLeft() - getCompoundPaddingRight();
+            if (available > 0 && textWidth > available) {
+                saved = canvas.save();
+                float anchor = horizontalGravity == Gravity.CENTER_HORIZONTAL ? getWidth() / 2f
+                        : horizontalGravity == Gravity.RIGHT ? getWidth() - getCompoundPaddingRight()
+                        : getCompoundPaddingLeft();
+                canvas.scale(available / textWidth, 1f, anchor, 0f);
+            }
+        }
         float baseline = getBaseline();
         for (int index = 0; index < text.length(); index++) {
             String character = text.substring(index, index + 1);
@@ -89,5 +135,6 @@ public final class ClockTextView extends TextView {
                     ClockTextLayout.alignedCharacterBaseline(character, baseline, paint), paint);
             cursor += characterWidth;
         }
+        if (saved != -1) canvas.restoreToCount(saved);
     }
 }

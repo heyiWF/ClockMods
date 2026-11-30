@@ -42,14 +42,17 @@ public final class TimingAcceptance extends Instrumentation {
             getTargetContext().getSharedPreferences("clock_prefs", 0).edit()
                     .putString("clock_language", "en")
                     .putInt("screen_orientation", "landscapePresets".equals(mode) ? 2 : 1).commit();
-            if ("landscapePresets".equals(mode) || "countdowns".equals(mode)) {
+            if ("landscapePresets".equals(mode) || "portraitPresets".equals(mode) || "countdowns".equals(mode)) {
                 getUiAutomation().setRotation("landscapePresets".equals(mode)
                         ? android.app.UiAutomation.ROTATION_FREEZE_90 : android.app.UiAutomation.ROTATION_FREEZE_0);
                 SystemClock.sleep(500);
             }
-            if ("landscapePresets".equals(mode)) checkLandscapePresets();
+            if ("landscapePresets".equals(mode) || "portraitPresets".equals(mode))
+                checkPresets("landscapePresets".equals(mode));
             else if ("countdowns".equals(mode)) checkCountdowns();
             else if ("layout".equals(mode)) checkToolLayout();
+            else if ("stopwatchText".equals(mode)) checkStopwatchText();
+            else if ("appearance".equals(mode)) checkViewsAppearance();
             else { checkNotifications(); checkLaps(); }
             result.putString("stream", "PASS " + checks + " timing checks; SDK " + android.os.Build.VERSION.SDK_INT
                     + "; promoted system UI requires a supporting device.\n");
@@ -58,11 +61,11 @@ public final class TimingAcceptance extends Instrumentation {
             result.putString("stream", android.util.Log.getStackTraceString(error));
             finish(Activity.RESULT_CANCELED, result);
         } finally {
-            if ("landscapePresets".equals(mode) || "countdowns".equals(mode))
+            if ("landscapePresets".equals(mode) || "portraitPresets".equals(mode) || "countdowns".equals(mode))
                 getUiAutomation().setRotation(android.app.UiAutomation.ROTATION_UNFREEZE);
         }
     }
-    private void checkLandscapePresets() {
+    private void checkPresets(boolean landscape) {
         android.content.Context context = getTargetContext();
         CountdownTimers store = new CountdownTimers(context);
         for (CountdownTimers.Timer timer : store.all()) store.remove(timer.id);
@@ -73,52 +76,63 @@ public final class TimingAcceptance extends Instrumentation {
             Rect screen = new Rect();
             controlBounds(activity.getString(R.string.timer_custom));
             runOnMainSync(() -> activity.findViewById(android.R.id.content).getGlobalVisibleRect(screen));
-            check(screen.width() > screen.height(), "countdown page opened in landscape");
-            checkPresetResize();
-            Rect first = null;
-            Rect right = null;
-            Rect previous = null;
-            int gap = 0;
-            for (int[] pair : new int[][]{{5, 10}, {15, 20}, {30, 60}}) {
-                Rect left = controlBounds(activity.getString(R.string.timer_minutes, pair[0]));
-                right = controlBounds(activity.getString(R.string.timer_minutes, pair[1]));
-                check(left.right < right.left && left.width() == right.width()
-                                && Math.abs(left.width() - left.height()) <= 1
-                                && left.top == right.top && left.bottom == right.bottom,
-                        "square preset bounds for both circles: " + left + " " + right);
-                if (first == null) {
-                    first = left;
-                    gap = right.left - left.right;
-                } else {
-                    check(left.left == first.left && left.width() == first.width()
-                                    && Math.abs(left.top - previous.bottom - gap) <= 1,
-                            "preset rows have equal spacing and aligned columns");
-                }
-                previous = left;
+            check((screen.width() > screen.height()) == landscape, "countdown opens in the requested orientation");
+            if (landscape) checkPresetResize();
+            int columns = landscape ? 3 : 2;
+            int[] minutes = {5, 10, 15, 20, 30, 60};
+            Rect[] bounds = new Rect[minutes.length];
+            for (int i = 0; i < minutes.length; i++) {
+                bounds[i] = controlBounds(activity.getString(R.string.timer_minutes, minutes[i]));
+            }
+            int gap = bounds[1].left - bounds[0].right;
+            for (int i = 0; i < bounds.length; i++) {
+                Rect button = bounds[i];
+                int column = i % columns;
+                check(Math.abs(button.width() - button.height()) <= 1 && button.width() == bounds[0].width(),
+                        "each preset has the same circular bounds");
+                check(button.top == bounds[i - column].top && button.left == bounds[column].left,
+                        "preset columns and rows align");
+                if (column > 0)
+                    check(gap > 0 && Math.abs(button.left - bounds[i - 1].right - gap) <= 1,
+                            "consistent space between presets");
+                if (column == 0 && i >= columns)
+                    check(Math.abs(button.top - bounds[i - columns].bottom - gap) <= 1, "row spacing matches column spacing");
             }
             String custom = activity.getString(R.string.timer_custom);
             Rect customBounds = controlBounds(custom);
-            check(customBounds.left == first.left && customBounds.right == right.right
-                            && Math.abs(customBounds.height() - first.height()) <= 1
-                            && Math.abs(customBounds.top - previous.bottom - gap) <= 1,
-                    "custom action aligns with the grid: " + customBounds);
-            captureCountdown("presets-landscape");
+            check(customBounds.left == bounds[0].left && customBounds.right == bounds[columns - 1].right
+                            && Math.abs(customBounds.height() - bounds[0].height()) <= 1
+                            && Math.abs(customBounds.top - bounds[bounds.length - 1].bottom - gap) <= 1,
+                    "custom action matches the width and alignment of a full preset row");
+            captureCountdown(landscape ? "presets-landscape" : "presets-portrait");
             clickWhenReady(custom);
             Rect field = new Rect();
             awaitEditable().getBoundsInScreen(field);
             Rect firstKey = controlBounds("1");
             Rect lastKey = controlBounds("0");
-            check(field.right < firstKey.left && Math.abs(firstKey.height() - lastKey.height()) <= 1,
-                    "landscape label and complete keypad are visible without scrolling");
+            check((landscape ? field.right < firstKey.left : field.bottom < firstKey.top)
+                            && Math.abs(firstKey.height() - lastKey.height()) <= 1,
+                    "label and complete keypad follow the requested orientation");
             SystemClock.sleep(350);
-            captureCountdown("keypad-landscape");
+            captureCountdown(landscape ? "keypad-landscape" : "keypad-portrait");
             getUiAutomation().performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK);
-            for (int minutes : new int[]{5, 10, 15, 20, 30, 60}) {
-                clickWhenReady(activity.getString(R.string.timer_minutes, minutes));
-                check(store.all().size() == 1 && store.all().get(0).duration == minutes * 60_000L,
-                        "expanded preset starts " + minutes + " minutes");
+            for (int duration : minutes) {
+                clickWhenReady(activity.getString(R.string.timer_minutes, duration));
+                check(store.all().size() == 1 && store.all().get(0).duration == duration * 60_000L,
+                        "expanded preset starts " + duration + " minutes");
                 clickWhenReady(activity.getString(R.string.countdown_delete));
                 SystemClock.sleep(400);
+            }
+            if (landscape) {
+                store.startNew(90_000L, "Existing");
+                SystemClock.sleep(400);
+                for (int duration : minutes) {
+                    clickWhenReady(activity.getString(R.string.timer_minutes, duration));
+                    check(store.all().size() == 2 && store.all().get(0).duration == duration * 60_000L,
+                            "toolbar preset starts " + duration + " minutes");
+                    store.remove(store.all().get(0).id);
+                    SystemClock.sleep(200);
+                }
             }
         } finally {
             runOnMainSync(activity::finish);
@@ -143,7 +157,7 @@ public final class TimingAcceptance extends Instrumentation {
                     page.measure(View.MeasureSpec.makeMeasureSpec(newWidth[0], View.MeasureSpec.EXACTLY), heightSpec);
                     page.layout(page.getLeft(), page.getTop(), page.getLeft() + newWidth[0], page.getBottom());
                     presetRect(page, 5, left);
-                    presetRect(page, 10, right);
+                    presetRect(page, 15, right);
                 } finally {
                     page.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY), heightSpec);
                     page.layout(page.getLeft(), page.getTop(), page.getLeft() + width, page.getBottom());
@@ -155,7 +169,7 @@ public final class TimingAcceptance extends Instrumentation {
         check(!left.isEmpty() && !right.isEmpty() && left.right < right.left
                         && left.left >= 0 && right.right <= newWidth[0]
                         && Math.abs(left.left + right.right - newWidth[0]) <= 2,
-                "first resized frame centers both presets: " + left + " " + right + " in " + newWidth[0]);
+                "first resized frame centers the complete first row: " + left + " " + right + " in " + newWidth[0]);
     }
 
     private void presetRect(ViewGroup page, int minutes, Rect out) {
@@ -410,6 +424,107 @@ public final class TimingAcceptance extends Instrumentation {
         stopwatch.edit().clear().commit();
         refresh();
     }
+    private void checkStopwatchText() {
+        android.content.Context context = getTargetContext();
+        context.getSharedPreferences("pro_stopwatch", 0).edit().clear().putLong("accumulated", 5_999_200L).commit();
+        activity = startActivitySync(new Intent(context, UltimateMainActivity.class)
+                .putExtra(TimingLiveUpdates.EXTRA_DESTINATION, "stopwatch").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        try {
+            controlBounds(activity.getString(R.string.timer_start));
+            android.widget.TextView display = activity.findViewById(R.id.stopwatch_display);
+            float[] startingSize = new float[1];
+            runOnMainSync(() -> startingSize[0] = display.getTextSize());
+            clickWhenReady(activity.getString(R.string.timer_start));
+            java.util.Set<String> times = new java.util.HashSet<>();
+            java.util.Set<Float> sizes = new java.util.HashSet<>();
+            for (int sample = 0; sample < 23; sample++) {
+                runOnMainSync(() -> {
+                    times.add(display.getText().toString());
+                    sizes.add(display.getTextSize());
+                });
+                SystemClock.sleep(70);
+            }
+            check(times.size() > 10 && times.stream().anyMatch(time -> time.startsWith("100:")),
+                    "stopwatch ticks through the third minute digit");
+            check(sizes.size() == 1 && sizes.contains(startingSize[0]), "stopwatch font size stays constant while ticking");
+            clickWhenReady(activity.getString(R.string.timer_pause));
+            runOnMainSync(() -> {
+                int width = display.getWidth();
+                int heightSpec = View.MeasureSpec.makeMeasureSpec(display.getHeight(), View.MeasureSpec.EXACTLY);
+                display.measure(View.MeasureSpec.makeMeasureSpec(width / 2, View.MeasureSpec.EXACTLY), heightSpec);
+                sizes.add(display.getTextSize());
+                display.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY), heightSpec);
+                display.requestLayout();
+            });
+            check(sizes.stream().anyMatch(size -> size < startingSize[0]), "stopwatch refits when the screen narrows");
+        } finally {
+            runOnMainSync(activity::finish);
+        }
+    }
+
+    private void checkViewsAppearance() {
+        android.content.Context context = getTargetContext();
+        boolean light = (context.getResources().getConfiguration().uiMode
+                & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
+                == android.content.res.Configuration.UI_MODE_NIGHT_NO;
+        activity = startActivitySync(new Intent(context, UltimateMainActivity.class)
+                .putExtra(TimingLiveUpdates.EXTRA_DESTINATION, "countdown").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        try {
+            int surface = com.google.android.material.color.MaterialColors.getColor(activity,
+                    com.google.android.material.R.attr.colorSurface, "tool surface");
+            int[] background = new int[1];
+            runOnMainSync(() -> {
+                ViewGroup host = activity.findViewById(android.R.id.content);
+                background[0] = ((android.graphics.drawable.ColorDrawable) host.getChildAt(0).getBackground()).getColor();
+            });
+            check(background[0] == surface, "tool background uses the same Material palette as the controls");
+            for (int item : new int[]{R.id.navigation_countdown, R.id.navigation_pomodoro,
+                    R.id.navigation_alarm, R.id.navigation_stopwatch}) {
+                runOnMainSync(() -> ((com.google.android.material.bottomnavigation.BottomNavigationView)
+                        activity.findViewById(R.id.pro_navigation)).setSelectedItemId(item));
+                SystemClock.sleep(420);
+                checkThemedWindow(activity, light);
+            }
+        } finally {
+            runOnMainSync(activity::finish);
+        }
+        for (String page : new String[]{"style", "calendar_style", "calendar", "background", "time_date", "weather", "chime", "system"}) {
+            checkThemedActivity(com.clockmods.ultimate.settings.UltimateSettingsActivity.createSubpageIntent(context, page), light);
+        }
+        checkThemedActivity(com.clockmods.ultimate.settings.UltimateSettingsActivity.createIntent(context), light);
+        checkThemedActivity(new Intent(context, com.clockmods.ultimate.settings.CalendarManagerActivity.class), light);
+        checkThemedActivity(new Intent(context, com.clockmods.ultimate.settings.FontManagerActivity.class), light);
+        checkThemedActivity(new Intent(context, com.clockmods.ultimate.SetupWizardActivity.class), light);
+        checkThemedActivity(new Intent(context, com.clockmods.pro.alarm.AlarmEditorActivity.class), light);
+    }
+
+    private void checkThemedActivity(Intent intent, boolean light) {
+        Activity screen = startActivitySync(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        try {
+            SystemClock.sleep(300);
+            checkThemedWindow(screen, light);
+        } finally {
+            runOnMainSync(screen::finish);
+        }
+    }
+
+    private void checkThemedWindow(Activity screen, boolean light) {
+        int[] appearance = new int[1];
+        android.util.TypedValue forceDark = new android.util.TypedValue();
+        runOnMainSync(() -> {
+            appearance[0] = screen.getWindow().getInsetsController().getSystemBarsAppearance();
+            screen.getTheme().resolveAttribute(android.R.attr.forceDarkAllowed, forceDark, true);
+        });
+        int surface = com.google.android.material.color.MaterialColors.getColor(screen,
+                com.google.android.material.R.attr.colorSurface, "surface");
+        int mask = android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
+                | android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+        String name = screen.getClass().getSimpleName();
+        check(com.google.android.material.color.MaterialColors.isColorLight(surface) == light, name + " follows system theme");
+        check((appearance[0] & mask) == (light ? mask : 0), name + " system bar contrast follows the surface");
+        check(forceDark.data == 0, name + " uses its own DayNight palette");
+    }
+
     private void checkToolLayout() {
         android.content.Context context = getTargetContext();
         context.getSharedPreferences("pro_stopwatch", 0).edit().clear().commit();

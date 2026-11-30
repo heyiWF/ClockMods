@@ -31,7 +31,9 @@ public abstract class AlarmUi extends AppCompatActivity {
         if (config != null) config.setLocale(LocaleManager.resolveLocale(this)); super.applyOverrideConfiguration(config);
     }
     @Override public void onCreate(Bundle state) {
-        DynamicColors.applyToActivityIfAvailable(this); super.onCreate(state);
+        DynamicColors.applyToActivityIfAvailable(this);
+        super.onCreate(state);
+        com.clockmods.platform.ExperienceBridge.enableThemedEdgeToEdge(this);
         try { String value = state == null ? getIntent().getStringExtra(DRAFT) : state.getString(DRAFT);
             draft = value == null ? new AlarmSpec() : AlarmSpec.fromJson(new org.json.JSONObject(value));
         } catch (Exception e) { draft = new AlarmSpec(); }

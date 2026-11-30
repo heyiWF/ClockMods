@@ -35,7 +35,9 @@ public final class AlarmRingingActivity extends AppCompatActivity {
     @Override protected void attachBaseContext(Context base) { super.attachBaseContext(LocaleManager.wrap(base)); }
     @Override public void onCreate(Bundle state) {
         com.google.android.material.color.DynamicColors.applyToActivityIfAvailable(this);
-        super.onCreate(state); setShowWhenLocked(true); setTurnScreenOn(true);
+        super.onCreate(state);
+        com.clockmods.platform.ExperienceBridge.enableThemedEdgeToEdge(this);
+        setShowWhenLocked(true); setTurnScreenOn(true);
         AlarmStore store = new AlarmStore(this);
         if (!store.pendingRings().isEmpty()) androidx.core.content.ContextCompat.startForegroundService(this,
                 new Intent(this, AlarmRingingService.class).putExtra(AlarmScheduler.EXTRA_ID, store.pendingRings().keySet().iterator().next()));

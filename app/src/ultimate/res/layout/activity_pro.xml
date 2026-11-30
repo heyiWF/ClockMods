@@ -24,6 +24,15 @@
             android:visibility="visible"
             android:alpha="0" />
 
+        <View
+            android:id="@+id/pro_status_bar_background"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_gravity="top"
+            android:background="?attr/colorSurface"
+            android:importantForAccessibility="no"
+            android:visibility="gone" />
+
         <com.google.android.material.bottomnavigation.BottomNavigationView
             android:id="@+id/pro_navigation"
             style="@style/Widget.Material3Expressive.BottomNavigationView"
@@ -31,7 +40,8 @@
             android:layout_height="@dimen/pro_navigation_height"
             android:layout_gravity="bottom"
             android:contentDescription="@string/pro_navigation"
-            android:elevation="8dp"
+            android:elevation="0dp"
+            app:backgroundTint="?attr/colorSurfaceContainer"
             app:itemGravity="center"
             app:itemIconGravity="start"
             app:itemTextAppearanceActiveBoldEnabled="false"

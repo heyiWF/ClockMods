@@ -3,9 +3,9 @@
     android:layout_width="match_parent" android:layout_height="match_parent" android:padding="24dp" android:background="?attr/colorSurface">
     <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="vertical">
         <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/pro_page_stopwatch" android:textAppearance="?attr/textAppearanceHeadlineMedium"/>
-        <androidx.appcompat.widget.AppCompatTextView android:id="@+id/stopwatch_display" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
+        <com.clockmods.ui.ClockTextView android:id="@+id/stopwatch_display" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
         android:gravity="center" android:fontFamily="sans-serif-light" android:maxLines="1" android:text="00:00.00" android:textColor="?attr/colorOnSurface"
-        app:autoSizeTextType="uniform" app:autoSizeMinTextSize="24sp" app:autoSizeMaxTextSize="96sp" app:autoSizeStepGranularity="1sp"/>
+        android:textSize="96sp"/>
     </LinearLayout>
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:gravity="center_vertical">
         <LinearLayout android:id="@+id/stopwatch_records" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="vertical" android:layout_marginBottom="16dp" android:visibility="gone">

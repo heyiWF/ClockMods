@@ -44,6 +44,7 @@ public final class FontManagerActivity extends AppCompatActivity {
     @Override public void onCreate(Bundle savedInstanceState) {
         DynamicColors.applyToActivityIfAvailable(this);
         super.onCreate(savedInstanceState);
+        com.clockmods.platform.ExperienceBridge.enableThemedEdgeToEdge(this);
         UserFontStore.initialize(this);
         model = new ViewModelProvider(this).get(FontImportModel.class);
         LinearLayout root = new LinearLayout(this);
