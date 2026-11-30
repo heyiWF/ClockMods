@@ -199,14 +199,18 @@ public final class CalendarImportAcceptance extends Instrumentation {
         check(click(active.getString(android.R.string.cancel)), "link dialog cancels without import");
     }
     private void checkAvailability(byte[] fixture, LocalDate date) throws Exception {
-        UserCalendarStore.Source first = store.importStream(new ByteArrayInputStream(fixture), "First.ics");
+        UserCalendarStore.Source first = store.importStream(new ByteArrayInputStream(fixture), "First.ics",
+                "https://example.invalid/calendar.ics", false);
         byte[] other = new String(fixture, StandardCharsets.UTF_8).replace("Team sync", "Second meeting")
                 .getBytes(StandardCharsets.UTF_8);
         UserCalendarStore.Source second = store.importStream(new ByteArrayInputStream(other), "Second.ics");
         check(awaitEvents(date, 6).size() == 6, "both imports initially available");
         launch(new Intent(context, CalendarManagerActivity.class));
         String toggle = active.getString(R.string.calendar_import_enabled);
+        String delete = active.getString(R.string.calendar_import_delete) + " " + first.name;
+        android.graphics.Rect original = deleteBounds(delete);
         check(waitText(toggle, true) && click(toggle), "calendar switch accepts a tap");
+        check(original.equals(deleteBounds(delete)), "delete stays available in the same position after the switch");
         List<UserCalendarStore.Occurrence> visible = awaitEvents(date, 3);
         check(visible.size() == 3 && visible.stream().allMatch(it -> it.source.id.equals(second.id)),
                 "disabled calendar leaves only the sibling calendar's events");
@@ -215,6 +219,8 @@ public final class CalendarImportAcceptance extends Instrumentation {
         check(constructor.newInstance(context).files().stream().anyMatch(it -> it.id.equals(first.id) && !it.enabled),
                 "disabled calendar remains manageable after reload");
         check(click(toggle) && awaitEvents(date, 6).size() == 6, "calendar switch restores occurrences");
+        check(click(active.getString(R.string.calendar_sync_enabled)), "subscription switch accepts a tap");
+        check(original.equals(deleteBounds(delete)), "subscription switch preserves delete alignment");
         closeScreen();
         context.getSharedPreferences("clock_prefs", 0).edit().putString("calendar_theme", "calendar.agenda")
                 .putInt("screen_orientation", 1).commit();
@@ -224,6 +230,14 @@ public final class CalendarImportAcceptance extends Instrumentation {
         check(waitText("Imported all-day", true), "enabled events appear in the agenda");
         screenshot("agenda-availability");
         closeScreen();
+    }
+
+    private android.graphics.Rect deleteBounds(String label) {
+        AccessibilityNodeInfo button = actionFor(root(), label, true);
+        check(button != null, "delete stays enabled for " + label);
+        android.graphics.Rect bounds = new android.graphics.Rect();
+        button.getBoundsInScreen(bounds);
+        return bounds;
     }
 
     private void checkSubscriptions(byte[] fixture) throws Exception {

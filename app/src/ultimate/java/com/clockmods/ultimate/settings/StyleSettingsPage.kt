@@ -25,6 +25,7 @@ import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Remove
 import com.clockmods.ultimate.navigation.PredictiveAlertDialog as AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -50,6 +51,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.dp
 import com.clockmods.R
 import com.clockmods.LocaleManager
@@ -617,6 +620,14 @@ private fun PaletteEditor(
             repository = repository,
             modifier = Modifier.fillMaxSize(),
         )
+        if (blurLoading) {
+            val status = stringResource(R.string.ultimate_palette_gaussian_blur_loading)
+            CircularProgressIndicator(
+                modifier = Modifier.align(Alignment.TopEnd).padding(8.dp).size(22.dp)
+                    .semantics { contentDescription = status },
+                strokeWidth = 2.dp,
+            )
+        }
     }
     listOf(
         0 to R.string.ultimate_palette_background,
@@ -652,8 +663,6 @@ private fun PaletteEditor(
         stringResource(R.string.ultimate_palette_gaussian_blur),
         palette.gaussianBlur,
         stringResource(R.string.ultimate_palette_gaussian_blur_summary),
-        loading = blurLoading,
-        loadingSummary = stringResource(R.string.ultimate_palette_gaussian_blur_loading),
     ) { onChange(palette.withGaussianBlur(it)) }
     SettingSlider(
         stringResource(R.string.ultimate_palette_blur_strength),

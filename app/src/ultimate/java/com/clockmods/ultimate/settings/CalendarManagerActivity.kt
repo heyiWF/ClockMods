@@ -71,12 +71,23 @@ class CalendarManagerActivity : ComponentActivity() {
     }
 }
 
+private data class CalendarSourceState(
+    val file: UserCalendarStore.Source,
+    val enabled: Boolean,
+    val syncEnabled: Boolean,
+    val queryError: Boolean,
+)
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun CalendarLibrary(revision: Int, model: CalendarImportModel, onBack: () -> Unit, onImport: () -> Unit) {
     val context = LocalContext.current
     val store = remember(context) { UserCalendarStore.get(context) }
-    val files = remember(revision) { store.files().toList() }
+    val files = remember(revision) {
+        store.files().map { file ->
+            CalendarSourceState(file, model.enabled(file), model.syncEnabled(file), store.error(file.id) != null)
+        }
+    }
     // Capture each model publication so Scaffold/LazyColumn slots observe operation changes.
     val busy = model.busy
     val results = model.results.toList()
@@ -197,28 +208,28 @@ private fun CalendarLibrary(revision: Int, model: CalendarImportModel, onBack: (
                         }
                     }
                 }
-                items(files, key = { it.id }) { file ->
+                items(files, key = { it.file.id }) { (file, enabled, syncEnabled, queryError) ->
                     Card(shape = RoundedCornerShape(28.dp),
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
                         Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             Text(file.title, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
-                            ImportEnabledSwitch(stringResource(R.string.calendar_import_enabled), file.enabled, !busy) {
+                            ImportEnabledSwitch(stringResource(R.string.calendar_import_enabled), enabled, !busy) {
                                 model.setEnabled(file.id, it)
                             }
                             Text(file.name, style = MaterialTheme.typography.bodyLarge)
                             Text(stringResource(R.string.calendar_import_count, file.eventCount,
                                 android.text.format.Formatter.formatShortFileSize(context, file.bytes)),
                                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            if (store.error(file.id) != null) Text(stringResource(R.string.calendar_import_query_error),
+                            if (queryError) Text(stringResource(R.string.calendar_import_query_error),
                                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
-                            if (file.enabled && file.sourceUrl.isNotEmpty()) {
-                                CalendarSyncSwitch(file.syncEnabled, enabled = !busy,
+                            if (file.sourceUrl.isNotEmpty()) {
+                                CalendarSyncSwitch(syncEnabled, enabled = enabled && !busy,
                                     onCheckedChange = { model.setSyncEnabled(file.id, it) })
                                 if (file.lastSyncedAt > 0) Text(stringResource(R.string.calendar_sync_last,
                                     java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT, java.text.DateFormat.SHORT)
                                         .format(java.util.Date(file.lastSyncedAt))), style = MaterialTheme.typography.bodySmall)
                                 if (file.syncFailed) Text(stringResource(R.string.calendar_sync_failed), color = MaterialTheme.colorScheme.error)
-                                if (file.syncEnabled) TextButton(onClick = { model.syncNow(file) }, enabled = !busy) {
+                                TextButton(onClick = { model.syncNow(file.id) }, enabled = enabled && syncEnabled && !busy) {
                                     Text(stringResource(R.string.calendar_sync_now))
                                 }
                             }

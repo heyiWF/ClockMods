@@ -35,7 +35,6 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Restore
 import com.clockmods.ultimate.navigation.PredictiveAlertDialog as AlertDialog
 import androidx.compose.material3.Card
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.VerticalDivider
@@ -428,13 +427,11 @@ internal fun SettingSwitch(
     value: Boolean,
     summary: String? = null,
     enabled: Boolean = true,
-    loading: Boolean = false,
-    loadingSummary: String? = null,
     onChange: (Boolean) -> Unit,
 ) {
     Row(
         Modifier.fillMaxWidth().alpha(if (enabled) 1f else 0.38f)
-            .toggleable(value = value, enabled = enabled && !loading, role = Role.Switch,
+            .toggleable(value = value, enabled = enabled, role = Role.Switch,
                 onValueChange = onChange)
             .padding(vertical = 5.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -442,10 +439,9 @@ internal fun SettingSwitch(
     ) {
         Column(Modifier.weight(1f)) {
             Text(label)
-            val displayedSummary = if (loading) loadingSummary ?: summary else summary
-            if (!displayedSummary.isNullOrBlank()) {
+            if (!summary.isNullOrBlank()) {
                 Text(
-                    displayedSummary,
+                    summary,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.bodySmall,
                 )
@@ -455,15 +451,6 @@ internal fun SettingSwitch(
             checked = value,
             onCheckedChange = null,
             enabled = enabled,
-            thumbContent = if (loading) {
-                {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(16.dp),
-                        strokeWidth = 2.dp,
-                        color = MaterialTheme.colorScheme.primary,
-                    )
-                }
-            } else null,
         )
     }
 }

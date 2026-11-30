@@ -51,7 +51,7 @@ class AlarmEditorActivity : AlarmUi() {
         if (state == null) {
             if (intent.hasExtra(AlarmScheduler.EXTRA_ID)) {
                 draft = AlarmStore(this).find(intent.getLongExtra(AlarmScheduler.EXTRA_ID, 0)) ?: run { finish(); return }
-            } else draft.onceDate = AlarmPlan.nextDate(draft.hour, draft.minute, System.currentTimeMillis(), ZoneId.systemDefault())
+            } else if (!intent.hasExtra(DRAFT)) draft.initializeNewTime()
         }
         setContent { ClockModsTheme { Editor(remember(revision) { AlarmSpec(draft) }) } }
     }
@@ -81,6 +81,7 @@ class AlarmEditorActivity : AlarmUi() {
     @Composable private fun Editor(alarm: AlarmSpec) {
         var dialog by rememberSaveable { mutableStateOf<String?>(null) }
         var label by rememberSaveable { mutableStateOf("") }
+        var timeChosen by rememberSaveable { mutableStateOf(false) }
         AlarmScaffold(stringResource(if (alarm.id == 0L) R.string.alarm_add else R.string.alarm_edit_title), ::finish, ::save) { insets ->
             AlarmColumn(insets) {
                 AlarmTimeHeader(alarm.hour * 60 + alarm.minute) { dialog = "time" }
@@ -122,7 +123,9 @@ class AlarmEditorActivity : AlarmUi() {
             }
         }
         when (dialog) {
-            "time" -> AlarmTimeDialog(alarm.hour * 60 + alarm.minute, ClockPreferences(this).isUse24Hour(), { dialog = null }) { value ->
+            "time" -> AlarmTimeDialog(if (alarm.id == 0L && !timeChosen) 0 else alarm.hour * 60 + alarm.minute,
+                ClockPreferences(this).isUse24Hour(), { dialog = null }) { value ->
+                timeChosen = true
                 edit { val old = it.hour * 60 + it.minute; it.hour = value / 60; it.minute = value % 60
                     for (index in it.cycleMinutes.indices) if (it.cycleMinutes[index] == old) it.cycleMinutes[index] = value
                     if (it.repeat == AlarmSpec.Repeat.ONCE) it.onceDate = AlarmPlan.nextDate(it.hour, it.minute, System.currentTimeMillis(), ZoneId.systemDefault()) }

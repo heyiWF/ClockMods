@@ -2,13 +2,18 @@ package com.clockmods.pro.alarm;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.os.SystemClock;
 import org.json.JSONArray;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.LinkedHashMap;
 
 /** Versioned list; preserves the former daily alarm once, including its enabled state. */
 public final class AlarmStore {
+    static final long RING_TIMEOUT_MILLIS = 10 * 60_000L;
     private static final Object LOCK = new Object();
+    private static final String PLAYING_ALARM = "playing_alarm_id";
+    private static final String PLAYING_DEADLINE = "playing_alarm_deadline_elapsed";
     private final SharedPreferences preferences;
     private final Context context;
     public AlarmStore(Context context) {
@@ -65,39 +70,83 @@ public final class AlarmStore {
         catch (Exception e) { throw new IllegalStateException("Cannot serialize alarm", e); }
         preferences.edit().putString(key, array.toString()).apply();
     }
-    public java.util.LinkedHashMap<Long, Long> pendingRings() {
+    public LinkedHashMap<Long, Long> pendingRings() {
         synchronized (LOCK) {
-            java.util.LinkedHashMap<Long, Long> result = new java.util.LinkedHashMap<>();
-            try {
-                JSONArray array = new JSONArray(preferences.getString("pending_rings", "[]"));
-                long now = System.currentTimeMillis();
-                for (int i = 0; i < array.length(); i++) {
-                    org.json.JSONObject value = array.getJSONObject(i);
-                    long id = value.getLong("id"), until = value.getLong("until");
-                    if (until > now && find(id) != null) result.put(id, until);
-                }
-            } catch (Exception ignored) { }
-            return result;
+            LinkedHashMap<Long, Long> pending = readRings();
+            long now = System.currentTimeMillis();
+            long playing = preferences.getLong(PLAYING_ALARM, 0);
+            long deadline = preferences.getLong(PLAYING_DEADLINE, 0);
+            boolean ringing = deadline > SystemClock.elapsedRealtime();
+            pending.entrySet().removeIf(entry ->
+                    find(entry.getKey()) == null || (entry.getKey() == playing ? !ringing
+                            : !ringing && entry.getValue() <= now));
+            return pending;
         }
+    }
+    private LinkedHashMap<Long, Long> readRings() {
+        LinkedHashMap<Long, Long> pending = new LinkedHashMap<>();
+        try {
+            JSONArray array = new JSONArray(preferences.getString("pending_rings", "[]"));
+            for (int i = 0; i < array.length(); i++) {
+                org.json.JSONObject value = array.getJSONObject(i);
+                pending.put(value.getLong("id"), value.getLong("until"));
+            }
+        } catch (Exception ignored) { }
+        return pending;
     }
     public void rememberRing(long id) {
         synchronized (LOCK) {
-            java.util.LinkedHashMap<Long, Long> pending = pendingRings();
-            if (!pending.containsKey(id)) preferences.edit().putBoolean("ring_swap_" + id,
-                    AlarmPreferences.enabled(context, AlarmPreferences.RANDOM) && java.util.concurrent.ThreadLocalRandom.current().nextBoolean()).apply();
-            pending.putIfAbsent(id, System.currentTimeMillis() + 10 * 60_000L); writeRings(pending);
+            boolean wasPlaying = preferences.getLong(PLAYING_ALARM, 0) == id;
+            if (wasPlaying && preferences.getLong(PLAYING_DEADLINE, 0) > SystemClock.elapsedRealtime()) return;
+            LinkedHashMap<Long, Long> pending = pendingRings();
+            if (pending.containsKey(id)) return;
+            pending.put(id, System.currentTimeMillis() + RING_TIMEOUT_MILLIS);
+            SharedPreferences.Editor edit = preferences.edit().putBoolean("ring_swap_" + id,
+                    AlarmPreferences.enabled(context, AlarmPreferences.RANDOM)
+                            && java.util.concurrent.ThreadLocalRandom.current().nextBoolean());
+            if (wasPlaying) edit.remove(PLAYING_ALARM).remove(PLAYING_DEADLINE);
+            writeRings(edit, pending).apply();
         }
     }
-    public void forgetRing(long id) {
-        synchronized (LOCK) { java.util.LinkedHashMap<Long, Long> pending = pendingRings(); pending.remove(id); preferences.edit().remove("ring_swap_" + id).apply(); writeRings(pending); }
+
+    /** Start the ten-minute limit when this occurrence takes over playback. */
+    long beginAlarmRing(long id) {
+        synchronized (LOCK) {
+            if (preferences.getLong(PLAYING_ALARM, 0) == id)
+                return preferences.getLong(PLAYING_DEADLINE, 0);
+            long deadline = SystemClock.elapsedRealtime() + RING_TIMEOUT_MILLIS;
+            LinkedHashMap<Long, Long> pending = readRings();
+            pending.put(id, System.currentTimeMillis() + RING_TIMEOUT_MILLIS);
+            SharedPreferences.Editor edit = preferences.edit().putLong(PLAYING_ALARM, id)
+                    .putLong(PLAYING_DEADLINE, deadline);
+            writeRings(edit, pending).apply();
+            return deadline;
+        }
     }
-    public void clearRings() { synchronized (LOCK) { writeRings(new java.util.LinkedHashMap<>()); setRingingId(0); } }
-    private void writeRings(java.util.LinkedHashMap<Long, Long> pending) {
+
+    public void forgetRing(long id) {
+        synchronized (LOCK) {
+            LinkedHashMap<Long, Long> pending = readRings();
+            pending.remove(id);
+            SharedPreferences.Editor edit = preferences.edit().remove("ring_swap_" + id);
+            if (preferences.getLong(PLAYING_ALARM, 0) == id)
+                edit.remove(PLAYING_ALARM).remove(PLAYING_DEADLINE);
+            writeRings(edit, pending).apply();
+        }
+    }
+    public void clearRings() {
+        synchronized (LOCK) {
+            writeRings(preferences.edit().remove(PLAYING_ALARM).remove(PLAYING_DEADLINE),
+                    new LinkedHashMap<>()).apply();
+            setRingingId(0);
+        }
+    }
+    private SharedPreferences.Editor writeRings(SharedPreferences.Editor edit, LinkedHashMap<Long, Long> pending) {
         JSONArray array = new JSONArray();
         try { for (java.util.Map.Entry<Long, Long> entry : pending.entrySet())
             array.put(new org.json.JSONObject().put("id", entry.getKey()).put("until", entry.getValue()));
         } catch (Exception e) { throw new IllegalStateException(e); }
-        preferences.edit().putString("pending_rings", array.toString()).apply();
+        return edit.putString("pending_rings", array.toString());
     }
     public boolean isRinging() { return preferences.getLong("ringing_id", 0) != 0; }
     public long ringingId() { return preferences.getLong("ringing_id", 0); }

@@ -17,9 +17,9 @@ import com.clockmods.ultimate.UltimateMainActivity;
 /** Device regression checks. Run only against a separate audit application ID. */
 public final class TimingAcceptance extends Instrumentation {
     private int checks;
-    private boolean countdownTest;
+    private String mode;
     private Activity activity;
-    @Override public void onCreate(Bundle args) { super.onCreate(args); countdownTest = "countdowns".equals(args.getString("mode")); start(); }
+    @Override public void onCreate(Bundle args) { super.onCreate(args); mode = args.getString("mode", ""); start(); }
     private void check(boolean value, String message) {
         checks++;
         if (!value) throw new AssertionError(message);
@@ -31,8 +31,14 @@ public final class TimingAcceptance extends Instrumentation {
             getTargetContext().getSharedPreferences("clockmods_onboarding", 0).edit()
                     .putBoolean("completed", true).commit();
             getTargetContext().getSharedPreferences("clock_prefs", 0).edit()
-                    .putString("clock_language", "en").putInt("screen_orientation", 1).commit();
-            if (countdownTest) checkCountdowns();
+                    .putString("clock_language", "en").putInt("screen_orientation", "landscapePresets".equals(mode) ? 2 : 1).commit();
+            if ("landscapePresets".equals(mode) || "countdowns".equals(mode)) {
+                getUiAutomation().setRotation("landscapePresets".equals(mode)
+                        ? android.app.UiAutomation.ROTATION_FREEZE_90 : android.app.UiAutomation.ROTATION_FREEZE_0);
+                SystemClock.sleep(500);
+            }
+            if ("landscapePresets".equals(mode)) checkLandscapePresets();
+            else if ("countdowns".equals(mode)) checkCountdowns();
             else { checkNotifications(); checkLaps(); }
             result.putString("stream", "PASS " + checks + " timing checks; SDK " + android.os.Build.VERSION.SDK_INT
                     + "; promoted system UI requires a supporting device.\n");
@@ -40,8 +46,83 @@ public final class TimingAcceptance extends Instrumentation {
         } catch (Throwable error) {
             result.putString("stream", android.util.Log.getStackTraceString(error));
             finish(Activity.RESULT_CANCELED, result);
+        } finally {
+            if ("landscapePresets".equals(mode) || "countdowns".equals(mode))
+                getUiAutomation().setRotation(android.app.UiAutomation.ROTATION_UNFREEZE);
         }
     }
+    private void checkLandscapePresets() {
+        android.content.Context context = getTargetContext();
+        CountdownTimers store = new CountdownTimers(context);
+        for (CountdownTimers.Timer timer : store.all()) store.remove(timer.id);
+        getUiAutomation();
+        activity = startActivitySync(new Intent(context, UltimateMainActivity.class)
+                .putExtra(TimingLiveUpdates.EXTRA_DESTINATION, "countdown").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        try {
+            Rect screen = new Rect();
+            controlBounds(activity.getString(R.string.timer_custom));
+            runOnMainSync(() -> activity.findViewById(android.R.id.content).getGlobalVisibleRect(screen));
+            check(screen.width() > screen.height(), "countdown page opened in landscape");
+            Rect first = null;
+            Rect right = null;
+            Rect previous = null;
+            int gap = 0;
+            for (int[] pair : new int[][]{{5, 10}, {15, 20}, {30, 60}}) {
+                Rect left = controlBounds(activity.getString(R.string.timer_minutes, pair[0]));
+                right = controlBounds(activity.getString(R.string.timer_minutes, pair[1]));
+                check(left.right < right.left && left.width() == right.width()
+                                && Math.abs(left.width() - left.height()) <= 1
+                                && left.top == right.top && left.bottom == right.bottom,
+                        "square preset bounds for both circles: " + left + " " + right);
+                if (first == null) {
+                    first = left;
+                    gap = right.left - left.right;
+                } else {
+                    check(left.left == first.left && left.width() == first.width()
+                                    && Math.abs(left.top - previous.bottom - gap) <= 1,
+                            "preset rows have equal spacing and aligned columns");
+                }
+                previous = left;
+            }
+            String custom = activity.getString(R.string.timer_custom);
+            Rect customBounds = controlBounds(custom);
+            check(customBounds.left == first.left && customBounds.right == right.right
+                            && Math.abs(customBounds.height() - first.height()) <= 1
+                            && Math.abs(customBounds.top - previous.bottom - gap) <= 1,
+                    "custom action aligns with the grid: " + customBounds);
+            captureCountdown("presets-landscape");
+            clickWhenReady(custom);
+            Rect field = new Rect();
+            awaitEditable().getBoundsInScreen(field);
+            Rect firstKey = controlBounds("1");
+            Rect lastKey = controlBounds("0");
+            check(field.right < firstKey.left && Math.abs(firstKey.height() - lastKey.height()) <= 1,
+                    "landscape label and complete keypad are visible without scrolling");
+            SystemClock.sleep(350);
+            captureCountdown("keypad-landscape");
+            getUiAutomation().performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK);
+            for (int minutes : new int[]{5, 10, 15, 20, 30, 60}) {
+                clickWhenReady(activity.getString(R.string.timer_minutes, minutes));
+                check(store.all().size() == 1 && store.all().get(0).duration == minutes * 60_000L,
+                        "expanded preset starts " + minutes + " minutes");
+                clickWhenReady(activity.getString(R.string.countdown_delete));
+                SystemClock.sleep(400);
+            }
+        } finally {
+            runOnMainSync(activity::finish);
+            for (CountdownTimers.Timer timer : store.all()) store.remove(timer.id);
+        }
+    }
+
+    private void captureCountdown(String name) {
+        java.io.File file = new java.io.File(getTargetContext().getExternalFilesDir(null), name + ".png");
+        try (java.io.FileOutputStream out = new java.io.FileOutputStream(file)) {
+            getUiAutomation().takeScreenshot().compress(android.graphics.Bitmap.CompressFormat.PNG, 100, out);
+        } catch (java.io.IOException failure) {
+            throw new AssertionError(failure);
+        }
+    }
+
     private void checkCountdowns() throws Exception {
         android.content.Context context = getTargetContext();
         CountdownTimers store = new CountdownTimers(context);

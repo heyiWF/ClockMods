@@ -4,6 +4,9 @@ import android.app.*;
 import android.content.*;
 import android.os.*;
 import android.view.KeyEvent;
+import android.view.MotionEvent;
+import android.view.View;
+import android.view.ViewGroup;
 import android.graphics.Rect;
 import com.clockmods.R;
 import com.clockmods.ultimate.settings.UltimateSettingsActivity;
@@ -176,12 +179,14 @@ public final class RingingAcceptance extends Instrumentation {
     private void checkSwipeControls(AlarmStore store) throws Exception {
         AlarmPreferences.settings(context).edit().remove(AlarmPreferences.SWIPE)
                 .putBoolean(AlarmPreferences.RANDOM, false).commit();
+        new com.clockmods.background.ClockPreferences(context).setClockLanguage("zh-Hans");
         toggleSwipeSetting(true);
         for (int attempt = 0; attempt < 4; attempt++) {
             AlarmSpec alarm = new AlarmSpec();
             alarm.enabled = false;
             alarm.ringtone = "silent";
             alarm.vibrate = false;
+            alarm.snoozeMinutes = 17;
             store.save(alarm);
             store.rememberRing(alarm.id);
             boolean swapped = attempt == 2;
@@ -200,6 +205,10 @@ public final class RingingAcceptance extends Instrumentation {
                 int center = (snooze.centerX() + stop.centerX()) / 2;
                 int y = snooze.centerY();
                 check(Math.abs(stop.centerY() - y) < 2, "icons share a centerline");
+                if (attempt == 0) {
+                    checkExpandedDisc(screen, false);
+                    checkExpandedDisc(screen, true);
+                }
                 shell("input tap " + center + " " + y);
                 awaitText(screen.getString(R.string.alarm_swipe_hint));
                 shell("input tap " + stop.centerX() + " " + y);
@@ -210,8 +219,15 @@ public final class RingingAcceptance extends Instrumentation {
             }
             await(0);
             if (attempt < 3) {
-                awaitText(attempt == 0 ? screen.getString(R.string.alarm_swipe_snoozed, alarm.snoozeMinutes)
-                        : screen.getString(R.string.alarm_swipe_stopped));
+                if (attempt == 0) {
+                    String expected = "17\u5206\u949f\u540e\u518d\u6b21\u54cd\u94c3";
+                    check(expected.contentEquals(awaitText(expected).getText()),
+                            "snooze result shows only this alarm's configured interval");
+                    SystemClock.sleep(650);
+                    screenshot("swipe-snoozed-17");
+                } else {
+                    awaitText(screen.getString(R.string.alarm_swipe_stopped));
+                }
                 long end = SystemClock.uptimeMillis() + 4000;
                 while (!screen.isFinishing() && SystemClock.uptimeMillis() < end) SystemClock.sleep(50);
                 check(screen.isFinishing(), "confirmation closes after display");
@@ -221,6 +237,49 @@ public final class RingingAcceptance extends Instrumentation {
             AlarmScheduler.cancel(context, alarm.id);
             if (attempt == 2) toggleSwipeSetting(false);
         }
+    }
+
+    private void checkExpandedDisc(Activity screen, boolean right) throws Exception {
+        AlarmSwipeView swipe = findSwipeControls(screen.getWindow().getDecorView());
+        check(swipe != null, "full-screen swipe controls are attached");
+        boolean[] fits = new boolean[1];
+        ViewGroup strip = (ViewGroup) swipe.getChildAt(0);
+        View target = strip.getChildAt(right ? 2 : 0);
+        float center = swipe.getWidth() / 2f;
+        float targetX = target.getLeft() + target.getWidth() / 2f;
+        float y = strip.getTop() + strip.getHeight() / 2f;
+        long down = SystemClock.uptimeMillis();
+        try {
+            runOnMainSync(() -> {
+                swipeTouch(swipe, down, MotionEvent.ACTION_DOWN, center, y);
+                swipeTouch(swipe, down, MotionEvent.ACTION_MOVE, targetX, y);
+                float radius = target.getWidth() * target.getScaleX() / 2f;
+                fits[0] = target.getScaleX() >= 1.1f && target.getBackground().getAlpha() == 255
+                        && targetX - radius >= 0 && targetX + radius <= strip.getWidth();
+            });
+            check(fits[0], "expanded " + (right ? "right" : "left") + " circle fits in the strip");
+            SystemClock.sleep(80);
+            screenshot(right ? "swipe-right-disc" : "swipe-left-disc");
+        } finally {
+            runOnMainSync(() -> swipeTouch(swipe, down, MotionEvent.ACTION_CANCEL, center, y));
+        }
+    }
+
+    private static void swipeTouch(AlarmSwipeView swipe, long down, int action, float x, float y) {
+        MotionEvent event = MotionEvent.obtain(down, SystemClock.uptimeMillis(), action, x, y, 0);
+        try { swipe.dispatchTouchEvent(event); } finally { event.recycle(); }
+    }
+
+    private static AlarmSwipeView findSwipeControls(View view) {
+        if (view instanceof AlarmSwipeView) return (AlarmSwipeView) view;
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                AlarmSwipeView found = findSwipeControls(group.getChildAt(i));
+                if (found != null) return found;
+            }
+        }
+        return null;
     }
 
     private Notification notification(String tag, int id) {

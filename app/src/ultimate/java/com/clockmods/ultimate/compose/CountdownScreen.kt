@@ -1,8 +1,10 @@
 package com.clockmods.ultimate.compose
 
 import android.content.SharedPreferences
+import android.content.res.Configuration
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -33,12 +35,21 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
@@ -121,20 +132,45 @@ internal fun CountdownScreen(modifier: Modifier) {
 @Composable
 private fun CountdownPresets(expanded: Boolean, onPreset: (Int) -> Unit, onCustom: () -> Unit) {
     if (expanded) {
-        Column(Modifier.widthIn(max = 320.dp).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            for (pair in listOf(listOf(5, 10), listOf(30, 60))) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    for (minutes in pair) FilledTonalButton(onClick = { onPreset(minutes) },
-                        modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
-                        Text(stringResource(R.string.timer_minutes, minutes))
+        BoxWithConstraints(contentAlignment = Alignment.Center) {
+            val gap = ((maxHeight - 48.dp * 4) / 3).coerceIn(0.dp, 12.dp)
+            val diameter = minOf(96.dp, (maxWidth - gap) / 2, (maxHeight - gap * 3) / 4)
+                .coerceAtLeast(48.dp)
+            val density = LocalDensity.current
+            val numberSize = with(density) { (diameter * .44f).toSp().value }
+                .coerceAtMost(MaterialTheme.typography.headlineLarge.fontSize.value).sp
+            val unitSize = with(density) { (diameter * .21f).toSp().value }
+                .coerceAtMost(MaterialTheme.typography.bodyMedium.fontSize.value).sp
+            val unit = stringResource(R.string.timer_minutes_unit)
+            val locale = LocalConfiguration.current.locales[0]
+            val numbers = remember(locale) { java.text.NumberFormat.getIntegerInstance(locale) }
+            Column(horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(gap)) {
+                for (pair in listOf(listOf(5, 10), listOf(15, 20), listOf(30, 60))) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
+                        for (minutes in pair) {
+                            val description = stringResource(R.string.timer_minutes, minutes)
+                            FilledTonalButton(onClick = { onPreset(minutes) }, shape = CircleShape,
+                                modifier = Modifier.size(diameter).semantics { contentDescription = description },
+                                contentPadding = PaddingValues(0.dp)) {
+                                Column(Modifier.clearAndSetSemantics { },
+                                    horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Text(numbers.format(minutes), style = MaterialTheme.typography.headlineLarge,
+                                        fontSize = numberSize, lineHeight = numberSize * 1.1f, maxLines = 1)
+                                    Text(unit, style = MaterialTheme.typography.bodyMedium,
+                                        fontSize = unitSize, lineHeight = unitSize * 1.2f, maxLines = 1)
+                                }
+                            }
+                        }
                     }
                 }
-            }
-            Button(onClick = onCustom) {
-                Icon(Icons.Default.Add, null)
-                Spacer(Modifier.width(8.dp))
-                Text(stringResource(R.string.timer_custom))
+                Button(onClick = onCustom, shape = CircleShape,
+                    modifier = Modifier.size(width = diameter * 2 + gap, height = diameter),
+                    contentPadding = PaddingValues(horizontal = 8.dp)) {
+                    Icon(Icons.Default.Add, null)
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.timer_custom), maxLines = 2)
+                }
             }
         }
     } else {
@@ -205,11 +241,34 @@ private fun CountdownInput(onDismiss: () -> Unit, onStart: (Long, String) -> Uni
     var digits by rememberSaveable { mutableStateOf("") }
     var label by rememberSaveable { mutableStateOf("") }
     val colors = MaterialTheme.colorScheme
-    PredictiveAlertDialog(onDismissRequest = onDismiss, title = { Text(stringResource(R.string.countdown_new)) },
+    val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+    PredictiveAlertDialog(onDismissRequest = onDismiss,
+        title = if (landscape) null else {{ Text(stringResource(R.string.countdown_new)) }},
+        properties = DialogProperties(usePlatformDefaultWidth = !landscape),
+        modifier = if (landscape) Modifier.padding(horizontal = 24.dp).widthIn(max = 520.dp).fillMaxWidth()
+            else Modifier,
         text = {
-            AndroidView(modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
-                factory = { context -> CountdownKeypad(context, digits, label, colors.surfaceContainerHighest.toArgb(),
-                    colors.onSurface.toArgb()) { value, name -> digits = value; label = name } })
+            BoxWithConstraints(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
+                val keypadWidth = if (landscape) (maxWidth / 2).coerceAtMost(196.dp) else maxWidth
+                val keypad: @Composable () -> Unit = {
+                    AndroidView(modifier = Modifier.width(keypadWidth),
+                        factory = { context ->
+                            CountdownKeypad(context, digits, colors.surfaceContainerHighest.toArgb(),
+                                colors.onSurface.toArgb()) { digits = it }
+                        })
+                }
+                if (landscape) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(20.dp), verticalAlignment = Alignment.CenterVertically) {
+                        CountdownFields(digits, label, { label = it }, Modifier.weight(1f), showTitle = true)
+                        keypad()
+                    }
+                } else {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        CountdownFields(digits, label, { label = it }, Modifier.fillMaxWidth(), showTitle = false)
+                        keypad()
+                    }
+                }
+            }
         },
         confirmButton = {
             TextButton(enabled = CountdownTimers.keypadMillis(digits) > 0, onClick = { onStart(CountdownTimers.keypadMillis(digits), label) }) {
@@ -217,4 +276,25 @@ private fun CountdownInput(onDismiss: () -> Unit, onStart: (Long, String) -> Uni
             }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } })
+}
+
+@Composable
+private fun CountdownFields(digits: String, label: String, onLabelChange: (String) -> Unit,
+                            modifier: Modifier, showTitle: Boolean) {
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+        if (showTitle) {
+            Text(stringResource(R.string.countdown_new), Modifier.align(Alignment.Start)
+                .semantics { heading() }, style = MaterialTheme.typography.headlineSmall,
+                color = MaterialTheme.colorScheme.onSurface)
+            Spacer(Modifier.height(16.dp))
+        }
+        OutlinedTextField(label, onLabelChange, Modifier.fillMaxWidth(), singleLine = true,
+            label = { Text(stringResource(R.string.countdown_label)) })
+        val six = digits.padStart(6, '0')
+        Box(Modifier.fillMaxWidth().heightIn(min = 60.dp), contentAlignment = Alignment.Center) {
+            Text(six.chunked(2).joinToString(":"), maxLines = 1,
+                style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+        }
+    }
 }
