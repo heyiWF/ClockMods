@@ -2,6 +2,7 @@ package com.clockmods.ultimate.compose
 
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
@@ -52,5 +53,36 @@ class CalendarLabelMotionTest {
         compose.mainClock.advanceTimeBy(1100)
         compose.onNodeWithText("Next").assertExists()
         compose.onNodeWithText(title).assertDoesNotExist()
+    }
+
+    @Test fun everyCellTurnsOnceTheLongestFieldHasScrolled() {
+        val title = "Long imported event with a distinct ending"
+        val spec = MarqueeSpec.DEFAULT
+        var hold = 0L
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            val style = TextStyle(fontSize = 16.sp)
+            val density = LocalDensity.current
+            val text = rememberTextMeasurer().measure(title, style = style, softWrap = false)
+            hold = spec.holdMillis(text.size.width - with(density) { 72.dp.toPx() }, density.density)
+            CompositionLocalProvider(LocalCalendarMotionActive provides true) {
+                CalendarCarouselTimelineProvider {
+                    Row {
+                        LunarCarouselText(listOf(title, "Next long"), Color.Black, style,
+                            Modifier.width(72.dp).background(Color.White).testTag("long"))
+                        LunarCarouselText(listOf("Short", "Next short"), Color.Black, style,
+                            Modifier.width(72.dp).background(Color.White).testTag("short"))
+                    }
+                }
+            }
+        }
+        // The short field keeps its first label while the long one is still scrolling.
+        compose.mainClock.advanceTimeBy(hold - 400)
+        compose.onNodeWithText("Next short").assertDoesNotExist()
+        compose.onNodeWithText("Next long").assertDoesNotExist()
+        // Once the longest field is done, every cell turns together.
+        compose.mainClock.advanceTimeBy(1000)
+        compose.onNodeWithText("Next short").assertExists()
+        compose.onNodeWithText("Next long").assertExists()
     }
 }

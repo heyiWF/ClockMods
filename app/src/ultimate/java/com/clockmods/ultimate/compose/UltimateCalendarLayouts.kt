@@ -240,18 +240,20 @@ private fun OriginalMonthGrid(cells: List<CalendarCellInfo>, weekdays: List<Stri
             else Sizing.monthWeekdaySize(maxWidth.value / 7, header, 1f)
         val weekdaySize = FontScalePolicy.cap(weekdayBase,
             header * .8f / (typography.dateScale / ClockPreferences.DEFAULT_DATE_FONT_SCALE), typography.dateScale)
-        Column(Modifier.fillMaxSize()) {
-            Row(Modifier.fillMaxWidth().height(header.dp), verticalAlignment = Alignment.CenterVertically) {
-                weekdays.forEachIndexed { index, label ->
-                    val weekend = cells.getOrNull(index)?.day?.dayOfWeek in listOf(Calendar.SATURDAY, Calendar.SUNDAY)
-                    Text(label, Modifier.weight(1f), color = Color(if (weekend && highlightWeekends) theme.weekend else theme.weekday),
-                        textAlign = TextAlign.Center, style = typography.dateStyle(TextStyle(fontSize = weekdaySize.sp), label))
+        CalendarCarouselTimelineProvider {
+            Column(Modifier.fillMaxSize()) {
+                Row(Modifier.fillMaxWidth().height(header.dp), verticalAlignment = Alignment.CenterVertically) {
+                    weekdays.forEachIndexed { index, label ->
+                        val weekend = cells.getOrNull(index)?.day?.dayOfWeek in listOf(Calendar.SATURDAY, Calendar.SUNDAY)
+                        Text(label, Modifier.weight(1f), color = Color(if (weekend && highlightWeekends) theme.weekend else theme.weekday),
+                            textAlign = TextAlign.Center, style = typography.dateStyle(TextStyle(fontSize = weekdaySize.sp), label))
+                    }
                 }
-            }
-            cells.chunked(7).forEach { week ->
-                Row(Modifier.fillMaxWidth().weight(1f)) {
-                    week.forEach { cell -> OriginalDayCell(cell, cell.day == selection.day, theme, typography,
-                        highlightWeekends, reserveLabels, { onSelect(cell) }, Modifier.weight(1f).fillMaxHeight()) }
+                cells.chunked(7).forEach { week ->
+                    Row(Modifier.fillMaxWidth().weight(1f)) {
+                        week.forEach { cell -> OriginalDayCell(cell, cell.day == selection.day, theme, typography,
+                            highlightWeekends, reserveLabels, { onSelect(cell) }, Modifier.weight(1f).fillMaxHeight()) }
+                    }
                 }
             }
         }
@@ -662,14 +664,16 @@ private fun AgendaCalendar(theme: ComposeCalendarTheme, typography: CalendarTypo
             { page, selectedDay, interactive ->
                 val click: (CalendarCellInfo) -> Unit = if (interactive) select else { _ -> }
                 val reserveLabels = page.any { it.hasDayLabels() }
-                if (landscape) Column(Modifier.fillMaxSize()) {
-                    page.forEach { cell -> AgendaStripCell(cell, cell.day == selectedDay?.day,
-                        theme, typography, true, preferences.isCalendarHighlightWeekends(), reserveLabels,
-                        { click(cell) }, Modifier.weight(1f).fillMaxWidth()) }
-                } else Row(Modifier.fillMaxSize()) {
-                    page.forEach { cell -> AgendaStripCell(cell, cell.day == selectedDay?.day,
-                        theme, typography, false, preferences.isCalendarHighlightWeekends(), reserveLabels,
-                        { click(cell) }, Modifier.weight(1f).fillMaxHeight()) }
+                CalendarCarouselTimelineProvider {
+                    if (landscape) Column(Modifier.fillMaxSize()) {
+                        page.forEach { cell -> AgendaStripCell(cell, cell.day == selectedDay?.day,
+                            theme, typography, true, preferences.isCalendarHighlightWeekends(), reserveLabels,
+                            { click(cell) }, Modifier.weight(1f).fillMaxWidth()) }
+                    } else Row(Modifier.fillMaxSize()) {
+                        page.forEach { cell -> AgendaStripCell(cell, cell.day == selectedDay?.day,
+                            theme, typography, false, preferences.isCalendarHighlightWeekends(), reserveLabels,
+                            { click(cell) }, Modifier.weight(1f).fillMaxHeight()) }
+                    }
                 }
             }
         CalendarSwipePager("agenda:${week.first().day.year}-${week.first().day.month}-${week.first().day.dayOfMonth}",

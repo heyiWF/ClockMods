@@ -422,21 +422,15 @@ internal fun CalendarScreen(
 }
 
 /**
- * Shared timing for the per-cell label carousels. Hold periods sleep instead of
- * invalidating every label on every display frame.
- */
-private object CalendarCarouselTimeline {
-    const val TRANSITION_MS = 200L
-}
-
-/**
  * The lunar line under a day number. When the day carries a solar term or festival the label
  * rolls vertically between the lunar day and that festival, matching the reference 宣纸 card;
  * a plain lunar day stays still.
  *
  * <p>Faithful port of the Java `CalendarLabelCarouselView`: the motion is a pure upward slide
  * of one line height (never a horizontal shift), driven by the shared [CalendarCarouselTimeline].
- * A label scrolls horizontally when its measured width overflows; fitting labels stay centred.</p>
+ * That clock holds every cell of the grid until its slowest label has finished scrolling, so the
+ * whole grid turns over together. A label scrolls horizontally when its measured width overflows;
+ * fitting labels stay centred.</p>
  */
 @Composable
 internal fun LunarCarouselText(
@@ -466,26 +460,26 @@ internal fun LunarCarouselText(
             marquee.holdMillis((pixels - width).coerceAtLeast(0).toFloat(), density.density)
         }
     }
-    val progress = remember { Animatable(0f) }
-    var cycle by remember { mutableIntStateOf(0) }
-    var transitioning by remember { mutableStateOf(false) }
-    val motionActive = LocalCalendarMotionActive.current
-    LaunchedEffect(distinct, holds, motionActive) {
-        progress.snapTo(0f)
-        cycle = 0
-        transitioning = false
-        if (distinct.size == 1 || !motionActive) return@LaunchedEffect
-        while (true) {
-            delay(holds[cycle])
-            transitioning = true
-            progress.animateTo(1f, tween(CalendarCarouselTimeline.TRANSITION_MS.toInt(), easing = LinearEasing))
-            cycle = (cycle + 1) % distinct.size
-            transitioning = false
-            progress.snapTo(0f)
-        }
+    // A single label never turns over, so it must not stretch the round its neighbours wait for.
+    val timeline = calendarCarouselTimeline()
+    val cellKey = remember { Any() }
+    DisposableEffect(timeline, cellKey, holds) {
+        if (distinct.size > 1) timeline.join(cellKey, holds)
+        onDispose { timeline.leave(cellKey) }
     }
-    val index = ((cycle % distinct.size) + distinct.size) % distinct.size
-    val nextIndex = (index + 1) % distinct.size
+    val index = if (distinct.size == 1) 0 else timeline.round % distinct.size
+    val progress = remember(distinct) { Animatable(0f) }
+    var shown by remember(distinct) { mutableIntStateOf(index) }
+    var transitioning by remember(distinct) { mutableStateOf(false) }
+    LaunchedEffect(index, distinct) {
+        if (index == shown) return@LaunchedEffect
+        transitioning = true
+        progress.snapTo(0f)
+        progress.animateTo(1f, tween(CalendarCarouselTimeline.TRANSITION_MS.toInt(), easing = LinearEasing))
+        shown = index
+        progress.snapTo(0f)
+        transitioning = false
+    }
     // Static and cycling labels must share the same line box and baseline.
     val lineStyle = style.copy(lineHeight = with(density) { lineHeight.toSp() })
     Box(
@@ -496,14 +490,14 @@ internal fun LunarCarouselText(
         contentAlignment = Alignment.Center,
     ) {
         LunarCarouselLine(
-            distinct[index],
+            distinct[shown],
             color,
             lineStyle,
             Modifier.graphicsLayer { translationY = -progress.value * lineHeight },
         )
         if (transitioning) {
             LunarCarouselLine(
-                distinct[nextIndex],
+                distinct[index],
                 color,
                 lineStyle,
                 Modifier.graphicsLayer { translationY = (1f - progress.value) * lineHeight },
