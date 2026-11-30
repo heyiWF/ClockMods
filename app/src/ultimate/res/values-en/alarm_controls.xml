@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="alarm_settings">Alarms and timer alerts</string>
+    <string name="alarm_volume_ramp">Rising ring volume</string>
+    <string name="alarm_volume_ramp_summary">Volume rises gradually while the alarm rings</string>
+    <string name="alarm_volume_ramp_range">Volume range %1$d%% – %2$d%%</string>
     <string name="alarm_swipe_controls">Swipe to control alarms</string>
     <string name="alarm_swipe_controls_summary">Drag the alarm icon on the full-screen alert. Turn off to use buttons.</string>
     <string name="alarm_swipe_hint">Drag the alarm to an action and release</string>
@@ -12,7 +15,7 @@
     <string name="alarm_volume_snooze_summary">Press a volume key during a full-screen alert to snooze.</string>
     <string name="alarm_power_snooze">Snooze when the power key turns the screen off</string>
     <string name="alarm_power_snooze_summary">Turn off the screen while the alert is ringing to snooze.</string>
-    <string name="alarm_access_summary">Alarms, countdowns and Pomodoro share these settings. Allow notifications, exact alarms and full-screen alerts, and keep the alert channel at high importance. While using the phone, Android may show a banner instead.</string>
+    <string name="alarm_access_summary">Allow notifications, exact alarms and full-screen alerts, and keep the alert channel at high importance. While using the phone, Android may show a banner instead.</string>
     <string name="alarm_access_notifications">Notifications and alert importance</string>
     <string name="alarm_access_exact">Exact alarm access</string>
     <string name="alarm_access_fullscreen">Lock-screen full-screen access</string>

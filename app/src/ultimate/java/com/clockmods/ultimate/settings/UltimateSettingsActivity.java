@@ -109,6 +109,7 @@ import com.google.android.material.color.DynamicColors;
 import com.google.android.material.color.MaterialColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.materialswitch.MaterialSwitch;
+import com.google.android.material.slider.RangeSlider;
 import com.google.android.material.slider.Slider;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
@@ -2358,6 +2359,42 @@ public class UltimateSettingsActivity extends AppCompatActivity {
             addSwitch(body, alarmTitles[i], alarmSummaries[i], com.clockmods.pro.alarm.AlarmPreferences.enabled(this, key), value ->
                     com.clockmods.pro.alarm.AlarmPreferences.settings(this).edit().putBoolean(key, value).apply());
         }
+        LinearLayout rampGroup = new LinearLayout(this);
+        rampGroup.setOrientation(LinearLayout.VERTICAL);
+        rampGroup.setPaddingRelative(dp(4), 0, dp(4), dp(8));
+        TextView rampLabel = label("", 14, false);
+        rampLabel.setTextColor(onSurfaceVariantColor());
+        RangeSlider rampSlider = new RangeSlider(this);
+        rampSlider.setValueFrom(0f);
+        rampSlider.setValueTo(100f);
+        rampSlider.setStepSize(5f);
+        int rampMin = com.clockmods.pro.alarm.AlarmPreferences.volumeRampMin(this);
+        int rampMax = com.clockmods.pro.alarm.AlarmPreferences.volumeRampMax(this);
+        rampSlider.setValues((float) rampMin, (float) rampMax);
+        rampLabel.setText(getString(R.string.alarm_volume_ramp_range, rampMin, rampMax));
+        rampSlider.setContentDescription(getString(R.string.alarm_volume_ramp));
+        rampSlider.addOnChangeListener((slider, value, fromUser) -> {
+            java.util.List<Float> values = slider.getValues();
+            int low = Math.round(values.get(0));
+            int high = Math.round(values.get(1));
+            com.clockmods.pro.alarm.AlarmPreferences.setVolumeRampRange(this, low, high);
+            rampLabel.setText(getString(R.string.alarm_volume_ramp_range, low, high));
+        });
+        holdScrollWhileTouching(rampSlider);
+        rampGroup.addView(rampLabel);
+        rampGroup.addView(rampSlider, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        MaterialSwitch rampSwitch = addSwitch(body, R.string.alarm_volume_ramp,
+                R.string.alarm_volume_ramp_summary,
+                com.clockmods.pro.alarm.AlarmPreferences.enabled(this,
+                        com.clockmods.pro.alarm.AlarmPreferences.VOLUME_RAMP), value -> {
+                    com.clockmods.pro.alarm.AlarmPreferences.settings(this).edit()
+                            .putBoolean(com.clockmods.pro.alarm.AlarmPreferences.VOLUME_RAMP, value)
+                            .apply();
+                    setViewTreeEnabled(rampGroup, value);
+                });
+        body.addView(rampGroup, wrapParams());
+        setViewTreeEnabled(rampGroup, rampSwitch.isChecked());
         body.addView(label(R.string.alarm_access_summary, 14, false));
         int[] accessTitles = {R.string.alarm_access_exact, R.string.alarm_access_fullscreen, R.string.alarm_access_notifications, R.string.alarm_access_app};
         for (int i = 0; i < accessTitles.length; i++) {
@@ -3668,6 +3705,17 @@ public class UltimateSettingsActivity extends AppCompatActivity {
         if (index == 5) return ClockPreferences.TRANSITION_SLIDE_RIGHT;
         if (index == 6) return ClockPreferences.TRANSITION_SCAN;
         return ClockPreferences.TRANSITION_FADE;
+    }
+
+    /** Keep the settings page still while a horizontal slider is dragged. */
+    private static void holdScrollWhileTouching(View view) {
+        view.setOnTouchListener((target, event) -> {
+            int action = event.getActionMasked();
+            target.getParent().requestDisallowInterceptTouchEvent(
+                    action != android.view.MotionEvent.ACTION_UP
+                            && action != android.view.MotionEvent.ACTION_CANCEL);
+            return false;
+        });
     }
 
     private static void setViewTreeEnabled(View view, boolean enabled) {

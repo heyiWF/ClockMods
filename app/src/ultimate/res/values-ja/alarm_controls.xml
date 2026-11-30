@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="alarm_settings">アラームとタイマー通知</string>
+    <string name="alarm_volume_ramp">着信音の漸増</string>
+    <string name="alarm_volume_ramp_summary">鳴っている間、音量が徐々に大きくなります</string>
+    <string name="alarm_volume_ramp_range">音量範囲 %1$d%% – %2$d%%</string>
     <string name="alarm_swipe_controls">スワイプでアラームを操作</string>
     <string name="alarm_swipe_controls_summary">全画面のアラームで中央のアイコンをドラッグして操作します。オフにするとボタンで操作できます。</string>
     <string name="alarm_swipe_hint">アラームを目的の操作までドラッグして離してください</string>
@@ -12,7 +15,7 @@
     <string name="alarm_volume_snooze_summary">全画面で鳴っているときに音量キーを押すとスヌーズします。</string>
     <string name="alarm_power_snooze">電源キーで画面を消すとスヌーズ</string>
     <string name="alarm_power_snooze_summary">鳴っている間に画面を消すとスヌーズします。</string>
-    <string name="alarm_access_summary">アラーム、カウントダウン、ポモドーロで共通です。通知、正確なアラーム、全画面通知を許可し、通知の重要度を高くしてください。端末使用中はバナーになる場合があります。</string>
+    <string name="alarm_access_summary">通知、正確なアラーム、全画面通知を許可し、通知の重要度を高くしてください。端末使用中はバナーになる場合があります。</string>
     <string name="alarm_access_notifications">通知と重要度</string>
     <string name="alarm_access_exact">正確なアラームの許可</string>
     <string name="alarm_access_fullscreen">ロック画面の全画面通知</string>

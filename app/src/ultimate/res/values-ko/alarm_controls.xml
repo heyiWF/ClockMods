@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="alarm_settings">알람 및 타이머 알림</string>
+    <string name="alarm_volume_ramp">벨소리 점점 크게</string>
+    <string name="alarm_volume_ramp_summary">울리는 동안 음량이 점점 커집니다</string>
+    <string name="alarm_volume_ramp_range">음량 범위 %1$d%% – %2$d%%</string>
     <string name="alarm_swipe_controls">밀어서 알람 조작</string>
     <string name="alarm_swipe_controls_summary">전체 화면 알림에서 가운데 알람 아이콘을 끌어 조작합니다. 끄면 버튼을 사용합니다.</string>
     <string name="alarm_swipe_hint">알람을 원하는 동작으로 끌어 놓으세요</string>
@@ -12,7 +15,7 @@
     <string name="alarm_volume_snooze_summary">전체 화면 알림이 울릴 때 음량 키를 누르면 다시 알립니다.</string>
     <string name="alarm_power_snooze">전원 키로 화면을 끄면 다시 알림</string>
     <string name="alarm_power_snooze_summary">알림이 울리는 동안 화면을 끄면 다시 알립니다.</string>
-    <string name="alarm_access_summary">알람, 카운트다운, 뽀모도로가 공유하는 설정입니다. 알림, 정확한 알람, 전체 화면 알림을 허용하고 중요도를 높게 설정하세요. 기기 사용 중에는 배너가 표시될 수 있습니다.</string>
+    <string name="alarm_access_summary">알림, 정확한 알람, 전체 화면 알림을 허용하고 중요도를 높게 설정하세요. 기기 사용 중에는 배너가 표시될 수 있습니다.</string>
     <string name="alarm_access_notifications">알림 및 중요도</string>
     <string name="alarm_access_exact">정확한 알람 권한</string>
     <string name="alarm_access_fullscreen">잠금 화면 전체 화면 알림 권한</string>
