@@ -8,6 +8,7 @@ import android.view.*;
 import android.widget.*;
 import com.clockmods.R;
 import com.clockmods.widget.model.*;
+import com.clockmods.widget.provider.WeatherCardWidgetProvider.Style;
 import com.clockmods.widget.store.*;
 import com.clockmods.widget.render.*;
 import com.clockmods.widget.update.*;
@@ -22,8 +23,9 @@ public final class WidgetAcceptanceInstrumentation extends Instrumentation {
     private boolean onlineWeather;
     private boolean fontProbe;
     private boolean messageProbe;
+    private boolean weatherCardsOnly;
     private void check(boolean value,String message) { checks++; if(!value) throw new AssertionError(message); }
-    @Override public void onCreate(Bundle args) { super.onCreate(args); messageProbe = args != null && "true".equals(args.getString("message")); onlineWeather=args!=null && "online".equals(args.getString("weather")); fontProbe=args!=null && "true".equals(args.getString("fonts")); start(); }
+    @Override public void onCreate(Bundle args) { super.onCreate(args); weatherCardsOnly = args != null && "true".equals(args.getString("weatherCardsOnly")); messageProbe = args != null && "true".equals(args.getString("message")); onlineWeather=args!=null && "online".equals(args.getString("weather")); fontProbe=args!=null && "true".equals(args.getString("fonts")); start(); }
     @Override public void onStart() {
         if(messageProbe) { com.clockmods.ultimate.clock.MessageCarouselAcceptance.run(this); return; }
         if(fontProbe) { runFontProbe(); return; }
@@ -35,16 +37,23 @@ public final class WidgetAcceptanceInstrumentation extends Instrumentation {
             java.util.List<AppWidgetProviderInfo> providers=new ArrayList<>();
             for(AppWidgetProviderInfo info:AppWidgetManager.getInstance(app).getInstalledProviders())
                 if(info.provider.getPackageName().equals(app.getPackageName())) providers.add(info);
-            check(providers.size()==4,"four picker entries");
+            check(providers.size()==4 + Style.values().length,"eight picker entries");
             getUiAutomation().adoptShellPermissionIdentity("android.permission.BIND_APPWIDGET");
             host=new AppWidgetHost(app,9917);host.deleteHost();host.startListening();
             int baselineWeather=WidgetUpdateCoordinator.weatherCount(app);
             ArrayList<Integer> ids=new ArrayList<>();
             for(AppWidgetProviderInfo info:providers) {
-                check(info.configure!=null && info.previewLayout!=0,"picker configuration and preview");
+                Style card = Style.forProvider(info.provider.getClassName());
+                if (weatherCardsOnly && card == null) continue;
+                check(info.previewLayout != 0 && (info.configure != null) == (card == null), "picker configuration and preview");
                 int id=host.allocateAppWidgetId();ids.add(id);
                 check(AppWidgetManager.getInstance(app).bindAppWidgetIdIfAllowed(id,info.provider),"bind "+info.provider);
                 WidgetKind kind=WidgetUpdateCoordinator.kindFor(app,id);check(kind!=null,"provider detection");
+                if (card != null) {
+                    check(kind == WidgetKind.WEATHER, "weather card uses the weather update pipeline");
+                    WeatherCardAcceptance.verify(this, app, info, host, id, card);
+                    continue;
+                }
                 WidgetConfig saved=WidgetConfig.builder(id,kind).themeId("paper.warm").useSystemTimeZone(false).timeZoneId("Asia/Shanghai").build();
                 new WidgetConfigStore(app).save(saved);
                 WidgetUpdateCoordinator.updateOne(app,id);

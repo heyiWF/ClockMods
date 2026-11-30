@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_card_city">ClockMods 도시 날씨 시계</string>
+    <string name="widget_card_flip">ClockMods 플립 날씨 시계</string>
+    <string name="widget_card_forecast">ClockMods 5일 날씨 예보</string>
+    <string name="widget_card_outlook">ClockMods 블루 날씨 시계</string>
+    <string name="widget_card_city_description">디지털 시계, 날씨, 날짜. 권장 크기 4×1</string>
+    <string name="widget_card_flip_description">플립 시계, 날씨, 음력 날짜. 권장 크기 4×2</string>
+    <string name="widget_card_forecast_description">오늘부터 5일간의 날씨 예보. 권장 크기 4×1</string>
+    <string name="widget_card_outlook_description">시계, 오늘 날씨, 내일부터 3일간의 예보. 권장 크기 4×2</string>
+    <string name="widget_card_weather_unavailable">날씨 정보 없음</string>
+    <string name="widget_card_example_location">선전 바오안</string>
+    <string name="widget_card_example_condition">구름 많음</string>
+</resources>

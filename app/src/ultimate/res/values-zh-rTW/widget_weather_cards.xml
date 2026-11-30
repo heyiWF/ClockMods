@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_card_city">ClockMods 城市時鐘天氣</string>
+    <string name="widget_card_flip">ClockMods 翻頁時鐘天氣</string>
+    <string name="widget_card_forecast">ClockMods 五日天氣預報</string>
+    <string name="widget_card_outlook">ClockMods 藍調天氣時鐘</string>
+    <string name="widget_card_city_description">即時數位時鐘、天氣與日期，建議 4×1</string>
+    <string name="widget_card_flip_description">翻頁數字、即時天氣與農曆，建議 4×2</string>
+    <string name="widget_card_forecast_description">今天及未來四天的天氣預報，建議 4×1</string>
+    <string name="widget_card_outlook_description">時鐘、今日天氣與未來三天預報，建議 4×2</string>
+    <string name="widget_card_weather_unavailable">暫無天氣</string>
+    <string name="widget_card_example_location">深圳寶安</string>
+    <string name="widget_card_example_condition">多雲</string>
+</resources>

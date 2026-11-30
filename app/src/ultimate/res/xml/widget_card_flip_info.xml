@@ -1,0 +1,13 @@
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:minWidth="248dp"
+    android:minHeight="126dp"
+    android:minResizeWidth="220dp"
+    android:minResizeHeight="112dp"
+    android:targetCellWidth="4"
+    android:targetCellHeight="2"
+    android:resizeMode="horizontal"
+    android:widgetCategory="home_screen"
+    android:updatePeriodMillis="0"
+    android:initialLayout="@layout/widget_card_flip"
+    android:previewLayout="@layout/widget_card_flip"
+    android:description="@string/widget_card_flip_description" />

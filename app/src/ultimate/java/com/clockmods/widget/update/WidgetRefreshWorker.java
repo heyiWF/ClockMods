@@ -11,9 +11,13 @@ public final class WidgetRefreshWorker extends Worker {
     @NonNull @Override public Result doWork() {
         Context c=getApplicationContext();
         if(!WidgetRefreshPolicy.shouldSchedule(WidgetUpdateCoordinator.weatherCount(c))) return Result.success();
-        WeatherRefreshUseCase.RefreshResult result=new WeatherRefreshUseCase(c).refreshForWidget(getInputData().getBoolean("force",false));
+        boolean force = getInputData().getBoolean("force", false);
+        WeatherRefreshUseCase.RefreshResult result = new WeatherRefreshUseCase(c).refreshForWidget(force);
+        boolean forecastFailed = result == WeatherRefreshUseCase.RefreshResult.SUCCESS
+                && WidgetUpdateCoordinator.hasForecastWidgets(c)
+                && WeatherCardForecast.refreshFailed(c, force);
         WidgetUpdateCoordinator.updateWeatherWidgets(c);
-        return WidgetRefreshPolicy.shouldRetry(QWeatherConfig.isConfigured(),result==WeatherRefreshUseCase.RefreshResult.TRANSIENT_FAILURE,getRunAttemptCount()) ? Result.retry() : Result.success();
+        return WidgetRefreshPolicy.shouldRetry(QWeatherConfig.isConfigured(),forecastFailed || result==WeatherRefreshUseCase.RefreshResult.TRANSIENT_FAILURE,getRunAttemptCount()) ? Result.retry() : Result.success();
     }
     public static void schedule(Context c,int count) {
         WorkManager manager=WorkManager.getInstance(c);
@@ -21,10 +25,20 @@ public final class WidgetRefreshWorker extends Worker {
         manager.enqueueUniquePeriodicWork(PERIODIC,ExistingPeriodicWorkPolicy.UPDATE,
             new PeriodicWorkRequest.Builder(WidgetRefreshWorker.class,30,TimeUnit.MINUTES).setConstraints(network()).build());
     }
-    public static void refresh(Context c) {
+    public static void refresh(Context c) { refresh(c, true); }
+
+    public static void refresh(Context c, boolean force) {
+        enqueueRefresh(c, force, ExistingWorkPolicy.KEEP);
+    }
+
+    static void refreshAfterLanguageChange(Context c) {
+        enqueueRefresh(c, false, ExistingWorkPolicy.REPLACE);
+    }
+
+    private static void enqueueRefresh(Context c, boolean force, ExistingWorkPolicy policy) {
         if(WidgetUpdateCoordinator.weatherCount(c)==0) return;
-        WorkManager.getInstance(c).enqueueUniqueWork(MANUAL,ExistingWorkPolicy.KEEP,
-            new OneTimeWorkRequest.Builder(WidgetRefreshWorker.class).setConstraints(network()).setInputData(new Data.Builder().putBoolean("force",true).build()).build());
+        WorkManager.getInstance(c).enqueueUniqueWork(MANUAL,policy,
+            new OneTimeWorkRequest.Builder(WidgetRefreshWorker.class).setConstraints(network()).setInputData(new Data.Builder().putBoolean("force",force).build()).build());
     }
     private static Constraints network() { return new Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build(); }
 }

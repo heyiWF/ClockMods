@@ -773,11 +773,19 @@ public class ClockPreferences {
 
     public void setClockLanguage(String language) {
         String normalized = normalizeClockLanguage(language);
+        boolean changed = !normalized.equals(getClockLanguage());
         preferences.edit()
                 .putString(KEY_CLOCK_LANGUAGE, normalized)
                 // Keep the legacy boolean in sync for any code path still reading it.
                 .putBoolean(KEY_CLOCK_USE_ENGLISH, LANGUAGE_ENGLISH.equals(normalized))
                 .apply();
+        if (changed) notifyWidgetLanguageChanged();
+    }
+
+    private void notifyWidgetLanguageChanged() {
+        appContext.sendBroadcast(new android.content.Intent("com.clockmods.widget.LANGUAGE_CHANGED")
+                .setComponent(new android.content.ComponentName(appContext.getPackageName(),
+                        "com.clockmods.widget.update.WidgetDataChangedReceiver")));
     }
 
     private static String normalizeClockLanguage(String language) {
@@ -1128,6 +1136,7 @@ public class ClockPreferences {
                 .remove(KEY_WEATHER_LATITUDE)
                 .remove(KEY_WEATHER_LONGITUDE)
                 .apply();
+        notifyWidgetLanguageChanged();
     }
 
     private static float clampScale(float scale) {

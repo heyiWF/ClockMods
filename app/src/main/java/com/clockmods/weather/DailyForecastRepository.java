@@ -24,13 +24,22 @@ public final class DailyForecastRepository {
     private final Context appContext;
     private final SharedPreferences preferences;
 
+    private final String cacheKey;
+    private final boolean extended;
+
     public DailyForecastRepository(Context context) {
+        this(context, false);
+    }
+
+    public DailyForecastRepository(Context context, boolean extended) {
+        this.extended = extended;
+        cacheKey = extended ? "extended_data" : "data";
         appContext = context.getApplicationContext();
         preferences = appContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
     }
 
     public DailyForecastData getCached(String source, String locationId, long now, TimeZone timeZone) {
-        String value = preferences.getString("data", null);
+        String value = preferences.getString(cacheKey, null);
         if (value == null) return null;
         try {
             JSONObject json = new JSONObject(value);
@@ -39,7 +48,10 @@ public final class DailyForecastRepository {
             // Drop forecast text cached in a different language after a language switch.
             if (!currentLanguage().equals(json.optString("lang"))) return null;
             DailyForecastData data = read(json);
-            return isReusable(data, now, timeZone) ? data : null;
+            boolean reusable = extended
+                    ? data.updatedAt <= now && now - data.updatedAt <= MAX_AGE_MS
+                    : isReusable(data, now, timeZone);
+            return reusable ? data : null;
         } catch (Exception ignored) { return null; }
     }
 
@@ -58,7 +70,7 @@ public final class DailyForecastRepository {
                         .put("humidity", entry.humidity));
             }
             json.put("entries", entries);
-            preferences.edit().putString("data", json.toString()).apply();
+            preferences.edit().putString(cacheKey, json.toString()).apply();
         } catch (Exception ignored) { }
     }
 

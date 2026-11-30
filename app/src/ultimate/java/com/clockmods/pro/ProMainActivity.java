@@ -152,6 +152,8 @@ public abstract class ProMainActivity extends AppCompatActivity {
 
     private int timingDestination(android.content.Intent intent, int fallback) {
         String mode = intent.getStringExtra(com.clockmods.pro.timer.TimingLiveUpdates.EXTRA_DESTINATION);
+        if ("clock".equals(mode)) return ProPage.CLOCK.ordinal();
+        if ("calendar".equals(mode)) return ProPage.CALENDAR.ordinal();
         if ("pomodoro".equals(mode)) return ProPage.POMODORO.ordinal();
         if ("countdown".equals(mode)) return ProPage.COUNTDOWN.ordinal();
         if ("stopwatch".equals(mode)) return ProPage.STOPWATCH.ordinal();

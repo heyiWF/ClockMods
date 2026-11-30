@@ -76,7 +76,13 @@ public final class QWeatherClient {
 
     public DailyForecastData fetchDailyLocation(String locationId, String city, String district)
             throws Exception {
-        JSONObject body = request("/v7/weather/3d?location=" + urlEncode(locationId) + "&lang=" + lang);
+        return fetchDailyLocation(locationId, city, district, false);
+    }
+
+    public DailyForecastData fetchDailyLocation(String locationId, String city, String district,
+            boolean extended) throws Exception {
+        String days = extended ? "7d" : "3d";
+        JSONObject body = request("/v7/weather/" + days + "?location=" + urlEncode(locationId) + "&lang=" + lang);
         return parseDailyForecast(body, locationId, city, district, System.currentTimeMillis());
     }
 
