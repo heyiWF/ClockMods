@@ -6,6 +6,7 @@ import android.text.TextUtils;
 
 import com.clockmods.R;
 import com.clockmods.pro.alarm.AlarmDelivery;
+import com.clockmods.pro.alarm.AlarmStore;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -16,6 +17,8 @@ import java.util.Locale;
 public final class CountdownTimers {
     public static final String FIRST = "countdown";
     private static final String IDS = "countdown_ids";
+    /** The occurrence this countdown raised when it finished, so the card can silence it again. */
+    private static final String ALERT = "_alert";
     private static final long DEFAULT = 10 * 60_000L;
     private final Context context;
     public final SharedPreferences preferences;
@@ -101,6 +104,8 @@ public final class CountdownTimers {
                     .putLong(id + "_deadline", 0).apply();
             TimerScheduler.cancel(context, id);
         } else {
+            // Restarting a finished countdown takes over from its own finished alert.
+            dismissAlert(id);
             long remaining = timer.remaining > 0 ? timer.remaining : timer.duration;
             long deadline = now + remaining;
             preferences.edit().putBoolean(id + "_running", true).putLong(id + "_deadline", deadline)
@@ -121,6 +126,7 @@ public final class CountdownTimers {
 
     public void reset(String id) {
         if (!ids(preferences).contains(id)) return;
+        dismissAlert(id);
         Timer timer = new Timer(preferences, id);
         preferences.edit().putLong(id + "_remaining", timer.duration).putLong(id + "_deadline", 0)
                 .putBoolean(id + "_running", false).apply();
@@ -132,7 +138,7 @@ public final class CountdownTimers {
         if (!ids.remove(id)) return;
         preferences.edit().putString(IDS, TextUtils.join(",", ids)).remove(id + "_remaining")
                 .remove(id + "_duration").remove(id + "_number").remove(id + "_label").remove(id + "_deadline")
-                .remove(id + "_running").apply();
+                .remove(id + "_running").remove(id + ALERT).apply();
         TimerScheduler.cancel(context, id);
     }
 
@@ -142,7 +148,20 @@ public final class CountdownTimers {
         preferences.edit().putBoolean(id + "_running", false).putLong(id + "_remaining", 0)
                 .putLong(id + "_deadline", 0).apply();
         TimerScheduler.cancel(context, id);
-        AlarmDelivery.timer(context, false, timer.duration, 0, timer.deadline, timer.label);
+        long alert = AlarmDelivery.timer(context, false, timer.duration, 0, timer.deadline, timer.label);
+        if (alert != 0) preferences.edit().putLong(id + ALERT, alert).apply();
+    }
+
+    /**
+     * Silences the alert this countdown raised when it finished. Reset or start on the card means the
+     * user has already acknowledged that finish, so the sound and its notification must go away.
+     */
+    private void dismissAlert(String id) {
+        long alert = preferences.getLong(id + ALERT, 0);
+        if (alert == 0) return;
+        preferences.edit().remove(id + ALERT).apply();
+        AlarmStore store = new AlarmStore(context);
+        if (store.ringingId() == alert || store.pendingRings().containsKey(alert)) AlarmDelivery.stop(context, alert);
     }
 
     public static long keypadMillis(String digits) {

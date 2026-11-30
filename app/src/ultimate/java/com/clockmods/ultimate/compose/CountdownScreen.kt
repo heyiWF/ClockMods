@@ -215,8 +215,7 @@ private fun CountdownCard(timer: CountdownTimers.Timer, remaining: Long, store: 
                 IconButton(onClick = { store.reset(timer.id) }) { Icon(Icons.Default.RestartAlt, stringResource(R.string.timer_reset)) }
                 Spacer(Modifier.width(12.dp))
                 Box(Modifier.size(76.dp), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(progress = { (remaining.toFloat() / timer.duration.coerceAtLeast(1)).coerceIn(0f, 1f) },
-                        modifier = Modifier.size(72.dp), strokeWidth = 4.dp)
+                    CountdownRing(remaining, timer.duration, timer.running)
                     FilledIconButton(onClick = { store.toggle(timer.id) }, modifier = Modifier.size(56.dp),
                         colors = IconButtonDefaults.filledIconButtonColors(
                             containerColor = if (timer.running) Color(0xFFF4C95D) else MaterialTheme.colorScheme.primary,
@@ -238,6 +237,24 @@ private fun CountdownCard(timer: CountdownTimers.Timer, remaining: Long, store: 
             }
         }
     }
+}
+
+/**
+ * Samples the remaining time once per displayed second and lets the progress spring ease to it
+ * instead of stepping. Pausing samples the exact remainder for the same eased settle.
+ */
+@Composable
+private fun CountdownRing(remaining: Long, duration: Long, running: Boolean) {
+    val total = duration.coerceAtLeast(1)
+    val seconds = (remaining + 999) / 1000
+    // Only take a new sample when the displayed second, the run state or the duration changes.
+    val sampled = remember(seconds, running, duration) { remaining }
+    val target = (sampled.toFloat() / total).coerceIn(0f, 1f)
+    val progress by animateFloatAsState(targetValue = target,
+        animationSpec = ProgressIndicatorDefaults.ProgressAnimationSpec,
+        label = "countdown progress")
+    CircularProgressIndicator(progress = { progress }, modifier = Modifier.size(72.dp),
+        strokeWidth = 4.dp)
 }
 
 @Composable
@@ -269,6 +286,7 @@ private fun CountdownInput(onDismiss: () -> Unit, onStart: (Long, String) -> Uni
                 } else {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         CountdownFields(digits, label, { label = it }, Modifier.fillMaxWidth(), showTitle = false)
+                        Spacer(Modifier.height(16.dp))
                         keypad()
                     }
                 }
@@ -292,13 +310,14 @@ private fun CountdownFields(digits: String, label: String, onLabelChange: (Strin
                 color = MaterialTheme.colorScheme.onSurface)
             Spacer(Modifier.height(16.dp))
         }
-        OutlinedTextField(label, onLabelChange, Modifier.fillMaxWidth(), singleLine = true,
-            label = { Text(stringResource(R.string.countdown_label)) })
         val six = digits.padStart(6, '0')
         Box(Modifier.fillMaxWidth().heightIn(min = 60.dp), contentAlignment = Alignment.Center) {
             Text(six.chunked(2).joinToString(":"), maxLines = 1,
                 style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
         }
+        Spacer(Modifier.height(12.dp))
+        OutlinedTextField(label, onLabelChange, Modifier.fillMaxWidth(), singleLine = true,
+            label = { Text(stringResource(R.string.countdown_label)) })
     }
 }

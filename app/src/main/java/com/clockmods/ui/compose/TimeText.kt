@@ -76,8 +76,17 @@ private fun timeTextStyle(style: TextStyle, fontSize: TextUnit, fontWeight: Font
     val revision = UserFontStore.revision()
     val weight = fontWeight ?: style.fontWeight ?: FontWeight(if (preferences.isBoldText()) 700 else 400)
     val face = remember(context, family, weight, revision) { ClockTypefaceResolver.resolve(context, family, weight.weight) }
+    // MaterialTheme provides bodyLarge (24sp line height); a larger explicit size would be clipped
+    // to it, so scale the line box with the requested time size without shrinking smaller text.
+    val requestedLineHeight = if (fontSize != TextUnit.Unspecified) (fontSize.value * 1.2f).sp else TextUnit.Unspecified
+    val lineHeight = when {
+        requestedLineHeight == TextUnit.Unspecified -> TextUnit.Unspecified
+        style.lineHeight == TextUnit.Unspecified -> requestedLineHeight
+        else -> maxOf(style.lineHeight.value, requestedLineHeight.value).sp
+    }
     return LocalTextStyle.current.merge(style).merge(TextStyle(
         fontFamily = style.fontFamily ?: FontFamily(face), fontSize = fontSize, fontWeight = weight,
+        lineHeight = lineHeight,
     ))
 }
 
