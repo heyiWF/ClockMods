@@ -394,12 +394,14 @@ private fun SettingsPageContent(
 @Composable
 internal fun SettingsColumn(
     modifier: Modifier,
+    userScrollEnabled: Boolean = true,
     content: LazyListScope.() -> Unit,
 ) {
     LazyColumn(
         modifier,
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
+        userScrollEnabled = userScrollEnabled,
         content = content,
     )
 }

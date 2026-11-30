@@ -7,6 +7,9 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -39,6 +42,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
+import androidx.compose.material3.RangeSlider
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -61,6 +65,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringArrayResource
@@ -1337,6 +1342,7 @@ internal fun CalendarSettingsPage(modifier: Modifier, settingsGeneration: Int) {
 
 private enum class ChimeTime { QUIET_START, QUIET_END }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun ChimeSettingsPage(modifier: Modifier, generation: Int) {
     val context = LocalContext.current
@@ -1358,8 +1364,17 @@ internal fun ChimeSettingsPage(modifier: Modifier, generation: Int) {
         mutableIntStateOf(repository.getHourlyChimeQuietEnd())
     }
     var editingTime by rememberSaveable { mutableStateOf<ChimeTime?>(null) }
+    var volumeRamp by remember(generation) {
+        mutableStateOf(com.clockmods.pro.alarm.AlarmPreferences.enabled(
+            context, com.clockmods.pro.alarm.AlarmPreferences.VOLUME_RAMP))
+    }
+    var rampRange by remember(generation) {
+        mutableStateOf(com.clockmods.pro.alarm.AlarmPreferences.volumeRampMin(context).toFloat()..
+            com.clockmods.pro.alarm.AlarmPreferences.volumeRampMax(context).toFloat())
+    }
+    var rampDragging by remember { mutableStateOf(false) }
 
-    SettingsColumn(modifier) {
+    SettingsColumn(modifier, userScrollEnabled = !rampDragging) {
         SettingSection(R.string.alarm_settings) {
             val keys = listOf(com.clockmods.pro.alarm.AlarmPreferences.SWIPE, com.clockmods.pro.alarm.AlarmPreferences.RANDOM, com.clockmods.pro.alarm.AlarmPreferences.VOLUME, com.clockmods.pro.alarm.AlarmPreferences.POWER)
             val titles = listOf(R.string.alarm_swipe_controls, R.string.alarm_random_buttons, R.string.alarm_volume_snooze, R.string.alarm_power_snooze)
@@ -1368,6 +1383,57 @@ internal fun ChimeSettingsPage(modifier: Modifier, generation: Int) {
                 var checked by remember(generation) { mutableStateOf(com.clockmods.pro.alarm.AlarmPreferences.enabled(context, key)) }
                 SettingSwitch(stringResource(titles[index]), checked, stringResource(summaries[index])) { value ->
                     checked = value; com.clockmods.pro.alarm.AlarmPreferences.settings(context).edit().putBoolean(key, value).apply()
+                }
+            }
+            SettingSwitch(
+                stringResource(R.string.alarm_volume_ramp),
+                volumeRamp,
+                stringResource(R.string.alarm_volume_ramp_summary),
+            ) { value ->
+                volumeRamp = value
+                com.clockmods.pro.alarm.AlarmPreferences.settings(context).edit()
+                    .putBoolean(com.clockmods.pro.alarm.AlarmPreferences.VOLUME_RAMP, value).apply()
+            }
+            Column(
+                Modifier.fillMaxWidth()
+                    .alpha(if (volumeRamp) 1f else 0.38f)
+                    .padding(vertical = 5.dp),
+            ) {
+                Text(
+                    stringResource(
+                        R.string.alarm_volume_ramp_range,
+                        Math.round(rampRange.start),
+                        Math.round(rampRange.endInclusive),
+                    ),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                Box(
+                    Modifier.fillMaxWidth().pointerInput(volumeRamp) {
+                        if (volumeRamp) {
+                            awaitEachGesture {
+                                awaitFirstDown(requireUnconsumed = false)
+                                rampDragging = true
+                                try {
+                                    waitForUpOrCancellation()
+                                } finally {
+                                    rampDragging = false
+                                }
+                            }
+                        }
+                    },
+                ) {
+                    RangeSlider(
+                        value = rampRange,
+                        onValueChange = { range ->
+                            rampRange = range
+                            com.clockmods.pro.alarm.AlarmPreferences.setVolumeRampRange(
+                                context, Math.round(range.start), Math.round(range.endInclusive))
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        valueRange = 0f..100f,
+                        steps = 19,
+                        enabled = volumeRamp,
+                    )
                 }
             }
             Text(stringResource(R.string.alarm_access_summary), style = MaterialTheme.typography.bodyMedium)

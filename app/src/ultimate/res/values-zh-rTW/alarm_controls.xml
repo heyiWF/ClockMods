@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="alarm_settings">鬧鐘與到時提醒</string>
+    <string name="alarm_volume_ramp">鈴聲漸強</string>
+    <string name="alarm_volume_ramp_summary">響鈴時音量逐漸提高</string>
+    <string name="alarm_volume_ramp_range">音量範圍 %1$d%% – %2$d%%</string>
     <string name="alarm_swipe_controls">滑動操作鬧鐘</string>
     <string name="alarm_swipe_controls_summary">開啟後，拖曳中央鬧鐘圖示來操作全螢幕提醒；關閉時使用按鈕。</string>
     <string name="alarm_swipe_hint">將鬧鐘拖向所選操作後放開</string>
@@ -12,7 +15,7 @@
     <string name="alarm_volume_snooze_summary">在全螢幕響鈴提醒時按下音量鍵以稍後提醒</string>
     <string name="alarm_power_snooze">電源鍵關閉螢幕時稍後提醒</string>
     <string name="alarm_power_snooze_summary">響鈴期間關閉螢幕以稍後提醒</string>
-    <string name="alarm_access_summary">鬧鐘、倒數計時和番茄鐘共用這些設定。請允許通知、精確鬧鐘與全螢幕提醒，並將提醒通知設為高優先級。使用手機時系統可能只顯示橫幅</string>
+    <string name="alarm_access_summary">請允許通知、精確鬧鐘與全螢幕提醒，並將提醒通知設為高優先級。使用手機時系統可能只顯示橫幅</string>
     <string name="alarm_access_notifications">通知與提醒優先級</string>
     <string name="alarm_access_exact">精確鬧鐘權限</string>
     <string name="alarm_access_fullscreen">鎖定畫面全螢幕提醒權限</string>

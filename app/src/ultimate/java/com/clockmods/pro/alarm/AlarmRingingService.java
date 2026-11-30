@@ -5,6 +5,7 @@ import android.content.Intent;
 import android.media.AudioAttributes;
 import android.media.AudioFocusRequest;
 import android.media.AudioManager;
+import android.media.MediaPlayer;
 import android.media.Ringtone;
 import android.media.RingtoneManager;
 import android.net.Uri;
@@ -20,14 +21,31 @@ import java.util.LinkedHashMap;
 
 /** Simultaneous occurrences queue independently; dismissing one never cancels another's schedule. */
 public final class AlarmRingingService extends Service {
+    private static final long RAMP_MILLIS = 20_000L;
+    private static final long RAMP_STEP_MILLIS = 200L;
     private final LinkedHashMap<Long, AlarmSpec> queue = new LinkedHashMap<>();
     private final Handler handler = new Handler(Looper.getMainLooper());
     private long activeId;
     private Ringtone ringtone;
+    private MediaPlayer player;
+    private long rampStart;
+    private float rampFrom;
+    private float rampTo;
     private Vibrator vibrator;
     private PowerManager.WakeLock wakeLock;
     private AudioFocusRequest focus;
     private final Runnable timeout = () -> dismiss(activeId, false);
+    private final Runnable rampStep = new Runnable() {
+        @Override public void run() {
+            MediaPlayer active = player;
+            if (active == null) return;
+            float progress = Math.min(1f,
+                    (SystemClock.elapsedRealtime() - rampStart) / (float) RAMP_MILLIS);
+            float volume = rampFrom + (rampTo - rampFrom) * progress;
+            active.setVolume(volume, volume);
+            if (progress < 1f) handler.postDelayed(this, RAMP_STEP_MILLIS);
+        }
+    };
     private final android.content.BroadcastReceiver screenOff = new android.content.BroadcastReceiver() {
         @Override public void onReceive(android.content.Context context, Intent intent) {
             if (Intent.ACTION_SCREEN_OFF.equals(intent.getAction()) && activeId != 0
@@ -116,7 +134,10 @@ public final class AlarmRingingService extends Service {
         getSystemService(AudioManager.class).requestAudioFocus(focus);
         if (!"silent".equals(alarm.ringtone)) {
             Uri uri = "default".equals(alarm.ringtone) ? RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM) : Uri.parse(alarm.ringtone);
-            if (!playRingtone(uri, attributes))
+            boolean ramped = !alarm.isTimer() && AlarmPreferences.enabled(this, AlarmPreferences.VOLUME_RAMP)
+                    && playRamped(uri, attributes,
+                            AlarmPreferences.volumeRampMin(this), AlarmPreferences.volumeRampMax(this));
+            if (!ramped && !playRingtone(uri, attributes))
                 playRingtone(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM), attributes);
         }
         if (alarm.vibrate && vibrator != null && vibrator.hasVibrator())
@@ -138,8 +159,35 @@ public final class AlarmRingingService extends Service {
             ringtone = null; return false;
         }
     }
+    /** MediaPlayer is the only player here whose own gain can change without touching system volume. */
+    private boolean playRamped(Uri uri, AudioAttributes attributes, int min, int max) {
+        MediaPlayer candidate = new MediaPlayer();
+        try {
+            candidate.setAudioAttributes(attributes);
+            candidate.setDataSource(this, uri);
+            candidate.setLooping(true);
+            candidate.prepare();
+            rampFrom = Math.max(0, Math.min(100, min)) / 100f;
+            rampTo = Math.max(0, Math.min(100, max)) / 100f;
+            candidate.setVolume(rampFrom, rampFrom);
+            candidate.start();
+            player = candidate;
+            rampStart = SystemClock.elapsedRealtime();
+            handler.post(rampStep);
+            return true;
+        } catch (Exception unavailable) {
+            candidate.release();
+            return false;
+        }
+    }
     private void stopAudio() {
         handler.removeCallbacks(timeout);
+        handler.removeCallbacks(rampStep);
+        if (player != null) {
+            try { player.stop(); } catch (RuntimeException ignored) { }
+            player.release();
+            player = null;
+        }
         if (ringtone != null) { ringtone.stop(); ringtone = null; }
         if (vibrator != null) vibrator.cancel();
         if (focus != null) { getSystemService(AudioManager.class).abandonAudioFocusRequest(focus); focus = null; }
