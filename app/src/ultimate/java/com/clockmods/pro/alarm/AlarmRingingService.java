@@ -90,7 +90,12 @@ public final class AlarmRingingService extends Service {
             }
         }
         if (id < 0 && !snooze) store.delete(id);
-        if (activeId == 0 || activeId == id || queue.isEmpty()) { stopAudio(); stopForeground(STOP_FOREGROUND_REMOVE); activeId = 0; playNext(false); }
+        if (activeId == 0 || activeId == id || queue.isEmpty()) {
+            stopAudio(); stopForeground(STOP_FOREGROUND_REMOVE); activeId = 0;
+            // A ring that was only announced through the fallback notification never became foreground.
+            getSystemService(android.app.NotificationManager.class).cancel(100);
+            playNext(false);
+        }
         else startForeground(100, AlarmDelivery.notification(this, queue.get(activeId), queue.size()));
     }
     private void playNext(boolean foregroundStart) {

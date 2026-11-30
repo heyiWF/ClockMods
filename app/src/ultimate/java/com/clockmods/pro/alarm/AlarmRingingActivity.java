@@ -26,6 +26,9 @@ public final class AlarmRingingActivity extends AppCompatActivity {
     private boolean timer, showingSwipeResult;
     private LinearLayout controls;
     private MaterialButton snooze, dismiss, next;
+    private android.animation.ValueAnimator dismissShapeAnimator;
+    private com.google.android.material.shape.ShapeAppearanceModel dismissBaseShape;
+    private float dismissShapeProgress;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable tick = new Runnable() { public void run() {
         if (clock != null && !timer) clock.setText(ClockTimeText.align(android.text.format.DateFormat.getTimeFormat(AlarmRingingActivity.this).format(new java.util.Date())));
@@ -58,7 +61,7 @@ public final class AlarmRingingActivity extends AppCompatActivity {
         phase.setTextSize(24);
         phase.setGravity(Gravity.CENTER);
         face.addView(phase);
-        face.addView(clock, new LinearLayout.LayoutParams(-1, -2));
+        face.addView(clock, new LinearLayout.LayoutParams(-1, 0, 1));
         root.addView(face, new LinearLayout.LayoutParams(-1, 0, 1));
         controls = new LinearLayout(this); controls.setGravity(Gravity.CENTER);
         snooze = new MaterialButton(this, null, com.google.android.material.R.attr.materialButtonTonalStyle);
@@ -66,6 +69,16 @@ public final class AlarmRingingActivity extends AppCompatActivity {
         snooze.setOnClickListener(v -> command(AlarmDelivery.SNOOZE));
         dismiss = new MaterialButton(this); dismiss.setText(R.string.alarm_dismiss);
         dismiss.setOnClickListener(v -> command(AlarmDelivery.STOP));
+        dismissBaseShape = dismiss.getShapeAppearanceModel();
+        // Stop the theme from snapping to its pressed shape; the touch listener eases it instead.
+        dismiss.setShapeAppearanceModel(dismissBaseShape);
+        dismiss.setOnTouchListener((view, event) -> {
+            int action = event.getActionMasked();
+            if (action == android.view.MotionEvent.ACTION_DOWN) animateDismissShape(true);
+            else if (action == android.view.MotionEvent.ACTION_UP || action == android.view.MotionEvent.ACTION_CANCEL)
+                animateDismissShape(false);
+            return false;
+        });
         next = new MaterialButton(this); next.setText(R.string.pomodoro_next);
         next.setOnClickListener(v -> command(AlarmDelivery.NEXT));
         int width = Math.round(Math.min(520, getResources().getConfiguration().screenWidthDp - 48) * getResources().getDisplayMetrics().density);
@@ -120,6 +133,23 @@ public final class AlarmRingingActivity extends AppCompatActivity {
         }
         controls.addView(swapped ? dismiss : snooze); controls.addView(swapped ? snooze : dismiss);
     }
+    /** Eases the pill into the pressed rounded square instead of snapping between theme shapes. */
+    private void animateDismissShape(boolean pressed) {
+        if (dismiss == null || dismissBaseShape == null || dismiss.getHeight() == 0) return;
+        float normal = dismiss.getHeight() / 2f;
+        float compressed = Math.min(normal, 12 * getResources().getDisplayMetrics().density);
+        if (dismissShapeAnimator != null) dismissShapeAnimator.cancel();
+        dismissShapeAnimator = android.animation.ValueAnimator.ofFloat(dismissShapeProgress, pressed ? 1f : 0f);
+        dismissShapeAnimator.setDuration(160);
+        dismissShapeAnimator.setInterpolator(new androidx.interpolator.view.animation.FastOutSlowInInterpolator());
+        dismissShapeAnimator.addUpdateListener(animation -> {
+            dismissShapeProgress = (float) animation.getAnimatedValue();
+            float corner = normal + (compressed - normal) * dismissShapeProgress;
+            dismiss.setShapeAppearanceModel(dismissBaseShape.toBuilder().setAllCornerSizes(corner).build());
+        });
+        dismissShapeAnimator.start();
+    }
+
     private boolean volumeSnooze(int key) {
         return !showingSwipeResult && !timer && (key == android.view.KeyEvent.KEYCODE_VOLUME_UP || key == android.view.KeyEvent.KEYCODE_VOLUME_DOWN
                 || key == android.view.KeyEvent.KEYCODE_VOLUME_MUTE) && AlarmPreferences.enabled(this, AlarmPreferences.VOLUME);

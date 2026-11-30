@@ -38,7 +38,7 @@ public final class CountdownDialog extends DialogFragment {
         ScrollView content = new ScrollView(requireContext());
         float density = getResources().getDisplayMetrics().density;
         int pad = Math.round(20 * density);
-        int top = landscape ? Math.min(20, Math.max(0, configuration.screenHeightDp - 336)) : 0;
+        int top = landscape ? Math.min(20, Math.max(0, configuration.screenHeightDp - 336)) : 8;
         content.setPadding(pad, Math.round(top * density), pad, 0);
         if (id == null) {
             CountdownKeypad keypad = new CountdownKeypad(requireContext(), digits, label,

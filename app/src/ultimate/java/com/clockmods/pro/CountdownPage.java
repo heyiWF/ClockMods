@@ -31,6 +31,7 @@ import java.util.Map;
 /** A stable row and digit animator for each countdown, including while another timer changes. */
 final class CountdownPage extends LinearLayout {
     private static final int[] PRESET_MINUTES = {5, 10, 15, 20, 30, 60};
+    private static final int TICK_MS = 250;
     private final Fragment host;
     private final CountdownTimers store;
     private final LinearLayout list;
@@ -61,7 +62,7 @@ final class CountdownPage extends LinearLayout {
                 row.renderTime(now);
                 running |= row.timer.running;
             }
-            if (running) handler.postDelayed(this, 250);
+            if (running) handler.postDelayed(this, TICK_MS);
         }
     };
 
@@ -268,6 +269,10 @@ final class CountdownPage extends LinearLayout {
         final RollingTimeText digits;
         CountdownTimers.Timer timer;
         boolean bound;
+        private boolean ringReady;
+        private long lastSecond = -1;
+        private long lastDuration = -1;
+        private boolean lastRunning;
 
         Row(CountdownTimers.Timer timer) {
             this.timer = timer;
@@ -360,8 +365,28 @@ final class CountdownPage extends LinearLayout {
         void renderTime(long now) {
             long remaining = timer.remainingAt(now);
             if (timer.running && remaining == 0) store.complete(timer.id);
-            digits.set(CountdownTimers.time(remaining), timer.running);
-            ring.setProgress((int) Math.min(1000, 1000d * remaining / Math.max(1, timer.duration)));
+            digits.set(CountdownTimers.time(remaining), true);
+            renderRing(remaining);
+        }
+
+        /**
+         * Takes one sample per displayed second and lets the determinate spring ease to it
+         * instead of stepping. Pausing samples the exact remainder for the same eased settle.
+         */
+        void renderRing(long remaining) {
+            long seconds = (remaining + 999) / 1000;
+            boolean first = !ringReady;
+            boolean restart = first || !lastRunning
+                    || seconds != lastSecond || timer.duration != lastDuration;
+            ringReady = true;
+            lastRunning = timer.running;
+            lastSecond = seconds;
+            lastDuration = timer.duration;
+            if (!restart) return;
+            int progress = (int) Math.min(1000, 1000d * remaining / Math.max(1, timer.duration));
+            // The arc starts at the real remainder rather than sweeping up from empty.
+            if (first) ring.setProgressCompat(progress, false);
+            else if (ring.getProgress() != progress) ring.setProgressCompat(progress, true);
         }
 
         private MaterialButton iconButton(int icon, int label, Runnable action) {

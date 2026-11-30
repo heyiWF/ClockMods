@@ -55,6 +55,15 @@ public final class CountdownKeypad extends LinearLayout {
             titleParams.bottomMargin = dp(16);
             fields.addView(title, titleParams);
         }
+        display = new AppCompatTextView(context);
+        display.setTextColor(ink);
+        display.setGravity(Gravity.CENTER);
+        display.setSingleLine();
+        TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(display, 16, 36, 1,
+                android.util.TypedValue.COMPLEX_UNIT_SP);
+        display.setAccessibilityLiveRegion(ACCESSIBILITY_LIVE_REGION_POLITE);
+        fields.addView(display, new LayoutParams(-1, dp(60)));
+
         TextInputLayout nameField = new TextInputLayout(context, null,
                 com.google.android.material.R.attr.textInputOutlinedStyle);
         nameField.setHint(R.string.countdown_label);
@@ -64,19 +73,14 @@ public final class CountdownKeypad extends LinearLayout {
         label.setText(name);
         label.setTextColor(ink);
         nameField.addView(label, new LayoutParams(-1, -2));
-        fields.addView(nameField, new LayoutParams(-1, -2));
-
-        display = new AppCompatTextView(context);
-        display.setTextColor(ink);
-        display.setGravity(Gravity.CENTER);
-        display.setSingleLine();
-        TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(display, 16, 36, 1,
-                android.util.TypedValue.COMPLEX_UNIT_SP);
-        display.setAccessibilityLiveRegion(ACCESSIBILITY_LIVE_REGION_POLITE);
-        fields.addView(display, new LayoutParams(-1, dp(60)));
+        LayoutParams nameParams = new LayoutParams(-1, -2);
+        nameParams.topMargin = dp(12);
+        fields.addView(nameField, nameParams);
         keypad = new LinearLayout(context);
         keypad.setOrientation(VERTICAL);
-        addView(keypad, new LayoutParams(landscape ? -2 : -1, -2));
+        LayoutParams keypadParams = new LayoutParams(landscape ? -2 : -1, -2);
+        if (!landscape) keypadParams.topMargin = dp(16);
+        addView(keypad, keypadParams);
         showDigits();
         for (String[] keys : new String[][] {{"1","2","3"},{"4","5","6"},{"7","8","9"},{"00","0","⌫"}}) {
             LinearLayout row = new LinearLayout(context);

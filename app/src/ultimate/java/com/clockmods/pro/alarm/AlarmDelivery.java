@@ -100,10 +100,11 @@ public final class AlarmDelivery {
             catch (SecurityException denied) { /* Notification access remains user-controlled. */ }
         }
     }
-    public static void timer(Context context, boolean pomodoro, long duration, int phase, long deadline) {
-        timer(context, pomodoro, duration, phase, deadline, "");
+    public static long timer(Context context, boolean pomodoro, long duration, int phase, long deadline) {
+        return timer(context, pomodoro, duration, phase, deadline, "");
     }
-    public static void timer(Context context, boolean pomodoro, long duration, int phase, long deadline, String timerLabel) {
+    /** Returns the occurrence ID so the timer that finished can silence its own alert later. */
+    public static long timer(Context context, boolean pomodoro, long duration, int phase, long deadline, String timerLabel) {
         AlarmStore store = new AlarmStore(context); AlarmSpec alert = new AlarmSpec();
         alert.timerLabel = timerLabel;
         alert.id = -System.currentTimeMillis(); while (store.find(alert.id) != null) alert.id--;
@@ -114,6 +115,20 @@ public final class AlarmDelivery {
         alert.completedDeadline = deadline;
         alert.label = LocaleManager.wrap(context).getString(pomodoro ? R.string.pomodoro_complete : R.string.countdown_complete);
         store.save(alert); ring(context, alert);
+        return alert.id;
+    }
+    /** Silences an occurrence from inside the app: the service stops the sound and drops its notification. */
+    public static void stop(Context context, long id) {
+        if (id == 0) return;
+        try {
+            context.startService(command(context, id, STOP));
+        } catch (RuntimeException blocked) {
+            // Restricted background start: at least drop the leftover state and notification.
+            AlarmStore store = new AlarmStore(context);
+            store.forgetRing(id); store.delete(id);
+            if (store.ringingId() == id) store.setRingingId(0);
+            context.getSystemService(NotificationManager.class).cancel(100);
+        }
     }
     public static Intent command(Context context, long id, String action) {
         return new Intent(context, AlarmRingingService.class).setAction(action)
