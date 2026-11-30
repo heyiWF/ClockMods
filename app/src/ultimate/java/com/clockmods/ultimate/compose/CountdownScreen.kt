@@ -59,6 +59,8 @@ import com.clockmods.pro.timer.CountdownTimers
 import com.clockmods.ultimate.navigation.PredictiveAlertDialog
 import kotlinx.coroutines.delay
 
+private val countdownPresetMinutes = listOf(5, 10, 15, 20, 30, 60)
+
 @Composable
 internal fun CountdownScreen(modifier: Modifier) {
     val context = LocalContext.current
@@ -133,9 +135,11 @@ internal fun CountdownScreen(modifier: Modifier) {
 private fun CountdownPresets(expanded: Boolean, onPreset: (Int) -> Unit, onCustom: () -> Unit) {
     if (expanded) {
         BoxWithConstraints(contentAlignment = Alignment.Center) {
-            val gap = ((maxHeight - 48.dp * 4) / 3).coerceIn(0.dp, 12.dp)
-            val diameter = minOf(96.dp, (maxWidth - gap) / 2, (maxHeight - gap * 3) / 4)
-                .coerceAtLeast(48.dp)
+            val columns = if (LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE) 3 else 2
+            val rows = remember(columns) { countdownPresetMinutes.chunked(columns) }
+            val gap = ((maxHeight - 48.dp * (rows.size + 1)) / rows.size).coerceIn(0.dp, 12.dp)
+            val diameter = minOf(96.dp, (maxWidth - gap * (columns - 1)) / columns,
+                (maxHeight - gap * rows.size) / (rows.size + 1)).coerceAtLeast(48.dp)
             val density = LocalDensity.current
             val numberSize = with(density) { (diameter * .44f).toSp().value }
                 .coerceAtMost(MaterialTheme.typography.headlineLarge.fontSize.value).sp
@@ -146,9 +150,9 @@ private fun CountdownPresets(expanded: Boolean, onPreset: (Int) -> Unit, onCusto
             val numbers = remember(locale) { java.text.NumberFormat.getIntegerInstance(locale) }
             Column(horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(gap)) {
-                for (pair in listOf(listOf(5, 10), listOf(15, 20), listOf(30, 60))) {
+                for (row in rows) {
                     Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
-                        for (minutes in pair) {
+                        for (minutes in row) {
                             val description = stringResource(R.string.timer_minutes, minutes)
                             FilledTonalButton(onClick = { onPreset(minutes) }, shape = CircleShape,
                                 modifier = Modifier.size(diameter).semantics { contentDescription = description },
@@ -165,7 +169,7 @@ private fun CountdownPresets(expanded: Boolean, onPreset: (Int) -> Unit, onCusto
                     }
                 }
                 Button(onClick = onCustom, shape = CircleShape,
-                    modifier = Modifier.size(width = diameter * 2 + gap, height = diameter),
+                    modifier = Modifier.size(width = diameter * columns + gap * (columns - 1), height = diameter),
                     contentPadding = PaddingValues(horizontal = 8.dp)) {
                     Icon(Icons.Default.Add, null)
                     Spacer(Modifier.width(8.dp))
@@ -177,7 +181,7 @@ private fun CountdownPresets(expanded: Boolean, onPreset: (Int) -> Unit, onCusto
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()).padding(end = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf(5, 10, 30, 60).forEach { minutes ->
+                countdownPresetMinutes.forEach { minutes ->
                     AssistChip(onClick = { onPreset(minutes) },
                         label = { Text(stringResource(R.string.timer_minutes, minutes)) })
                 }

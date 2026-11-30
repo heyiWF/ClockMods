@@ -32,12 +32,13 @@ public final class TimingAcceptance extends Instrumentation {
                     .putBoolean("completed", true).commit();
             getTargetContext().getSharedPreferences("clock_prefs", 0).edit()
                     .putString("clock_language", "en").putInt("screen_orientation", "landscapePresets".equals(mode) ? 2 : 1).commit();
-            if ("landscapePresets".equals(mode) || "countdowns".equals(mode)) {
+            if ("landscapePresets".equals(mode) || "portraitPresets".equals(mode) || "countdowns".equals(mode)) {
                 getUiAutomation().setRotation("landscapePresets".equals(mode)
                         ? android.app.UiAutomation.ROTATION_FREEZE_90 : android.app.UiAutomation.ROTATION_FREEZE_0);
                 SystemClock.sleep(500);
             }
-            if ("landscapePresets".equals(mode)) checkLandscapePresets();
+            if ("landscapePresets".equals(mode) || "portraitPresets".equals(mode))
+                checkPresets("landscapePresets".equals(mode));
             else if ("countdowns".equals(mode)) checkCountdowns();
             else { checkNotifications(); checkLaps(); }
             result.putString("stream", "PASS " + checks + " timing checks; SDK " + android.os.Build.VERSION.SDK_INT
@@ -47,11 +48,11 @@ public final class TimingAcceptance extends Instrumentation {
             result.putString("stream", android.util.Log.getStackTraceString(error));
             finish(Activity.RESULT_CANCELED, result);
         } finally {
-            if ("landscapePresets".equals(mode) || "countdowns".equals(mode))
+            if ("landscapePresets".equals(mode) || "portraitPresets".equals(mode) || "countdowns".equals(mode))
                 getUiAutomation().setRotation(android.app.UiAutomation.ROTATION_UNFREEZE);
         }
     }
-    private void checkLandscapePresets() {
+    private void checkPresets(boolean landscape) {
         android.content.Context context = getTargetContext();
         CountdownTimers store = new CountdownTimers(context);
         for (CountdownTimers.Timer timer : store.all()) store.remove(timer.id);
@@ -62,51 +63,62 @@ public final class TimingAcceptance extends Instrumentation {
             Rect screen = new Rect();
             controlBounds(activity.getString(R.string.timer_custom));
             runOnMainSync(() -> activity.findViewById(android.R.id.content).getGlobalVisibleRect(screen));
-            check(screen.width() > screen.height(), "countdown page opened in landscape");
-            Rect first = null;
-            Rect right = null;
-            Rect previous = null;
-            int gap = 0;
-            for (int[] pair : new int[][]{{5, 10}, {15, 20}, {30, 60}}) {
-                Rect left = controlBounds(activity.getString(R.string.timer_minutes, pair[0]));
-                right = controlBounds(activity.getString(R.string.timer_minutes, pair[1]));
-                check(left.right < right.left && left.width() == right.width()
-                                && Math.abs(left.width() - left.height()) <= 1
-                                && left.top == right.top && left.bottom == right.bottom,
-                        "square preset bounds for both circles: " + left + " " + right);
-                if (first == null) {
-                    first = left;
-                    gap = right.left - left.right;
-                } else {
-                    check(left.left == first.left && left.width() == first.width()
-                                    && Math.abs(left.top - previous.bottom - gap) <= 1,
-                            "preset rows have equal spacing and aligned columns");
-                }
-                previous = left;
+            check((screen.width() > screen.height()) == landscape, "countdown opens in the requested orientation");
+            int columns = landscape ? 3 : 2;
+            int[] minutes = {5, 10, 15, 20, 30, 60};
+            Rect[] bounds = new Rect[minutes.length];
+            for (int i = 0; i < minutes.length; i++) {
+                bounds[i] = controlBounds(activity.getString(R.string.timer_minutes, minutes[i]));
+            }
+            int gap = bounds[1].left - bounds[0].right;
+            for (int i = 0; i < bounds.length; i++) {
+                Rect button = bounds[i];
+                int column = i % columns;
+                check(Math.abs(button.width() - button.height()) <= 1 && button.width() == bounds[0].width(),
+                        "each preset has the same circular bounds");
+                check(button.top == bounds[i - column].top && button.left == bounds[column].left,
+                        "preset columns and rows align");
+                if (column > 0)
+                    check(gap > 0 && Math.abs(button.left - bounds[i - 1].right - gap) <= 1,
+                            "consistent space between presets");
+                if (column == 0 && i >= columns)
+                    check(Math.abs(button.top - bounds[i - columns].bottom - gap) <= 1, "row spacing matches column spacing");
             }
             String custom = activity.getString(R.string.timer_custom);
             Rect customBounds = controlBounds(custom);
-            check(customBounds.left == first.left && customBounds.right == right.right
-                            && Math.abs(customBounds.height() - first.height()) <= 1
-                            && Math.abs(customBounds.top - previous.bottom - gap) <= 1,
-                    "custom action aligns with the grid: " + customBounds);
-            captureCountdown("presets-landscape");
+            check(customBounds.left == bounds[0].left && customBounds.right == bounds[columns - 1].right
+                            && Math.abs(customBounds.height() - bounds[0].height()) <= 1
+                            && Math.abs(customBounds.top - bounds[bounds.length - 1].bottom - gap) <= 1,
+                    "custom action matches the width and alignment of a full preset row");
+            captureCountdown(landscape ? "presets-landscape" : "presets-portrait");
             clickWhenReady(custom);
             Rect field = new Rect();
             awaitEditable().getBoundsInScreen(field);
             Rect firstKey = controlBounds("1");
             Rect lastKey = controlBounds("0");
-            check(field.right < firstKey.left && Math.abs(firstKey.height() - lastKey.height()) <= 1,
-                    "landscape label and complete keypad are visible without scrolling");
+            check((landscape ? field.right < firstKey.left : field.bottom < firstKey.top)
+                            && Math.abs(firstKey.height() - lastKey.height()) <= 1,
+                    "label and complete keypad follow the requested orientation");
             SystemClock.sleep(350);
-            captureCountdown("keypad-landscape");
+            captureCountdown(landscape ? "keypad-landscape" : "keypad-portrait");
             getUiAutomation().performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK);
-            for (int minutes : new int[]{5, 10, 15, 20, 30, 60}) {
-                clickWhenReady(activity.getString(R.string.timer_minutes, minutes));
-                check(store.all().size() == 1 && store.all().get(0).duration == minutes * 60_000L,
-                        "expanded preset starts " + minutes + " minutes");
+            for (int duration : minutes) {
+                clickWhenReady(activity.getString(R.string.timer_minutes, duration));
+                check(store.all().size() == 1 && store.all().get(0).duration == duration * 60_000L,
+                        "expanded preset starts " + duration + " minutes");
                 clickWhenReady(activity.getString(R.string.countdown_delete));
                 SystemClock.sleep(400);
+            }
+            if (landscape) {
+                store.startNew(90_000L, "Existing");
+                SystemClock.sleep(400);
+                for (int duration : minutes) {
+                    clickWhenReady(activity.getString(R.string.timer_minutes, duration));
+                    check(store.all().size() == 2 && store.all().get(0).duration == duration * 60_000L,
+                            "toolbar preset starts " + duration + " minutes");
+                    store.remove(store.all().get(0).id);
+                    SystemClock.sleep(200);
+                }
             }
         } finally {
             runOnMainSync(activity::finish);
