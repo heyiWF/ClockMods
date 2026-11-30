@@ -83,6 +83,8 @@ public final class ProCalendarFragment extends Fragment {
     private StatusBarView statusBar;
     private WeatherIconView currentWeatherIcon;
     private View clockCard, currentWeatherCard, forecastCard, attribution;
+    private LinearLayout clockContent;
+    private int clockContentGravity;
     private LoadingIndicator weatherLoading, forecastLoading;
     private MaterialButton previousButton, todayButton, nextButton;
     private MonthGestureLayout monthPanel;
@@ -130,6 +132,9 @@ public final class ProCalendarFragment extends Fragment {
         feelsLikeLabel = root.findViewById(R.id.calendar_feels_like_label);
         weatherSummary = root.findViewById(R.id.calendar_weather_summary);
         clockCard = root.findViewById(R.id.calendar_clock_card);
+        clockContent = root.findViewById(R.id.calendar_clock_content);
+        // Kept so the typed-in alignment (bottom-aligned in landscape) can be restored.
+        clockContentGravity = clockContent.getGravity();
         currentWeatherCard = root.findViewById(R.id.calendar_current_weather_card);
         forecastCard = root.findViewById(R.id.calendar_forecast_card);
         weatherLoading = root.findViewById(R.id.calendar_weather_loading);
@@ -242,6 +247,9 @@ public final class ProCalendarFragment extends Fragment {
         currentWeatherCard.setVisibility(weatherEnabled ? View.VISIBLE : View.GONE);
         forecastCard.setVisibility(weatherEnabled ? View.VISIBLE : View.GONE);
         attribution.setVisibility(weatherEnabled ? View.VISIBLE : View.GONE);
+        // Without the weather cards the clock card alone fills the column, so centre the time
+        // instead of leaving it against the card's bottom edge.
+        clockContent.setGravity(weatherEnabled ? clockContentGravity : Gravity.CENTER);
         populateWeekdays();
         updateTime();
         renderMonth();
