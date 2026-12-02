@@ -8,11 +8,66 @@
         <item name="android:maxLines">1</item>
         <item name="android:ellipsize">end</item>
     </style>
+    <style name="Widget.WeatherCard.Condition" parent="Widget.WeatherCard.Text">
+        <item name="android:gravity">center</item>
+        <item name="android:textColor">#E4F3FF</item>
+        <item name="android:textSize">10sp</item>
+        <item name="android:autoSizeTextType">uniform</item>
+        <item name="android:autoSizeMinTextSize">8sp</item>
+        <item name="android:autoSizeMaxTextSize">10sp</item>
+        <item name="android:autoSizeStepGranularity">1sp</item>
+    </style>
+    <style name="Widget.WeatherCard.ForecastRange" parent="Widget.WeatherCard.Condition">
+        <item name="android:autoSizeMinTextSize">7sp</item>
+    </style>
+    <style name="Widget.WeatherCard.ForecastHeading" parent="Widget.WeatherCard.Text">
+        <item name="android:gravity">center</item>
+        <item name="android:fallbackLineSpacing">false</item>
+        <item name="android:textSize">11sp</item>
+    </style>
+    <style name="Widget.WeatherCard.Location" parent="Widget.WeatherCard.Text">
+        <item name="android:ellipsize">none</item>
+        <item name="android:fallbackLineSpacing">false</item>
+        <item name="android:gravity">start|center_vertical</item>
+        <item name="android:autoSizeTextType">uniform</item>
+        <item name="android:autoSizeMinTextSize">2sp</item>
+        <item name="android:autoSizeMaxTextSize">12sp</item>
+        <item name="android:autoSizeStepGranularity">0.5sp</item>
+    </style>
+    <style name="Widget.WeatherCard.ForecastLocation" parent="Widget.WeatherCard.Location">
+        <item name="android:gravity">center</item>
+        <item name="android:autoSizeMaxTextSize">11sp</item>
+    </style>
     <style name="Widget.WeatherCard.Clock" parent="Widget.WeatherCard.Text">
         <item name="android:fontFamily">sans-serif-light</item>
         <item name="android:autoSizeTextType">uniform</item>
         <item name="android:autoSizeMinTextSize">10sp</item>
         <item name="android:autoSizeStepGranularity">1sp</item>
+    </style>
+    <style name="Widget.WeatherCard.OutlookLabel" parent="Widget.WeatherCard.Text">
+        <item name="android:textSize">14sp</item>
+        <item name="android:gravity">start|center_vertical</item>
+        <item name="android:fallbackLineSpacing">false</item>
+        <item name="android:autoSizeTextType">uniform</item>
+        <item name="android:autoSizeMinTextSize">10sp</item>
+        <item name="android:autoSizeMaxTextSize">14sp</item>
+        <item name="android:autoSizeStepGranularity">1sp</item>
+        <item name="android:shadowColor">#36040A17</item>
+        <item name="android:shadowDy">1</item>
+        <item name="android:shadowRadius">1.8</item>
+    </style>
+    <style name="Widget.WeatherCard.OutlookLocation" parent="Widget.WeatherCard.Location">
+        <item name="android:autoSizeMaxTextSize">14sp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:shadowColor">#36040A17</item>
+        <item name="android:shadowDy">1</item>
+        <item name="android:shadowRadius">1.8</item>
+    </style>
+    <style name="Widget.WeatherCard.OutlookClock" parent="Widget.WeatherCard.Clock">
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:shadowColor">#36040A17</item>
+        <item name="android:shadowDy">1</item>
+        <item name="android:shadowRadius">2</item>
     </style>
     <string name="widget_card_city">ClockMods 城市时钟天气</string>
     <string name="widget_card_flip">ClockMods 翻页时钟天气</string>

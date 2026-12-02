@@ -184,15 +184,15 @@ public final class WeatherModels {
     }
 
     public static String locationText(String city, String district) {
-        if (city == null) return district == null ? "" : district;
-        // The trailing "市" suffix only appears on Chinese city names; English names pass through.
+        String displayDistrict = district == null ? "" : district.replaceFirst("(?<!自治|行政)新?[区區]$", "");
+        if (city == null) return displayDistrict;
+        // City and district suffixes can be present in cached API responses.
         String displayCity = city.endsWith("市") ? city.substring(0, city.length() - 1) : city;
-        if (district == null || district.length() == 0
-                || city.equals(district) || displayCity.equals(district)) return displayCity;
-        // Chinese names read naturally when joined city-first (深圳宝安); English names follow
-        // Western address order, district-first with a comma separator (Bao'an, Shenzhen).
-        if (containsHan(displayCity) || containsHan(district)) return displayCity + district;
-        return district + ", " + displayCity;
+        if (displayDistrict.isEmpty() || city.equals(district) || displayCity.equals(displayDistrict)) {
+            return displayCity;
+        }
+        if (containsHan(displayCity) || containsHan(displayDistrict)) return displayCity + displayDistrict;
+        return displayDistrict + ", " + displayCity;
     }
 
     private static boolean containsHan(String text) {

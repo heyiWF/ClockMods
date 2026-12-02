@@ -8,9 +8,15 @@ import android.content.Context;
 import android.content.res.Resources;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.Rect;
+import android.graphics.drawable.BitmapDrawable;
 import android.os.SystemClock;
+import android.util.TypedValue;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.RemoteViews;
 import android.widget.TextClock;
 import android.widget.TextView;
@@ -21,6 +27,7 @@ import com.clockmods.weather.WeatherModels.DailyForecast;
 import com.clockmods.weather.WeatherModels.DailyForecastData;
 import com.clockmods.weather.WeatherModels.WeatherDisplayData;
 import com.clockmods.widget.provider.WeatherCardWidgetProvider.Style;
+import com.clockmods.widget.render.OutlookSkyPalette;
 import com.clockmods.widget.render.WeatherCardRemoteViews;
 import com.clockmods.widget.update.WidgetUpdateCoordinator;
 
@@ -28,6 +35,8 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.LocalTime;
+import java.time.ZonedDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -37,6 +46,18 @@ import java.util.concurrent.atomic.AtomicReference;
 final class WeatherCardAcceptance {
     private static final Instant NOW = Instant.parse("2026-11-26T09:23:00Z");
     private static final TimeZone ZONE = TimeZone.getTimeZone("Asia/Shanghai");
+    private static final int[] FORECAST_HEADINGS = {
+            R.id.widget_card_day_date_0, R.id.widget_card_day_date_1, R.id.widget_card_day_date_2,
+            R.id.widget_card_day_date_3, R.id.widget_card_day_date_4
+    };
+    private static final int[] FORECAST_ICONS = {
+            R.id.widget_card_day_icon_0, R.id.widget_card_day_icon_1, R.id.widget_card_day_icon_2,
+            R.id.widget_card_day_icon_3, R.id.widget_card_day_icon_4
+    };
+    private static final int[] FORECAST_CONDITIONS = {
+            R.id.widget_card_day_condition_0, R.id.widget_card_day_condition_1, R.id.widget_card_day_condition_2,
+            R.id.widget_card_day_condition_3, R.id.widget_card_day_condition_4
+    };
 
     private WeatherCardAcceptance() { }
 
@@ -57,7 +78,7 @@ final class WeatherCardAcceptance {
         LocalDate first = LocalDate.of(2026, 11, 26);
         for (int offset = 0; offset < 5; offset++) {
             days.add(new DailyForecast(first.plusDays(offset).toString(), "17", "21",
-                    offset % 2 == 0 ? "101" : "100", "多云", "", "", ""));
+                    offset % 2 == 0 ? "101" : "100", offset % 2 == 0 ? "多云" : "晴", "", "", ""));
         }
         DailyForecastData forecast = new DailyForecastData("101280601", "深圳市", "宝安区",
                 NOW.toEpochMilli(), days);
@@ -72,7 +93,22 @@ final class WeatherCardAcceptance {
                 measure(parent, info.minResizeWidth, info.minResizeHeight);
                 verifyContent(card, style, true);
                 measure(parent, width, height);
+                TextView location = verifyLocation(card, style, "深圳宝安");
+                if (style == Style.FORECAST) {
+                    TextView date = card.findViewById(FORECAST_HEADINGS[1]);
+                    require(location.getTextSize() == date.getTextSize() && location.getBaseline() == date.getBaseline(),
+                            "short places align with forecast dates at the default width");
+                }
                 save(context, style, parent, width, height);
+                if (style == Style.OUTLOOK) {
+                    int compactWidth = Math.round(342 * density);
+                    int compactHeight = Math.round(112 * density);
+                    measure(parent, compactWidth, compactHeight);
+                    savePreview(context, "outlook-compact", parent, compactWidth, compactHeight);
+                    verifyCompactOutlook(card);
+                }
+                verifyLongLocation(context, id, style, card, parent, info);
+                if (style == Style.OUTLOOK) verifySkyPalettes(context, id, card, parent, width, height);
 
                 // A host can reapply views when the weather cache becomes unavailable.
                 RemoteViews empty = WeatherCardRemoteViews.createAt(context, id, style, ZONE,
@@ -138,8 +174,10 @@ final class WeatherCardAcceptance {
     private static void verifyWeatherLanguage(Context context, int id, View card, WeatherDisplayData chinese) {
         WeatherCardRemoteViews.createAt(context, id, Style.CITY, ZONE, NOW.toEpochMilli(),
                 Locale.ENGLISH, "celsius", chinese, null).reapply(context, card);
+        TextView temperature = card.findViewById(R.id.widget_temperature);
+        require(temperature.getText().toString().equals("19℃"), "temperature remains visible");
         TextView weather = card.findViewById(R.id.widget_weather_summary);
-        require(weather.getText().toString().equals("19℃"), "foreign weather description was omitted");
+        require(weather.getText().length() == 0, "foreign weather description was omitted");
         require(card.findViewById(R.id.widget_card_location_region).getVisibility() == View.GONE,
                 "foreign place name was omitted");
         TextClock clock = card.findViewById(R.id.widget_time);
@@ -201,8 +239,19 @@ final class WeatherCardAcceptance {
                 verifyClock(card, R.id.widget_time);
             }
             View weatherIcon = card.findViewById(R.id.widget_weather_icon);
+            TextView condition = card.findViewById(R.id.widget_weather_summary);
+            Rect iconBounds = new Rect(0, 0, weatherIcon.getWidth(), weatherIcon.getHeight());
+            Rect conditionBounds = new Rect(0, 0, condition.getWidth(), condition.getHeight());
+            ViewGroup layout = (ViewGroup) card;
+            layout.offsetDescendantRectToMyCoords(weatherIcon, iconBounds);
+            layout.offsetDescendantRectToMyCoords(condition, conditionBounds);
+            require(conditionBounds.top >= iconBounds.bottom && condition.getHeight() > 0,
+                    "current weather description sits below its icon");
+            if (hasWeather) require(condition.getText().toString().equals("多云"), "current weather text");
             require(!weatherIcon.isClickable(), "weather opens the background action");
         }
+        if (style == Style.FORECAST) verifyForecastHeadingsAndConditions(card, hasWeather);
+        if (style == Style.OUTLOOK) verifyOutlookSpacing(card);
         if (style.showsForecast) {
             verifyTap(card, R.id.widget_card_day_date_1);
             verifyTap(card, R.id.widget_card_day_date_3);
@@ -212,6 +261,117 @@ final class WeatherCardAcceptance {
             require(range.getText().toString().equals(hasWeather ? "17°/21℃" : "—"), "last forecast slot");
             require(range.getLayout().getEllipsisCount(0) == 0, "forecast range fits minimum width");
         }
+    }
+
+    private static void verifyForecastHeadingsAndConditions(View card, boolean hasWeather) {
+        TextView firstDate = card.findViewById(FORECAST_HEADINGS[1]);
+        for (int index = 0; index < FORECAST_HEADINGS.length; index++) {
+            TextView heading = card.findViewById(FORECAST_HEADINGS[index]);
+            View icon = card.findViewById(FORECAST_ICONS[index]);
+            TextView condition = card.findViewById(FORECAST_CONDITIONS[index]);
+            if (index > 0) {
+                require(heading.getTextSize() == firstDate.getTextSize() && heading.getBaseline() == firstDate.getBaseline(),
+                        "forecast dates share a font size and baseline");
+            }
+            require(icon.getTop() == heading.getBottom() && condition.getTop() == icon.getBottom()
+                    && icon.getHeight() > 0 && condition.getHeight() > 0, "forecast icon and description placement");
+            String expected = hasWeather ? (index % 2 == 0 ? "多云" : "晴") : "";
+            require(expected.contentEquals(condition.getText()), "forecast weather text in column " + index);
+        }
+    }
+
+    private static void verifyCompactOutlook(View card) {
+        verifyReadableText(card, R.id.widget_time, 23);
+        verifyReadableText(card, R.id.widget_date, 12);
+        verifyReadableText(card, R.id.widget_card_location, 13);
+        verifyReadableText(card, R.id.widget_weather_summary, 13);
+        verifyReadableText(card, R.id.widget_temperature, 18);
+        verifyReadableText(card, R.id.widget_card_outlook_today_range, 11);
+        for (int day = 1; day <= 3; day++) {
+            verifyReadableText(card, FORECAST_HEADINGS[day], 13);
+        }
+        verifyReadableText(card, R.id.widget_card_day_range_3, 12);
+
+        ImageView icon = card.findViewById(R.id.widget_weather_icon);
+        int ink = icon.getImageTintList().getDefaultColor();
+        require(ink != Color.BLACK && ink != Color.WHITE, "outlook uses a tinted weather icon");
+        TextView condition = card.findViewById(R.id.widget_weather_summary);
+        require(condition.getShadowRadius() > 0, "outlook labels have a light shadow");
+    }
+
+    private static void verifyReadableText(View card, int id, float minimumSp) {
+        TextView label = card.findViewById(id);
+        float minimum = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, minimumSp,
+                label.getResources().getDisplayMetrics());
+        require(label.getTextSize() >= minimum - 1f && label.getLayout().getEllipsisCount(0) == 0
+                && label.getLayout().getLineEnd(0) == label.getText().length()
+                && label.getLayout().getHeight() <= label.getHeight(),
+                "compact outlook text stays readable: " + label.getResources().getResourceEntryName(id)
+                        + " at " + label.getTextSize() + " px in " + label.getWidth() + "×" + label.getHeight());
+    }
+
+    private static void verifyOutlookSpacing(View card) {
+        View firstColumn = (View) card.findViewById(FORECAST_ICONS[1]).getParent();
+        for (int index = 1; index <= 3; index++) {
+            View icon = card.findViewById(FORECAST_ICONS[index]);
+            View column = (View) icon.getParent();
+            View labels = (View) card.findViewById(FORECAST_HEADINGS[index]).getParent();
+            int groupCenter = icon.getLeft() + labels.getRight();
+            require(Math.abs(groupCenter - column.getWidth()) <= 2, "outlook content is centered in each column");
+            require(Math.abs(column.getWidth() - firstColumn.getWidth()) <= 1, "outlook columns are equal");
+            require(card.findViewById(FORECAST_CONDITIONS[index]) == null, "outlook keeps forecast rows compact");
+        }
+    }
+
+    private static TextView verifyLocation(View card, Style style, String expected) {
+        TextView location = card.findViewById(style == Style.FORECAST
+                ? R.id.widget_card_day_date_0 : R.id.widget_card_location);
+        require(expected.contentEquals(location.getText()), style + " uses the app's place name");
+        require(location.getLayout().getLineCount() == 1
+                && location.getLayout().getLineEnd(0) == expected.length()
+                && location.getLayout().getLineWidth(0) <= location.getWidth() + 1f
+                && location.getLayout().getEllipsisCount(0) == 0, style + " place name fits on one line");
+        return location;
+    }
+
+    private static void verifyLongLocation(Context context, int id, Style style, View card, FrameLayout parent,
+            AppWidgetProviderInfo info) {
+        WeatherDisplayData weather = new WeatherDisplayData("101150501", "海西蒙古族藏族自治州", "格尔木市",
+                "晴", "100", "19", NOW.toEpochMilli());
+        WeatherCardRemoteViews.createAt(context, id, style, ZONE, NOW.toEpochMilli(),
+                Locale.SIMPLIFIED_CHINESE, "celsius", weather, null).reapply(context, card);
+        measure(parent, info.minResizeWidth, info.minResizeHeight);
+        verifyLocation(card, style, "海西蒙古族藏族自治州格尔木市");
+    }
+
+    private static void verifySkyPalettes(Context context, int id, View card, FrameLayout parent,
+            int width, int height) throws Exception {
+        String[] times = {"04:58", "06:12", "06:47", "08:30", "12:04", "15:40", "17:55", "18:22", "18:48", "23:30"};
+        int[] topColors = {0xff0b1026, 0xff1e2a5a, 0xff4b5e9c, 0xff8fb8e0, 0xff2d7fd3, 0xff6fa3d8,
+                0xfff2c14e, 0xff2b1b4a, 0xff141b3d, 0xff04060f};
+        for (int i = 0; i < times.length; i++) {
+            LocalDate date = LocalDate.of(2026, 11, 26);
+            ZonedDateTime start = date.atTime(LocalTime.parse(times[i])).atZone(ZONE.toZoneId());
+            RemoteViews views = WeatherCardRemoteViews.createAt(context, id, Style.OUTLOOK, ZONE,
+                    start.toInstant().toEpochMilli(), Locale.SIMPLIFIED_CHINESE, "celsius", null, null);
+            views.reapply(context, card);
+            ImageView sky = card.findViewById(R.id.widget_card_outlook_sky);
+            Bitmap gradient = ((BitmapDrawable) sky.getDrawable()).getBitmap();
+            require(gradient.getPixel(0, 0) == topColors[i], "outlook uses the posted palette at " + times[i]);
+            require(OutlookSkyPalette.nextChangeAfter(start.minusSeconds(1)).equals(start), "next sky starts at " + times[i]);
+
+            if (i == 4 || i == times.length - 1) {
+                TextView clock = card.findViewById(R.id.widget_time);
+                require((clock.getCurrentTextColor() == Color.WHITE) == (i == times.length - 1),
+                        "outlook clock ink adapts to bright and dark skies");
+                measure(parent, width, height);
+                savePreview(context, "outlook-sky-" + times[i].replace(":", ""), parent, width, height);
+            }
+        }
+        ZonedDateTime tonight = LocalDate.of(2026, 11, 26).atTime(23, 30).atZone(ZONE.toZoneId());
+        require(OutlookSkyPalette.at(LocalTime.MIDNIGHT) == OutlookSkyPalette.MIDNIGHT, "sky continues past midnight");
+        require(OutlookSkyPalette.nextChangeAfter(tonight).equals(tonight.toLocalDate().plusDays(1)
+                .atTime(4, 58).atZone(ZONE.toZoneId())), "next sky wraps to tomorrow");
     }
 
     private static void verifyClock(View card, int id) {

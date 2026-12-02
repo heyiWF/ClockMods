@@ -32,10 +32,13 @@ public final class WidgetUpdateCoordinator {
     }
     public static void execute(Runnable work) { EXECUTOR.execute(work); }
     public static WidgetKind kindFor(Context c,int id) {
-        AppWidgetProviderInfo info=AppWidgetManager.getInstance(c).getAppWidgetInfo(id);
-        if(info==null || !c.getPackageName().equals(info.provider.getPackageName())) return null;
-        if (Style.forProvider(info.provider.getClassName()) != null) return WidgetKind.WEATHER;
-        for(int i=0;i<PROVIDERS.length;i++) if(PROVIDERS[i].getName().equals(info.provider.getClassName())) return WidgetKind.values()[i];
+        AppWidgetProviderInfo info = AppWidgetManager.getInstance(c).getAppWidgetInfo(id);
+        return info == null ? null : kindFor(c, info.provider);
+    }
+    private static WidgetKind kindFor(Context c, ComponentName provider) {
+        if (!c.getPackageName().equals(provider.getPackageName())) return null;
+        if (Style.forProvider(provider.getClassName()) != null) return WidgetKind.WEATHER;
+        for(int i=0;i<PROVIDERS.length;i++) if(PROVIDERS[i].getName().equals(provider.getClassName())) return WidgetKind.values()[i];
         return null;
     }
     public static List<WidgetConfig> active(Context c) {
@@ -60,14 +63,18 @@ public final class WidgetUpdateCoordinator {
 
     public static boolean hasForecastWidgets(Context context) { return !weatherIds(context, true).isEmpty(); }
     public static void updateOne(Context c,int id) {
-        WidgetKind kind=kindFor(c,id); if(kind==null) return;
         AppWidgetManager manager = AppWidgetManager.getInstance(c);
         AppWidgetProviderInfo info = manager.getAppWidgetInfo(id);
         if (info == null) return;
+        WidgetKind kind = kindFor(c, info.provider);
+        if (kind == null) return;
         Style style = Style.forProvider(info.provider.getClassName());
         manager.updateAppWidget(id, style == null
                 ? WidgetRemoteViewsFactory.createResponsive(c, id, kind)
-                : WeatherCardRemoteViews.create(c, id, style, WidgetTimeZone.from(c)));
+                : WeatherCardRemoteViews.create(c, id, style, weatherCardZone(c, id)));
+    }
+    static TimeZone weatherCardZone(Context context, int widgetId) {
+        return WidgetTimeZone.from(context);
     }
     public static void updateAll(Context c) {
         for(WidgetConfig config:active(c)) updateOne(c,config.appWidgetId);
@@ -82,5 +89,6 @@ public final class WidgetUpdateCoordinator {
         WidgetConfigStore store=new WidgetConfigStore(c);
         for(WidgetConfig config:store.getAll()) if(!ids.contains(config.appWidgetId)) store.delete(config.appWidgetId);
         WidgetRefreshWorker.schedule(c,weather); WidgetMidnightScheduler.schedule(c,configs);
+        OutlookSkyScheduler.schedule(c);
     }
 }

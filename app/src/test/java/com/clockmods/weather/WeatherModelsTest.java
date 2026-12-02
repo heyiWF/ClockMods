@@ -16,8 +16,11 @@ public class WeatherModelsTest {
     @Test
     public void combinesCityAndDistrictWithoutDuplicates() {
         Assert.assertEquals("深圳宝安", WeatherModels.locationText("深圳市", "宝安"));
+        Assert.assertEquals("深圳宝安", WeatherModels.locationText("深圳市", "宝安区"));
+        Assert.assertEquals("深圳寶安", WeatherModels.locationText("深圳市", "寶安區"));
+        Assert.assertEquals("上海浦东", WeatherModels.locationText("上海市", "浦东新区"));
         Assert.assertEquals("北京", WeatherModels.locationText("北京市", "北京市"));
-        Assert.assertEquals("东城区", WeatherModels.locationText(null, "东城区"));
+        Assert.assertEquals("东城", WeatherModels.locationText(null, "东城区"));
         Assert.assertEquals("阿拉善盟左旗", WeatherModels.locationText("阿拉善盟", "左旗"));
     }
 

@@ -24,6 +24,7 @@ import com.clockmods.widget.update.WeatherCardForecast;
 
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Locale;
 import java.util.TimeZone;
@@ -36,6 +37,10 @@ public final class WeatherCardRemoteViews {
     private static final int[] ICONS = {
             R.id.widget_card_day_icon_0, R.id.widget_card_day_icon_1, R.id.widget_card_day_icon_2,
             R.id.widget_card_day_icon_3, R.id.widget_card_day_icon_4
+    };
+    private static final int[] CONDITIONS = {
+            R.id.widget_card_day_condition_0, R.id.widget_card_day_condition_1, R.id.widget_card_day_condition_2,
+            R.id.widget_card_day_condition_3, R.id.widget_card_day_condition_4
     };
     private static final int[] RANGES = {
             R.id.widget_card_day_range_0, R.id.widget_card_day_range_1, R.id.widget_card_day_range_2,
@@ -64,7 +69,8 @@ public final class WeatherCardRemoteViews {
         Configuration configuration = new Configuration(context.getResources().getConfiguration());
         configuration.setLocale(locale);
         Context localized = context.createConfigurationContext(configuration);
-        LocalDate today = Instant.ofEpochMilli(now).atZone(zone.toZoneId()).toLocalDate();
+        ZonedDateTime local = Instant.ofEpochMilli(now).atZone(zone.toZoneId());
+        LocalDate today = local.toLocalDate();
         DateTimeFormatter dateFormat = DateTimeFormatter.ofPattern("MM/dd", locale);
         String location = current == null
                 ? forecast == null ? "" : locationText(locale, forecast.city, forecast.district)
@@ -74,7 +80,7 @@ public final class WeatherCardRemoteViews {
             for (int offset = 0; offset < DATES.length; offset++) {
                 LocalDate day = today.plusDays(offset);
                 renderDay(context, widgetId, views, offset, day, dateFormat, locale, unit, forecast,
-                        offset == 0 ? location : "");
+                        offset == 0 ? location : "", true);
             }
             return views;
         }
@@ -100,7 +106,9 @@ public final class WeatherCardRemoteViews {
         }
 
         PendingIntent calendar = WeatherCardIntents.calendar(context, widgetId, 0, today);
-        String weekday = WidgetTextFormatter.formatWeekday(now, zone, locale);
+        String weekday = style == Style.OUTLOOK
+                ? DateTimeFormatter.ofPattern("EEE", locale).format(today)
+                : WidgetTextFormatter.formatWeekday(now, zone, locale);
         String date = style == Style.CITY
                 ? weekday + "\n" + dateFormat.format(today)
                 : dateFormat.format(today) + "  " + weekday;
@@ -127,17 +135,17 @@ public final class WeatherCardRemoteViews {
                 : localizedWeatherText(locale, current.text);
         weatherIcon(context, views, R.id.widget_weather_icon, current == null ? null : current.icon, 42);
 
+        views.setTextViewText(R.id.widget_weather_summary, condition);
+        views.setTextViewText(R.id.widget_temperature, temperature.isEmpty() ? "—" : temperature);
         if (style == Style.OUTLOOK) {
+            OutlookSkyPalette.at(local.toLocalTime()).apply(views);
             String range = temperatureRange(findDay(forecast, today), unit);
-            String reading = WidgetTextFormatter.join(temperature, range);
-            views.setTextViewText(R.id.widget_temperature, reading.isEmpty() ? "—" : reading);
-            views.setTextViewText(R.id.widget_weather_summary, condition);
+            views.setTextViewText(R.id.widget_card_outlook_today_range, range);
+            views.setViewVisibility(R.id.widget_card_outlook_today_range, range.isEmpty() ? View.GONE : View.VISIBLE);
             for (int offset = 1; offset <= 3; offset++) {
                 renderDay(context, widgetId, views, offset, today.plusDays(offset), dateFormat,
-                        locale, unit, forecast, "");
+                        locale, unit, forecast, "", false);
             }
-        } else {
-            views.setTextViewText(R.id.widget_weather_summary, WidgetTextFormatter.join(temperature, condition));
         }
         return views;
     }
@@ -152,7 +160,7 @@ public final class WeatherCardRemoteViews {
 
     private static void renderDay(Context context, int widgetId, RemoteViews views, int offset,
             LocalDate day, DateTimeFormatter dateFormat, Locale locale, String unit, DailyForecastData forecast,
-            String location) {
+            String location, boolean showCondition) {
         int dateId = DATES[offset];
         views.setTextViewText(dateId, location.isEmpty() ? dateFormat.format(day) : location);
         views.setOnClickPendingIntent(dateId, location.isEmpty()
@@ -161,8 +169,13 @@ public final class WeatherCardRemoteViews {
         DailyForecast entry = findDay(forecast, day);
         String range = temperatureRange(entry, unit);
         views.setTextViewText(RANGES[offset], range.isEmpty() ? "—" : range);
-        views.setContentDescription(RANGES[offset], entry == null ? null
-                : WidgetTextFormatter.join(localizedWeatherText(locale, entry.textDay), range));
+        String condition = entry == null ? "" : localizedWeatherText(locale, entry.textDay);
+        if (showCondition) {
+            views.setTextViewText(CONDITIONS[offset], condition);
+        } else {
+            views.setContentDescription(RANGES[offset], condition.isEmpty() ? null
+                    : WidgetTextFormatter.join(condition, range));
+        }
         weatherIcon(context, views, ICONS[offset], entry == null ? null : entry.iconDay, 24);
     }
 
