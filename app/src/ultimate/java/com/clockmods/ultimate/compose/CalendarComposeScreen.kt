@@ -451,6 +451,14 @@ internal fun LunarCarouselText(
         }
         (fontSizePx * multiplier).coerceAtLeast(1f)
     }
+    val lineStyle = style.copy(lineHeight = with(density) { lineHeight.toSp() })
+    val lineModifier = modifier.height(with(density) { lineHeight.toDp() }).clipToBounds()
+    if (distinct.size == 1) {
+        Box(lineModifier, contentAlignment = Alignment.Center) {
+            LunarCarouselLine(distinct.single(), color, lineStyle)
+        }
+        return
+    }
     val measure = androidx.compose.ui.text.rememberTextMeasurer()
     val marquee = LocalCalendarMarquee.current
     var width by remember { mutableIntStateOf(0) }
@@ -460,14 +468,13 @@ internal fun LunarCarouselText(
             marquee.holdMillis((pixels - width).coerceAtLeast(0).toFloat(), density.density)
         }
     }
-    // A single label never turns over, so it must not stretch the round its neighbours wait for.
     val timeline = calendarCarouselTimeline()
     val cellKey = remember { Any() }
     DisposableEffect(timeline, cellKey, holds) {
-        if (distinct.size > 1) timeline.join(cellKey, holds)
+        timeline.join(cellKey, holds)
         onDispose { timeline.leave(cellKey) }
     }
-    val index = if (distinct.size == 1) 0 else timeline.round % distinct.size
+    val index = timeline.round % distinct.size
     val progress = remember(distinct) { Animatable(0f) }
     var shown by remember(distinct) { mutableIntStateOf(index) }
     var transitioning by remember(distinct) { mutableStateOf(false) }
@@ -481,12 +488,8 @@ internal fun LunarCarouselText(
         transitioning = false
     }
     // Static and cycling labels must share the same line box and baseline.
-    val lineStyle = style.copy(lineHeight = with(density) { lineHeight.toSp() })
     Box(
-        modifier
-            .onSizeChanged { width = it.width }
-            .height(with(density) { lineHeight.toDp() })
-            .clipToBounds(),
+        lineModifier.onSizeChanged { width = it.width },
         contentAlignment = Alignment.Center,
     ) {
         LunarCarouselLine(

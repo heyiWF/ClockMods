@@ -36,6 +36,8 @@ internal fun CalendarMotionProvider(spec: MarqueeSpec, content: @Composable () -
 internal class CalendarCarouselTimeline {
     private val cells = mutableStateMapOf<Any, List<Long>>()
 
+    val hasCyclingCells: Boolean get() = cells.isNotEmpty()
+
     var round by mutableIntStateOf(0)
         private set
     /** Bumped when the grid's fields change, so a running round re-measures them before it turns. */
@@ -85,16 +87,13 @@ internal fun calendarCarouselTimeline(): CalendarCarouselTimeline {
 
 @Composable
 private fun CalendarCarouselDriver(timeline: CalendarCarouselTimeline) {
-    val active = LocalCalendarMotionActive.current
-    LaunchedEffect(timeline, active) {
-        if (!active) return@LaunchedEffect
-        // Cells join from their own effects; start counting once this frame has registered them.
-        withFrameNanos { }
+    if (!LocalCalendarMotionActive.current || !timeline.hasCyclingCells) return
+    LaunchedEffect(timeline, timeline.revision) {
         while (true) {
-            val revision = timeline.revision
             delay(timeline.hold())
-            // A field that joined mid-round restarts the round rather than inheriting a partial hold.
-            if (timeline.revision == revision) timeline.advance()
+            timeline.advance()
+            // The incoming label starts its own marquee once the vertical slide has settled.
+            delay(CalendarCarouselTimeline.TRANSITION_MS)
         }
     }
 }

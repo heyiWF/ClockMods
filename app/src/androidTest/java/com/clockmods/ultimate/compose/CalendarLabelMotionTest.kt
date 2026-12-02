@@ -19,6 +19,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.clockmods.sdk.style.MarqueeSpec
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -26,6 +27,29 @@ import org.junit.Test
 
 class CalendarLabelMotionTest {
     @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
+
+    @Test fun removingTheLongestFieldReschedulesAndAnEmptyGridStops() {
+        lateinit var grid: CalendarCarouselTimeline
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            CompositionLocalProvider(LocalCalendarMotionActive provides true) {
+                CalendarCarouselTimelineProvider { grid = LocalCalendarCarouselTimeline.current!! }
+            }
+        }
+        compose.runOnIdle {
+            grid.join("long", listOf(60_000L, 3000L))
+            grid.join("short", listOf(3000L, 3000L))
+        }
+        compose.mainClock.advanceTimeBy(1000)
+        compose.runOnIdle { grid.leave("long") }
+        compose.mainClock.advanceTimeBy(3300)
+        compose.runOnIdle {
+            assertEquals(1, grid.round)
+            grid.leave("short")
+        }
+        compose.mainClock.advanceTimeBy(10_000)
+        compose.runOnIdle { assertEquals(1, grid.round) }
+    }
 
     @Test fun longEventHoldsItsSuffixBeforeAdvancing() {
         val title = "Long imported event with a distinct ending"
