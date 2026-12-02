@@ -117,7 +117,7 @@ public final class CalendarLabelCarouselView extends View implements CalendarCar
     }
 
     @Override public long holdForRound(long round) {
-        if (items.isEmpty() || (items.size() == 1 && round > 0)) return 0;
+        if (items.size() < 2) return 0;
         return MOTION.holdMillis(overflow(items.get((int) (round % items.size()))), density);
     }
 
