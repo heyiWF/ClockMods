@@ -42,8 +42,9 @@ public final class AlarmRingingActivity extends AppCompatActivity {
         com.clockmods.platform.ExperienceBridge.enableThemedEdgeToEdge(this);
         setShowWhenLocked(true); setTurnScreenOn(true);
         AlarmStore store = new AlarmStore(this);
-        if (!store.pendingRings().isEmpty()) androidx.core.content.ContextCompat.startForegroundService(this,
-                new Intent(this, AlarmRingingService.class).putExtra(AlarmScheduler.EXTRA_ID, store.pendingRings().keySet().iterator().next()));
+        long pending = firstPendingId(store);
+        if (pending != 0) androidx.core.content.ContextCompat.startForegroundService(this,
+                new Intent(this, AlarmRingingService.class).putExtra(AlarmScheduler.EXTRA_ID, pending));
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         LinearLayout root = new LinearLayout(this); root.setOrientation(LinearLayout.VERTICAL); root.setGravity(Gravity.CENTER);
         root.setBackgroundColor(com.google.android.material.color.MaterialColors.getColor(this, com.google.android.material.R.attr.colorSurface, "Alarm"));
@@ -95,10 +96,15 @@ public final class AlarmRingingActivity extends AppCompatActivity {
         AlarmPreferences.settings(this).registerOnSharedPreferenceChangeListener(listener);
         refresh(); tick.run();
     }
+    private static long firstPendingId(AlarmStore store) {
+        java.util.Iterator<Long> ids = store.pendingRings().keySet().iterator();
+        return ids.hasNext() ? ids.next() : 0;
+    }
+
     private void refresh() {
         if (showingSwipeResult) return;
         AlarmStore store = new AlarmStore(this); activeId = store.ringingId();
-        if (activeId == 0 && !store.pendingRings().isEmpty()) activeId = store.pendingRings().keySet().iterator().next();
+        if (activeId == 0) activeId = firstPendingId(store);
         AlarmSpec alarm = store.find(activeId);
         if (alarm == null) { finish(); return; }
         controls.removeAllViews();

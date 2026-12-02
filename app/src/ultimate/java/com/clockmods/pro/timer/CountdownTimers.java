@@ -136,9 +136,10 @@ public final class CountdownTimers {
     public void remove(String id) {
         List<String> ids = ids(preferences);
         if (!ids.remove(id)) return;
+        dismissAlert(id);
         preferences.edit().putString(IDS, TextUtils.join(",", ids)).remove(id + "_remaining")
                 .remove(id + "_duration").remove(id + "_number").remove(id + "_label").remove(id + "_deadline")
-                .remove(id + "_running").remove(id + ALERT).apply();
+                .remove(id + "_running").apply();
         TimerScheduler.cancel(context, id);
     }
 
