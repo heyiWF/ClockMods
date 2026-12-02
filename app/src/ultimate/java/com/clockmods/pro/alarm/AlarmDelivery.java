@@ -125,9 +125,12 @@ public final class AlarmDelivery {
         } catch (RuntimeException blocked) {
             // Restricted background start: at least drop the leftover state and notification.
             AlarmStore store = new AlarmStore(context);
-            store.forgetRing(id); store.delete(id);
-            if (store.ringingId() == id) store.setRingingId(0);
-            context.getSystemService(NotificationManager.class).cancel(100);
+            store.forgetRing(id);
+            if (id < 0) store.delete(id);
+            if (store.ringingId() == id) {
+                store.setRingingId(0);
+                context.getSystemService(NotificationManager.class).cancel(100);
+            }
         }
     }
     public static Intent command(Context context, long id, String action) {

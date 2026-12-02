@@ -36,6 +36,12 @@ public final class RingingAcceptance extends Instrumentation {
             for (AlarmSpec old : clean.all()) { AlarmScheduler.cancel(context, old.id); clean.delete(old.id); }
             for (AlarmSpec old : clean.timerAlerts()) { AlarmScheduler.cancel(context, old.id); clean.delete(old.id); }
             clean.clearRings();
+            if ("delete-countdown".equals(mode)) {
+                checkDeleteFinishedCountdowns(clean);
+                result.putString("stream", "PASS " + checks + " countdown deletion checks\n");
+                finish(Activity.RESULT_OK, result);
+                return;
+            }
             if ("swipe".equals(mode)) {
                 checkSwipeControls(clean);
                 result.putString("stream", "PASS full-screen alarm swipe and button controls\n");
@@ -159,6 +165,33 @@ public final class RingingAcceptance extends Instrumentation {
             result.putString("stream", "PASS " + checks + " ringing checks\n"); finish(Activity.RESULT_OK, result);
         } catch (Throwable error) { result.putString("stream", android.util.Log.getStackTraceString(error)); finish(Activity.RESULT_CANCELED, result); }
     }
+    private void checkDeleteFinishedCountdowns(AlarmStore alarms) {
+        CountdownTimers timers = new CountdownTimers(context);
+        String[] ids = new String[2];
+        for (int i = 0; i < ids.length; i++) {
+            int index = i;
+            runOnMainSync(() -> {
+                String id = timers.startNew(300_000L, "Delete " + index);
+                ids[index] = id;
+                timers.preferences.edit().putLong(id + "_deadline", System.currentTimeMillis() - 1).apply();
+                timers.complete(id);
+            });
+        }
+        long active = timers.preferences.getLong(ids[0] + "_alert", 0);
+        long queued = timers.preferences.getLong(ids[1] + "_alert", 0);
+        check(active < 0 && queued < 0 && active != queued, "each countdown owns an alert");
+        await(active);
+        runOnMainSync(() -> timers.remove(ids[1]));
+        long end = SystemClock.uptimeMillis() + 5000;
+        while (alarms.find(queued) != null && SystemClock.uptimeMillis() < end) SystemClock.sleep(50);
+        check(alarms.find(queued) == null && alarms.ringingId() == active,
+                "deleting a queued countdown leaves the active alert ringing");
+        runOnMainSync(() -> timers.remove(ids[0]));
+        await(0);
+        check(alarms.timerAlerts().isEmpty() && alarms.pendingRings().isEmpty(),
+                "deleting the active countdown clears its alert");
+    }
+
     private Rect bounds(String text) {
         Rect rect = new Rect();
         awaitText(text).getBoundsInScreen(rect);

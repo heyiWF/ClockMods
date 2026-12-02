@@ -173,7 +173,7 @@ public final class AlarmRingingService extends Service {
             candidate.start();
             player = candidate;
             rampStart = SystemClock.elapsedRealtime();
-            handler.post(rampStep);
+            if (rampFrom != rampTo) handler.postDelayed(rampStep, RAMP_STEP_MILLIS);
             return true;
         } catch (Exception unavailable) {
             candidate.release();
