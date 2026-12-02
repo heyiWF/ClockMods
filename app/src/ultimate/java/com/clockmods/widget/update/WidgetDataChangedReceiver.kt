@@ -18,7 +18,9 @@ class WidgetDataChangedReceiver : BroadcastReceiver() {
             action == Intent.ACTION_USER_PRESENT ||
             action == Intent.ACTION_CONFIGURATION_CHANGED ||
             action == Intent.ACTION_WALLPAPER_CHANGED
-        if (!system && action != REFRESH && action != MIDNIGHT && action != WEATHER_CHANGED && action != LANGUAGE_CHANGED) return
+        if (!system && action != REFRESH && action != MIDNIGHT && action != WEATHER_CHANGED && action != LANGUAGE_CHANGED &&
+            action != OutlookSkyScheduler.ACTION
+        ) return
 
         val pending = goAsync()
         val appContext = context.applicationContext
@@ -33,6 +35,7 @@ class WidgetDataChangedReceiver : BroadcastReceiver() {
                         ) WidgetRefreshWorker.refresh(appContext)
                     }
                     action == WEATHER_CHANGED -> WidgetUpdateCoordinator.updateWeatherWidgets(appContext)
+                    action == OutlookSkyScheduler.ACTION -> OutlookSkyScheduler.refresh(appContext)
                     else -> {
                         WidgetUpdateCoordinator.updateAll(appContext)
                         if (action == LANGUAGE_CHANGED) WidgetRefreshWorker.refreshAfterLanguageChange(appContext)

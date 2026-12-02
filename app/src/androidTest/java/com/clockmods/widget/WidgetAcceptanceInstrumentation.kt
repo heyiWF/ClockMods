@@ -89,6 +89,7 @@ class WidgetAcceptanceInstrumentation : Instrumentation() {
                 if (info.provider.packageName == app.packageName) providers += info
             }
             check(providers.size == 4 + Style.values().size, "eight picker entries")
+            val existingWeatherCount = WidgetUpdateCoordinator.weatherCount(app)
             uiAutomation.adoptShellPermissionIdentity("android.permission.BIND_APPWIDGET")
             val activeHost = AppWidgetHost(app, 9917).also { it.startListening() }
             host = activeHost
@@ -246,10 +247,12 @@ class WidgetAcceptanceInstrumentation : Instrumentation() {
             )
             for (id in ids) activeHost.deleteAppWidgetId(id)
             WidgetUpdateCoordinator.reconcile(app)
-            check(WidgetUpdateCoordinator.weatherCount(app) == 0, "no remaining test weather work")
-            val workManager = androidx.work.WorkManager.getInstance(app)
-            for (work in workManager.getWorkInfosForUniqueWork(WidgetRefreshWorker.PERIODIC).get()) {
-                check(work.state.isFinished, "weather periodic work cancelled")
+            check(WidgetUpdateCoordinator.weatherCount(app) == existingWeatherCount, "all test weather widgets removed")
+            if (existingWeatherCount == 0) {
+                val workManager = androidx.work.WorkManager.getInstance(app)
+                for (work in workManager.getWorkInfosForUniqueWork(WidgetRefreshWorker.PERIODIC).get()) {
+                    check(work.state.isFinished, "weather periodic work cancelled")
+                }
             }
             report.putString(
                 "stream",

@@ -44,9 +44,10 @@
                     android:layout_marginEnd="3dp"
                     android:src="@drawable/widget_card_pin"
                     android:importantForAccessibility="no" />
-                <TextView style="@style/Widget.WeatherCard.Text"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
+                <TextView style="@style/Widget.WeatherCard.Location"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:layout_height="15dp"
                     android:id="@+id/widget_card_location"
                     android:text="@string/widget_card_example_location"
                     android:textColor="#DCE9F3" />
@@ -56,23 +57,28 @@
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="match_parent"
-            android:layout_weight="0.72"
+            android:layout_weight="0.95"
             android:orientation="vertical"
             android:gravity="center">
 
             <ImageView
                 android:id="@id/widget_weather_icon"
                 android:layout_width="match_parent"
-                android:layout_height="40dp"
+                android:layout_height="32dp"
                 android:scaleType="fitCenter"
                 android:src="@drawable/widget_card_partly_cloudy"
                 android:importantForAccessibility="no" />
+            <TextView style="@style/Widget.WeatherCard.Condition"
+                android:id="@id/widget_weather_summary"
+                android:layout_width="match_parent"
+                android:layout_height="14dp"
+                android:text="@string/widget_card_example_condition" />
 
         </LinearLayout>
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="match_parent"
-            android:layout_weight="1.32"
+            android:layout_weight="1.1"
             android:orientation="vertical"
             android:gravity="center_vertical|end"
             android:layout_marginStart="4dp">
@@ -80,7 +86,7 @@
             <TextView style="@style/Widget.WeatherCard.Text"
                 android:layout_width="match_parent"
                 android:layout_height="16dp"
-                android:id="@id/widget_weather_summary"
+                android:id="@id/widget_temperature"
                 android:text="@string/widget_card_example_temperature"
                 android:gravity="end|center_vertical"
                 android:autoSizeTextType="uniform"

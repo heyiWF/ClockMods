@@ -40,11 +40,15 @@ object WidgetUpdateCoordinator {
     }
 
     @JvmStatic fun kindFor(context: Context, id: Int): WidgetKind? {
-        val info = AppWidgetManager.getInstance(context).getAppWidgetInfo(id)
-        if (info == null || context.packageName != info.provider.packageName) return null
-        if (Style.forProvider(info.provider.className) != null) return WidgetKind.WEATHER
+        val provider = AppWidgetManager.getInstance(context).getAppWidgetInfo(id)?.provider ?: return null
+        return kindFor(context, provider)
+    }
+
+    private fun kindFor(context: Context, provider: ComponentName): WidgetKind? {
+        if (context.packageName != provider.packageName) return null
+        if (Style.forProvider(provider.className) != null) return WidgetKind.WEATHER
         for (index in providers.indices) {
-            if (providers[index].name == info.provider.className) return WidgetKind.values()[index]
+            if (providers[index].name == provider.className) return WidgetKind.values()[index]
         }
         return null
     }
@@ -70,18 +74,20 @@ object WidgetUpdateCoordinator {
     fun hasForecastWidgets(context: Context): Boolean = weatherIds(context, forecastOnly = true).isNotEmpty()
 
     @JvmStatic fun updateOne(context: Context, id: Int) {
-        val kind = kindFor(context, id) ?: return
         val manager = AppWidgetManager.getInstance(context)
         val info = manager.getAppWidgetInfo(id) ?: return
+        val kind = kindFor(context, info.provider) ?: return
         val style = Style.forProvider(info.provider.className)
         val views = if (style == null) {
             WidgetRemoteViewsFactory.createResponsive(context, id, kind)
         } else {
-            val zone = WidgetConfigStore(context).getOrDefault(id, kind).zone()
-            WeatherCardRemoteViews.create(context, id, style, zone)
+            WeatherCardRemoteViews.create(context, id, style, weatherCardZone(context, id))
         }
         manager.updateAppWidget(id, views)
     }
+
+    @JvmStatic fun weatherCardZone(context: Context, id: Int) =
+        WidgetConfigStore(context).getOrDefault(id, WidgetKind.WEATHER).zone()
 
     @JvmStatic fun updateAll(context: Context) {
         active(context).forEach { updateOne(context, it.appWidgetId) }
@@ -100,5 +106,6 @@ object WidgetUpdateCoordinator {
         store.getAll().filterNot { ids.contains(it.appWidgetId) }.forEach { store.delete(it.appWidgetId) }
         WidgetRefreshWorker.schedule(context, weather)
         WidgetMidnightScheduler.schedule(context, configs)
+        OutlookSkyScheduler.schedule(context)
     }
 }

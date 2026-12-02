@@ -2,6 +2,7 @@ package com.clockmods.ultimate.compose
 
 import android.graphics.Paint
 import android.graphics.Rect
+import android.view.ContextThemeWrapper
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -38,8 +39,10 @@ import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
 import com.clockmods.ui.AlmanacBadge
 
 import com.clockmods.R
@@ -54,7 +57,10 @@ import com.clockmods.ui.WeatherIcon
 import com.clockmods.weather.DailyForecastController
 import com.clockmods.weather.WeatherModels
 import com.clockmods.weather.WeatherTemperatureFormatter
+import com.google.android.material.R as MaterialR
+import com.google.android.material.loadingindicator.LoadingIndicator
 import java.text.SimpleDateFormat
+import java.time.LocalDate
 import java.util.Calendar
 import java.util.Locale
 import java.util.TimeZone
@@ -88,6 +94,7 @@ internal fun UltimateCalendarLayout(
         forecastState = state
     } }
     val forecast = forecastState?.data
+    val forecastLoading = forecast == null && forecastState?.status == WeatherModels.Status.LOADING
     val forecastFailed = forecastState?.let {
         it.data == null && it.status != WeatherModels.Status.IDLE &&
             it.status != WeatherModels.Status.LOADING
@@ -136,14 +143,14 @@ internal fun UltimateCalendarLayout(
                             if (theme.layout == CalendarLayout.WALL) panel(Modifier.fillMaxSize().padding(gutter))
                             else if (landscape) {
                                 Row(Modifier.fillMaxSize().padding(gutter), horizontalArrangement = Arrangement.spacedBy(gutter)) {
-                                    DashboardReadings(theme, typography, preferences, weatherState, forecast, forecastFailed,
+                                    DashboardReadings(theme, typography, preferences, weatherState, forecast, forecastLoading, forecastFailed,
                                         clockTick, timeZone, true, gutter.value,
                                         Modifier.weight(1f).fillMaxHeight())
                                     panel(Modifier.weight(1f).fillMaxHeight())
                                 }
                             } else {
                                 Column(Modifier.fillMaxSize().padding(gutter), verticalArrangement = Arrangement.spacedBy(gutter)) {
-                                    DashboardReadings(theme, typography, preferences, weatherState, forecast, forecastFailed,
+                                    DashboardReadings(theme, typography, preferences, weatherState, forecast, forecastLoading, forecastFailed,
                                         clockTick, timeZone, false, gutter.value,
                                         Modifier.weight(.46f).fillMaxWidth())
                                     panel(Modifier.weight(.54f).fillMaxWidth())
@@ -153,7 +160,7 @@ internal fun UltimateCalendarLayout(
                         CalendarLayout.POSTER -> PosterCalendar(theme, typography, selected, landscape, onToday, grid)
                         CalendarLayout.AGENDA -> AgendaCalendar(theme, typography, preferences, cells, selected,
                             adjacentCells,
-                            monthTitle, timeZone, landscape, weatherState, forecast, forecastFailed, scheduleItems,
+                            monthTitle, timeZone, landscape, weatherState, forecast, forecastLoading, forecastFailed, scheduleItems,
                             onPrevious, onNext, onToday, onSelect, onMonthPicker, onAddSchedule, onEditSchedule)
                     }
                 }
@@ -457,7 +464,7 @@ private fun PosterWordmark(year: Int, month: Int, theme: ComposeCalendarTheme,
 @Composable
 private fun DashboardReadings(theme: ComposeCalendarTheme, typography: CalendarTypography,
     preferences: ClockPreferences, weather: WeatherModels.WeatherState?, forecast: WeatherModels.DailyForecastData?,
-    forecastFailed: Boolean,
+    forecastLoading: Boolean, forecastFailed: Boolean,
     tick: () -> Long, zone: TimeZone, landscape: Boolean, gutter: Float, modifier: Modifier) {
     val batteryTextStyle = typography.supportingStyle(
         TextStyle(fontSize = MaterialTheme.typography.labelMedium.fontSize), "100%",
@@ -504,8 +511,11 @@ private fun DashboardReadings(theme: ComposeCalendarTheme, typography: CalendarT
             Row(Modifier.fillMaxSize().padding(horizontal = Sizing.spacing(maxWidth.value * .02f, 1f, 12f).dp,
                 vertical = Sizing.spacing(maxHeight.value * .035f, 1f, 8f).dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.weight(.8f).offset(x = if (landscape) 0.dp else 6.dp), contentAlignment = Alignment.Center) {
-                    if (weather?.status == WeatherModels.Status.LOADING && data == null) CircularProgressIndicator(Modifier.size(iconSize.dp), color = Color(theme.accent))
-                    else CalendarWeatherIcon(data?.icon, theme.weatherIcon, preferences, Modifier.size(iconSize.dp))
+                    if (weather?.status == WeatherModels.Status.LOADING && data == null) {
+                        CalendarWeatherLoading(theme.accent, R.string.weather_fetching, iconSize.dp)
+                    } else {
+                        CalendarWeatherIcon(data?.icon, theme.weatherIcon, preferences, Modifier.size(iconSize.dp))
+                    }
                 }
                 Column(Modifier.weight(2.2f).offset(x = (-6).dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(15.dp)) {
@@ -531,7 +541,11 @@ private fun DashboardReadings(theme: ComposeCalendarTheme, typography: CalendarT
             val bodySize = Sizing.forecastTextSize(cw, h, 1f)
             val iconSize = Sizing.forecastIconSize(cw, h, 1f)
             val headings = listOf(R.string.calendar_today, R.string.calendar_tomorrow, R.string.calendar_after_tomorrow)
-            if (forecastFailed) {
+            if (forecastLoading) {
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    CalendarWeatherLoading(theme.accent, R.string.calendar_forecast_loading, iconSize.dp)
+                }
+            } else if (forecastFailed) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     CalendarText(stringResource(R.string.weather_fetch_failed_placeholder),
                         bodySize, theme.text, typography)
@@ -621,6 +635,27 @@ private fun temperatureRange(entry: WeatherModels.DailyForecast, preferences: Cl
         WeatherTemperatureFormatter.numeric(entry.tempMax, preferences.getWeatherTemperatureUnit())), preferences.getWeatherTemperatureUnit()).orEmpty()
 
 @Composable
+private fun CalendarWeatherLoading(color: Int, description: Int, size: Dp) {
+    val label = stringResource(description)
+    val containerSize = with(LocalDensity.current) { size.roundToPx() }
+    // Preserve the Material indicator's 34 dp shape inside its 48 dp container at any layout size.
+    val shapeSize = with(LocalDensity.current) { (size * (34f / 48f)).roundToPx() }
+    AndroidView(
+        modifier = Modifier.size(size),
+        factory = { context ->
+            LoadingIndicator(ContextThemeWrapper(context, MaterialR.style.Theme_Material3_DayNight_NoActionBar))
+        },
+        update = { indicator ->
+            indicator.containerWidth = containerSize
+            indicator.containerHeight = containerSize
+            indicator.indicatorSize = shapeSize
+            indicator.setIndicatorColor(color)
+            indicator.contentDescription = label
+        },
+    )
+}
+
+@Composable
 private fun CalendarWeatherIcon(code: String?, color: Int, preferences: ClockPreferences, modifier: Modifier) {
     val context = LocalContext.current
     val icon = remember(code, preferences.isWeatherIconFill()) { WeatherIcon.load(context, code ?: "999", preferences.isWeatherIconFill()) }
@@ -633,9 +668,12 @@ private fun AgendaCalendar(theme: ComposeCalendarTheme, typography: CalendarTypo
     cells: List<CalendarCellInfo>, selection: CalendarCellInfo,
     adjacentCells: (Int) -> List<CalendarCellInfo>, title: String, zone: TimeZone, landscape: Boolean,
     weather: WeatherModels.WeatherState?, forecast: WeatherModels.DailyForecastData?,
-    forecastFailed: Boolean, schedule: List<ScheduleItem>,
+    forecastLoading: Boolean, forecastFailed: Boolean, schedule: List<ScheduleItem>,
     previous: () -> Unit, next: () -> Unit, today: () -> Unit, select: (CalendarCellInfo) -> Unit,
     picker: () -> Unit, add: () -> Unit, edit: (ScheduleItem) -> Unit) {
+    val showForecastLoading = forecastLoading && preferences.isWeatherEnabled() &&
+        !LocalDate.of(selection.day.year, selection.day.month + 1, selection.day.dayOfMonth)
+            .isBefore(LocalDate.now(zone.toZoneId()))
     val week = cells.chunked(7).first { selection in it }
     val cursor = Calendar.getInstance(zone).apply { firstDayOfWeek = preferences.getCalendarWeekStart(); clear(); set(selection.day.year, selection.day.month, selection.day.dayOfMonth) }
     val subtitle = stringResource(R.string.calendar_week_of_year, cursor.get(Calendar.WEEK_OF_YEAR))
@@ -692,7 +730,7 @@ private fun AgendaCalendar(theme: ComposeCalendarTheme, typography: CalendarTypo
                 actions(fitStatusPillScale(preferences.getStatusIconScale(), maxWidth.value - 60f,
                     typography.supportingScale))
             }
-            Spacer(Modifier.height(8.dp)); AgendaCard(selection, theme, typography, preferences, weather, forecast, forecastFailed, schedule, add, edit, Modifier.fillMaxWidth().weight(1f)) }
+            Spacer(Modifier.height(8.dp)); AgendaCard(selection, theme, typography, preferences, weather, forecast, showForecastLoading, forecastFailed, schedule, add, edit, Modifier.fillMaxWidth().weight(1f)) }
     } else Column(Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 16.dp)) {
         BoxWithConstraints(Modifier.fillMaxWidth()) {
             val availableWidth = maxWidth.value
@@ -714,7 +752,7 @@ private fun AgendaCalendar(theme: ComposeCalendarTheme, typography: CalendarTypo
             }
         }
         Spacer(Modifier.height(14.dp)); strip(Modifier.fillMaxWidth().height((90f * maxOf(1f, typography.supportingScale * LocalDensity.current.fontScale)).dp)); Spacer(Modifier.height(14.dp))
-        AgendaCard(selection, theme, typography, preferences, weather, forecast, forecastFailed, schedule, add, edit, Modifier.fillMaxWidth().weight(1f))
+        AgendaCard(selection, theme, typography, preferences, weather, forecast, showForecastLoading, forecastFailed, schedule, add, edit, Modifier.fillMaxWidth().weight(1f))
     }
 }
 
@@ -759,7 +797,7 @@ private fun AgendaStripCell(cell: CalendarCellInfo, selected: Boolean, theme: Co
 @Composable
 private fun AgendaCard(cell: CalendarCellInfo, theme: ComposeCalendarTheme, typography: CalendarTypography,
     preferences: ClockPreferences, weather: WeatherModels.WeatherState?, forecast: WeatherModels.DailyForecastData?,
-    forecastFailed: Boolean,
+    forecastLoading: Boolean, forecastFailed: Boolean,
     schedule: List<ScheduleItem>, add: () -> Unit, edit: (ScheduleItem) -> Unit, modifier: Modifier) {
     BoxWithConstraints(modifier.calendarPanel(theme).padding(18.dp).testTag("agenda-card")) {
         val titleSize = Sizing.agendaDetailTitleSize(maxWidth.value, maxHeight.value, 1f)
@@ -780,6 +818,13 @@ private fun AgendaCard(cell: CalendarCellInfo, theme: ComposeCalendarTheme, typo
                     if (data != null) CalendarText(temperature(data.temperature, preferences), 22f, theme.text, typography, emphasized = true)
                     CalendarText(if (entry == null) data?.text.orEmpty() else "${entry.textDay.orEmpty()} ${temperatureRange(entry, preferences)}", body, theme.secondary, typography, Modifier.weight(1f), maxLines = 2)
                 }
+            } else if (forecastLoading || (cell.day.today && weather?.status == WeatherModels.Status.LOADING)) {
+                Spacer(Modifier.height(14.dp))
+                HorizontalDivider(color = Color(theme.panelStroke))
+                Spacer(Modifier.height(14.dp))
+                CalendarWeatherLoading(theme.accent,
+                    if (forecastLoading) R.string.calendar_forecast_loading else R.string.weather_fetching,
+                    40.dp)
             } else if (forecastFailed || (cell.day.today && weather?.data == null &&
                     weather?.status != WeatherModels.Status.LOADING && weather != null)) {
                 Spacer(Modifier.height(14.dp)); HorizontalDivider(color = Color(theme.panelStroke)); Spacer(Modifier.height(14.dp))

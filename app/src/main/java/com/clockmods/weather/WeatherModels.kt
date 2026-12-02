@@ -46,7 +46,16 @@ object WeatherModels {
     class DailyForecastState(@JvmField val status: Status, @JvmField val data: DailyForecastData?, @JvmField val message: String?) {
         companion object { @JvmStatic fun of(status: Status, message: String?) = DailyForecastState(status, null, message) }
     }
-    @JvmStatic fun locationText(city: String?, district: String?): String { if (city == null) return district ?: ""; val display = if (city.endsWith("市")) city.dropLast(1) else city; if (district.isNullOrEmpty() || city == district || display == district) return display; return if (containsHan(display) || containsHan(district)) display + district else "$district, $display" }
+    @JvmStatic fun locationText(city: String?, district: String?): String {
+        val displayDistrict = district.orEmpty().replace(Regex("(?<!自治|行政)新?[区區]$"), "")
+        val displayCity = city?.removeSuffix("市") ?: return displayDistrict
+        if (displayDistrict.isEmpty() || city == district || displayCity == displayDistrict) return displayCity
+        return if (containsHan(displayCity) || containsHan(displayDistrict)) {
+            displayCity + displayDistrict
+        } else {
+            "$displayDistrict, $displayCity"
+        }
+    }
     private fun containsHan(text: String) = text.any { it.code in 0x4E00..0x9FFF }
     @JvmStatic fun intervals(): List<Int> = Collections.unmodifiableList(listOf(10, 30, 60, 180, 360, 720))
 }

@@ -110,6 +110,12 @@ dependencies {
     implementation("androidx.compose.material3:material3-adaptive-navigation-suite")
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.ui:ui-tooling-preview")
+    // Share the Material loading indicator and its supported AndroidX versions with Ultimate Views.
+    implementation("com.google.android.material:material:1.14.0")
+    constraints {
+        implementation("androidx.appcompat:appcompat:1.7.1")
+        implementation("androidx.viewpager2:viewpager2:1.1.0")
+    }
     debugImplementation("androidx.compose.ui:ui-tooling")
     debugImplementation("androidx.compose.ui:ui-test-manifest")
     androidTestImplementation("androidx.compose.ui:ui-test-junit4")
