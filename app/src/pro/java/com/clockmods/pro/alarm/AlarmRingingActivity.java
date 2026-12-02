@@ -1,7 +1,6 @@
 package com.clockmods.pro.alarm;
 
 import android.app.Activity;
-import android.app.NotificationManager;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
@@ -24,7 +23,7 @@ import java.util.Locale;
 public final class AlarmRingingActivity extends Activity {
     private final BroadcastReceiver autoStopped = new BroadcastReceiver() {
         @Override public void onReceive(Context context, Intent intent) {
-            finishAndRemoveTask();
+            finish();
         }
     };
 
@@ -46,7 +45,7 @@ public final class AlarmRingingActivity extends Activity {
         findViewById(R.id.alarm_dismiss).setOnClickListener(view -> {
             stopService(new Intent(this, AlarmRingingService.class));
             AlarmNotifications.cancel(this);
-            finishAndRemoveTask();
+            finish();
         });
         ContextCompat.registerReceiver(this, autoStopped,
                 new IntentFilter(AlarmRingingService.ACTION_AUTO_STOPPED),
