@@ -295,7 +295,8 @@ public final class ProCalendarFragment extends Fragment {
 
     private void applyCurrentWeatherSizing() {
         if (!isAdded() || getView() == null) return;
-        if (currentWeatherCard == null || currentWeatherCard.getWidth() <= 0
+        if (currentWeatherCard == null || currentWeatherCard.getVisibility() == View.GONE
+                || currentWeatherCard.getWidth() <= 0
                 || currentWeatherCard.getHeight() <= 0) return;
         float width = currentWeatherCard.getWidth();
         float height = currentWeatherCard.getHeight();
@@ -334,7 +335,8 @@ public final class ProCalendarFragment extends Fragment {
 
     private void applyForecastSizing() {
         if (!isAdded() || getView() == null) return;
-        if (forecastCard == null || forecastCard.getWidth() <= 0 || forecastCard.getHeight() <= 0) {
+        if (forecastCard == null || forecastCard.getVisibility() == View.GONE
+                || forecastCard.getWidth() <= 0 || forecastCard.getHeight() <= 0) {
             return;
         }
         float density = getResources().getDisplayMetrics().density;
