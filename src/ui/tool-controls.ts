@@ -45,15 +45,14 @@ export function toolDialog(title: string, confirm: string, apply: () => boolean 
     },
     'm3-button m3-button--filled',
   );
-  actions.append(
-    button(t('cancel'), () => dialog.close(), 'm3-button m3-button--text'),
-    save,
-  );
-  dialog.append(element('h2', '', title), body, actions);
+  const cancel = button(t('cancel'), () => dialog.close(), 'm3-button m3-button--text');
+  const heading = element('h2', '', title);
+  actions.append(cancel, save);
+  dialog.append(heading, body, actions);
   dialog.addEventListener('close', () => dialog.remove());
   document.body.append(dialog);
   dialog.showModal();
-  return { dialog, body, actions, save };
+  return { dialog, body, actions, save, cancel, heading };
 }
 
 export function workspace(
