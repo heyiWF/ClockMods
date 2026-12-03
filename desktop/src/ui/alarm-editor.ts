@@ -120,7 +120,7 @@ export function editAlarm(
   const a = structuredClone(original);
   let toneFile: File | undefined;
   const error = element('p', 'timer-dialog-error');
-  const { body, dialog, actions, save } = toolDialog(
+  const { body, dialog, save, cancel, heading } = toolDialog(
     t(isNew ? 'alarm_add' : 'alarm_edit_title'),
     t('apply'),
     () => {
@@ -153,6 +153,12 @@ export function editAlarm(
     },
   );
   dialog.classList.add('alarm-editor');
+  const header = element('header', 'alarm-editor-header');
+  cancel.className = 'alarm-editor-back';
+  cancel.setAttribute('aria-label', cancel.textContent!);
+  cancel.textContent = '';
+  header.append(cancel, heading);
+  dialog.prepend(header);
   const time = button(
     alarmTime(a.minutes),
     () =>
@@ -299,7 +305,7 @@ export function editAlarm(
     error,
   );
   if (!isNew)
-    actions.prepend(
+    body.append(
       button(
         t('alarm_delete'),
         () => {
