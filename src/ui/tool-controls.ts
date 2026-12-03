@@ -1,0 +1,149 @@
+import { t } from '../core/i18n';
+import { setAlignedTime } from './clock-face';
+
+export function element<K extends keyof HTMLElementTagNameMap>(
+  tag: K,
+  className = '',
+  text = '',
+): HTMLElementTagNameMap[K] {
+  const node = document.createElement(tag);
+  node.className = className;
+  node.textContent = text;
+  return node;
+}
+
+export function button(label: string, action: () => void, style = 'm3-button m3-button--outlined') {
+  const node = element('button', style, label);
+  node.type = 'button';
+  node.onclick = action;
+  return node;
+}
+
+export function iconButton(label: string, icon: string, action: () => void) {
+  const node = button('', action, 'tool-icon');
+  node.setAttribute('aria-label', label);
+  node.title = label;
+  node.dataset.icon = icon;
+  return node;
+}
+
+export function field(label: string, control: HTMLElement) {
+  const wrapper = element('label', 'tool-field');
+  wrapper.append(element('span', '', label), control);
+  return wrapper;
+}
+
+export function toolDialog(title: string, confirm: string, apply: () => boolean | void) {
+  const dialog = element('dialog', 'timer-dialog tool-dialog');
+  dialog.setAttribute('aria-label', title);
+  const body = element('div', 'tool-dialog-body');
+  const actions = element('div', 'timer-dialog-actions');
+  const save = button(
+    confirm,
+    () => {
+      if (apply() !== false) dialog.close();
+    },
+    'm3-button m3-button--filled',
+  );
+  actions.append(
+    button(t('cancel'), () => dialog.close(), 'm3-button m3-button--text'),
+    save,
+  );
+  dialog.append(element('h2', '', title), body, actions);
+  dialog.addEventListener('close', () => dialog.remove());
+  document.body.append(dialog);
+  dialog.showModal();
+  return { dialog, body, actions, save };
+}
+
+export function workspace(
+  root: HTMLElement,
+  reset: () => void,
+  toggle: () => void,
+  extra: () => void,
+  extraKey: string,
+) {
+  root.classList.add('timer-page');
+  const layout = element('div', 'tool-workspace');
+  const face = element('div', 'tool-face');
+  const display = element('div', 'timer-display');
+  const phase = element('div', 'timer-phase');
+  face.append(phase, display);
+  const panel = element('div', 'tool-panel');
+  const details = element('div', 'tool-details');
+  const actions = element('div', 'timer-actions');
+  const resetButton = iconButton(t('timer_reset'), 'reset', reset);
+  const play = button('', toggle, 'tool-toggle');
+  const extraButton = iconButton(t(extraKey), extraKey === 'timer_skip' ? 'skip' : 'lap', extra);
+  resetButton.dataset.act = 'reset';
+  play.dataset.act = 'toggle';
+  extraButton.dataset.act = extraKey === 'timer_skip' ? 'skip' : 'lap';
+  actions.append(resetButton, play, extraButton);
+  panel.append(details, actions);
+  layout.append(face, panel);
+  root.replaceChildren(layout);
+  function update(running: boolean, secondary = true) {
+    play.dataset.icon = running ? 'pause' : 'play';
+    const label = t(running ? 'timer_pause' : 'timer_start');
+    if (play.textContent !== label) play.textContent = label;
+    resetButton.hidden = extraButton.hidden = !secondary;
+    for (const [control, label] of [
+      [resetButton, 'timer_reset'],
+      [extraButton, extraKey],
+    ] as const) {
+      control.title = t(label);
+      control.setAttribute('aria-label', t(label));
+    }
+  }
+  return { display, phase, details, update };
+}
+
+export function rollingTime(node: HTMLElement, value: string) {
+  if (node.dataset.value === value) return;
+  const previous = node.dataset.value;
+  node.dataset.value = value;
+  if (previous?.length !== value.length) {
+    node.replaceChildren(...Array.from(value, () => element('span', 'tool-digit')));
+  }
+  Array.from(value).forEach((digit, i) => {
+    if (previous?.[i] === digit && previous.length === value.length) return;
+    const slot = node.children[i] as HTMLElement;
+    if (digit === ':') setAlignedTime(slot, digit);
+    else {
+      const incoming = element('span', '', digit);
+      slot.replaceChildren(incoming);
+      if (previous && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+        incoming.animate?.(
+          [
+            { transform: 'translateY(85%)', opacity: 0 },
+            { transform: 'none', opacity: 1 },
+          ],
+          240,
+        );
+        slot.dataset.old = previous[i] ?? '';
+        slot.animate?.(
+          [
+            { transform: 'none', opacity: 1 },
+            { transform: 'translateY(-85%)', opacity: 0 },
+          ],
+          { duration: 240, pseudoElement: '::after' },
+        );
+      }
+    }
+  });
+}
+
+export function readStored<T>(key: string, fallback: T): T {
+  try {
+    return JSON.parse(localStorage.getItem(key) ?? 'null') ?? fallback;
+  } catch {
+    return fallback;
+  }
+}
+export function writeStored(key: string, value: unknown) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    /* Private browsing. */
+  }
+}

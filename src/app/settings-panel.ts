@@ -1,3 +1,4 @@
+import { alarmSettings } from '../ui/alarm-settings';
 import { automaticScaleRow } from '../ui/controls';
 import { materialIcon } from '../ui/material-icons';
 import { localizeUiTree } from '../core/ui-language';
@@ -128,6 +129,7 @@ class SettingsPanel {
   private readonly dialog = element('dialog', 'settings-sheet');
   private readonly themes = themeSettings();
   private readonly ultimate = ultimateSettings();
+  private readonly alarms = alarmSettings();
   private pendingImage: File | null = null;
   private preview?: StylePreview;
   private readonly previewHost = element('div', 'settings-preview-host');
@@ -598,7 +600,7 @@ class SettingsPanel {
     panes[4].append(functions[5],functions[6],this.themes.temperature,functions[7]);
     panes[5].append(functions[8]);
     const quiet=quietRow(c);const syncQuiet=()=>setTreeEnabled(quiet,c.hourlyQuiet.input.checked);c.hourlyQuiet.input.addEventListener('change',syncQuiet);syncQuiet();
-    panes[6].append(card(en?'Visual chime':'视觉报时',c.hourlyChime.row,c.hourlyQuiet.row,quiet),this.ultimate.chime);
+    panes[6].append(card(en?'Visual chime':'视觉报时',c.hourlyChime.row,c.hourlyQuiet.row,quiet),this.ultimate.chime, this.alarms.root);
     panes[7].append(functions[0],functions[3],this.ultimate.system,reset);
     const navigation=element('nav','ultimate-settings-nav');navigation.setAttribute('aria-label',en?'Settings categories':'设置分类');
     const back=element('button','m3-button m3-button--text settings-back',en?'← Back':'← 返回');back.type='button';
@@ -852,6 +854,7 @@ class SettingsPanel {
     this.themes.apply();
     for(const[id,v]of this.typography){prefs.setFontFamily(v.font,id);prefs.setBoldText(v.weight>=700,id);prefs.setFontWeight(v.weight,id);prefs.setTimeFontScale(v.time,id);saveSecondarySize('date',id,v.date);prefs.setTimeTransition(v.transition,id);prefs.setAnimateTimeChanges(v.animate,id);}
     this.ultimate.apply();
+    this.alarms.apply();
     prefs.setBackgroundMode(this.backgroundMode);
     prefs.setBackgroundColor(this.backgroundColor);
     prefs.setDimBackground(c.dimBackground.input.checked);
@@ -944,6 +947,7 @@ class SettingsPanel {
   private restoreDefaults(): void {
     this.resetThemes=true;this.typography.clear();this.activeTheme='classic';this.pendingImage=null;this.ultimate.reset();
     this.themes.reset();
+    this.alarms.reset();
     this.themes.root.dispatchEvent(new Event('change', { bubbles: true }));
     const c = this.controls;
     this.backgroundMode = MODE_THEME;

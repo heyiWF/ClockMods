@@ -1,241 +1,223 @@
-import { setAlignedTime } from '../ui/clock-face';
-import { openTimePicker } from '../ui/time-picker';
-/**
- * The daily alarm.
- *
- * Ported from com.clockmods.pro.ProAlarmFragment + AlarmScheduler/AlarmStore: one
- * repeating time with an on/off switch and a "next ring" line.
- *
- * Android scheduled an exact AlarmManager wake-up that fired with the app closed.
- * A web page cannot be woken once it is closed, so the alarm is armed with a
- * timer while the page lives and the limitation is stated in the UI rather than
- * pretended away.
- */
-import { t } from '../core/i18n';
+import { t, intlLocale } from '../core/i18n';
 import { prefs } from '../core/prefs';
-import { intlLocale } from '../core/i18n';
+import { newAlarm, nextDate, nextAlarm, type Alarm } from '../core/alarm-plan';
 import { timeSource } from '../core/time-source';
-import { twoDigits } from '../format/time-formatter';
-import { notify, requestNotificationPermission } from '../ui/notifications';
+import { alarmTime, editAlarm, weekdayName } from '../ui/alarm-editor';
+import { clearAlarmTone } from '../core/background-store';
+import { button, element, readStored, writeStored } from '../ui/tool-controls';
+import { arm, remind, dismissReminder, enableReminders } from '../ui/tool-reminders';
+import { setAlignedTime } from '../ui/clock-face';
 import { toast } from '../ui/toast';
-import { primeAudio, startAlarmTone, vibrate } from '../ui/sound';
 import type { Page } from '../app/router';
 
-const STORE_HOUR = 'pro_alarm.hour';
-const STORE_MINUTE = 'pro_alarm.minute';
-const STORE_ENABLED = 'pro_alarm.enabled';
-
-/** Next occurrence of hour:minute at or after `now` (AlarmScheduler.nextTrigger). */
-export function nextTrigger(hour: number, minute: number, now: number): number {
-  const trigger = new Date(now);
-  trigger.setHours(hour, minute, 0, 0);
-  if (trigger.getTime() <= now) trigger.setDate(trigger.getDate() + 1);
-  return trigger.getTime();
+const key = 'pro_alarm.alarms_v2';
+function now() {
+  return timeSource.now();
 }
-
-function confirmAlarm(delay: number): void {
-  const totalMinutes = Math.floor(delay / 60000);
-  const parts: string[] = [];
-  const days = Math.floor(totalMinutes / 1440);
-  const hours = Math.floor(totalMinutes / 60) % 24;
-  const minutes = totalMinutes % 60;
-  if (days > 0) parts.push(t('alarm_duration_day', days));
-  if (hours > 0) parts.push(t('alarm_duration_hour', hours));
-  if (minutes > 0) parts.push(t('alarm_duration_minute', minutes));
-  toast(parts.length ? t('alarm_set_in', parts.join(' ')) : t('alarm_within_minute'), 'alarm-confirmation');
+function confirmAlarm(delay: number) {
+  const total = Math.floor(delay / 60_000);
+  const parts = [
+    [Math.floor(total / 1440), 'alarm_duration_day'],
+    [Math.floor(total / 60) % 24, 'alarm_duration_hour'],
+    [total % 60, 'alarm_duration_minute'],
+  ] as const;
+  const duration = parts
+    .filter(([n]) => n > 0)
+    .map(([n, label]) => t(label, n))
+    .join(' ');
+  toast(duration ? t('alarm_set_in', duration) : t('alarm_within_minute'), 'alarm-confirmation');
 }
-
 export class AlarmPage implements Page {
   readonly name = 'alarm';
   readonly immersive = false;
-
-  private readonly root: HTMLElement;
-  private readonly ringingLayer: HTMLElement;
-  private title!: HTMLElement;
-  private timeView!: HTMLElement;
-  private nextView!: HTMLElement;
-  private toggle!: HTMLInputElement;
-  private toggleLabel!: HTMLElement;
-  private editButton!: HTMLButtonElement;
-  private note!: HTMLElement;
-  private timeInput!: HTMLInputElement;
-
-  private hour = 7;
-  private minute = 30;
-  private enabled = false;
-  private timer: number | null = null;
-  private stopTone: (() => void) | null = null;
+  private alarms: Alarm[];
+  private list = element('div', 'alarm-list');
+  private add = button('', () => this.edit(newAlarm(now()), true), 'm3-button alarm-add');
 
   constructor(root: HTMLElement) {
-    this.root = root;
-    this.ringingLayer = document.getElementById('alarm-layer')!;
-    this.restore();
-    this.build();
+    const saved = readStored<Alarm[] | null>(key, null);
+    this.alarms = saved ?? [];
+    if (!saved && readStored<boolean | null>('pro_alarm.enabled', null) !== null) {
+      const a = newAlarm(now());
+      a.minutes = readStored('pro_alarm.hour', 7) * 60 + readStored('pro_alarm.minute', 30);
+      a.repeat = 'alarm_weekdays';
+      a.weekdays = 127;
+      a.enabled = readStored('pro_alarm.enabled', false);
+      a.deadline = nextAlarm(a, now());
+      this.alarms.push(a);
+      this.store();
+    }
+
+    for (const a of this.alarms) {
+      // Keep overdue occurrences for delivery. Re-evaluate future wall times after a time zone change.
+      if (a.deadline > now() || (!a.deadline && a.enabled)) a.deadline = nextAlarm(a, now());
+      this.schedule(a);
+    }
+    this.store();
+    window.addEventListener('storage', (event) => {
+      if (event.key !== key) return;
+      const saved = readStored<Alarm[]>(key, []);
+      this.alarms.forEach((a) => {
+        if (!saved.some((item) => item.id === a.id)) {
+          arm(a.id, 0, () => {});
+          dismissReminder(a.id);
+        }
+      });
+      this.alarms = saved;
+      saved.forEach((a) => this.schedule(a));
+      this.render();
+    });
+    root.classList.add('timer-page');
+    root.replaceChildren(this.list, this.add);
+    this.refreshSettings();
+  }
+  private store() {
+    writeStored(key, this.alarms);
+  }
+  private schedule(a: Alarm) {
+    arm(a.id, a.deadline, () => this.fire(a), now);
+  }
+  private fire(a: Alarm) {
+    const saved = readStored<Alarm[]>(key, this.alarms);
+    const live = saved.find((item) => item.id === a.id);
+    if (!live || live.deadline !== a.deadline) return;
+    this.alarms = saved;
+    a = live;
+    const fired = a.deadline;
+    if (a.snoozeAt <= now()) a.snoozeAt = 0;
+    a.deadline = nextAlarm(a, Math.max(now(), fired));
+    if (!a.deadline && a.repeat === 'alarm_once') a.enabled = false;
+    this.store();
+    this.schedule(a);
+    this.render();
+    remind({
+      id: a.id,
+      title: a.label || t('alarm_ringing'),
+      detail: alarmTime(new Date(fired).getHours() * 60 + new Date(fired).getMinutes()),
+      tone: a.tone,
+      vibrate: a.vibrate,
+      actionLabel: t('alarm_snooze') + ' · ' + t('timer_minutes', a.snooze),
+      action: () => this.snooze(a.id),
+    });
+  }
+  snooze(id: string) {
+    const a = this.alarms.find((item) => item.id === id);
+    if (!a) return;
+    a.snoozeAt = now() + a.snooze * 60_000;
+    a.deadline = nextAlarm(a, now());
+    this.store();
+    this.schedule(a);
     this.render();
   }
-
-  private build(): void {
-    this.root.classList.add('timer-page');
-    this.root.innerHTML = `
-      <div class="timer alarm">
-        <h1 class="timer-title"></h1>
-        <div class="alarm-time"></div>
-        <div class="alarm-next"></div>
-        <label class="alarm-toggle">
-          <input type="checkbox" role="switch" />
-          <span></span>
-        </label>
-        <button type="button" class="m3-button m3-button--outlined alarm-edit"></button>
-        <input type="time" class="alarm-time-input" hidden />
-        <p class="alarm-note"></p>
-      </div>`;
-    this.title = this.root.querySelector('.timer-title')!;
-    this.timeView = this.root.querySelector('.alarm-time')!;
-    this.nextView = this.root.querySelector('.alarm-next')!;
-    this.toggle = this.root.querySelector('.alarm-toggle input')!;
-    this.toggleLabel = this.root.querySelector('.alarm-toggle span')!;
-    this.editButton = this.root.querySelector('.alarm-edit')!;
-    this.note = this.root.querySelector('.alarm-note')!;
-    this.timeInput = this.root.querySelector('.alarm-time-input')!;
-
-    this.toggle.addEventListener('change', () => {
-      this.enabled = this.toggle.checked;
-      this.persist();
-      if (this.enabled) {
-        primeAudio();
-        this.schedule(true);
-        void requestNotificationPermission();
-      } else {
-        this.clearTimer();
+  private edit(alarm: Alarm, isNew: boolean) {
+    editAlarm(
+      alarm,
+      isNew,
+      now,
+      (draft) => {
+        enableReminders();
+        dismissReminder(alarm.id);
+        this.alarms = this.alarms.filter((a) => a.id !== draft.id);
+        this.alarms.push(draft);
+        this.alarms.sort((a, b) => a.minutes - b.minutes);
+        this.store();
+        this.schedule(draft);
+        confirmAlarm(draft.deadline - now());
+        this.render();
+        if (draft.tone !== 'file' && alarm.tone === 'file') void clearAlarmTone(alarm.id);
+      },
+      () => {
+        dismissReminder(alarm.id);
+        arm(alarm.id, 0, () => {});
+        this.alarms = this.alarms.filter((a) => a.id !== alarm.id);
+        this.store();
+        this.render();
+        void clearAlarmTone(alarm.id);
+      },
+    );
+  }
+  private render() {
+    this.list.replaceChildren(
+      ...this.alarms.map((a) => {
+        const card = element('article', 'alarm-card');
+        const edit = button('', () => this.edit(a, false), 'alarm-edit');
+        const days = Array.from({ length: 7 }, (_, i) => i)
+          .filter((i) => a.weekdays & (1 << i))
+          .map(weekdayName);
+        const repeat = a.repeat === 'alarm_weekdays' ? days.join(' · ') : t(a.repeat);
+        const time = element('span', 'alarm-time');
+        setAlignedTime(time, alarmTime(a.minutes));
+        const next = a.deadline
+          ? t(
+              'alarm_next_trigger',
+              new Intl.DateTimeFormat(intlLocale(), {
+                dateStyle: 'short',
+                timeStyle: 'short',
+                hour12: !prefs.isUse24Hour(),
+              }).format(a.deadline),
+            )
+          : t(a.enabled ? 'alarm_no_next' : 'alarm_disabled');
+        edit.append(
+          element('span', '', a.label || repeat),
+          time,
+          element('span', 'alarm-next', next),
+        );
+        const toggle = element('input', 'alarm-switch');
+        toggle.type = 'checkbox';
+        toggle.setAttribute('role', 'switch');
+        toggle.checked = a.enabled || !!a.snoozeAt;
+        toggle.setAttribute(
+          'aria-label',
+          (a.label || alarmTime(a.minutes)) + ' · ' + t('alarm_enabled'),
+        );
+        toggle.onchange = () => {
+          dismissReminder(a.id);
+          a.enabled = toggle.checked;
+          a.snoozeAt = 0;
+          a.deadline = nextAlarm(a, now());
+          if (a.enabled && !a.deadline && a.repeat === 'alarm_once') {
+            a.once = nextDate(a.minutes, now());
+            a.deadline = nextAlarm(a, now());
+          }
+          if (a.enabled && !a.deadline) {
+            a.enabled = false;
+            toast(t('alarm_no_next'));
+          }
+          if (a.deadline) {
+            enableReminders();
+            confirmAlarm(a.deadline - now());
+          }
+          this.store();
+          this.schedule(a);
+          this.render();
+        };
+        const switchRow = element('label', 'settings-switch alarm-switch-row');
+        switchRow.append(toggle);
+        card.append(edit, switchRow);
+        return card;
+      }),
+    );
+    if (!this.alarms.length) this.list.append(element('p', '', t('alarm_empty')));
+    this.list.append(element('p', 'alarm-note', t('alarm_background_note')));
+  }
+  start() {
+    const current = now();
+    let changed = false;
+    for (const a of this.alarms) {
+      if (a.deadline && a.deadline <= current) continue;
+      const next = nextAlarm(a, current);
+      if (next !== a.deadline) {
+        a.deadline = next;
+        this.schedule(a);
+        changed = true;
       }
-      this.render();
-    });
-
-    // A native time input gives every platform its own familiar picker.
-    this.editButton.addEventListener('click', () => {
-      this.timeInput.value = `${twoDigits(this.hour)}:${twoDigits(this.minute)}`;
-      openTimePicker(this.hour*60+this.minute,t('alarm_choose_time'),value=>{this.timeInput.value=twoDigits(Math.floor(value/60))+':'+twoDigits(value%60);this.timeInput.dispatchEvent(new Event('change'));});
-    });
-    this.timeInput.addEventListener('change', () => {
-      const [hour, minute] = this.timeInput.value.split(':').map(Number);
-      if (!Number.isFinite(hour) || !Number.isFinite(minute)) return;
-      this.hour = hour;
-      this.minute = minute;
-      this.enabled = true;
-      this.toggle.checked = true;
-      this.persist();
-      primeAudio();
-      this.schedule(true);
-      void requestNotificationPermission();
-      this.render();
-    });
-  }
-
-  start(): void {
-    if (this.enabled) this.schedule();
+    }
+    if (changed) this.store();
     this.render();
   }
-
-  stop(): void {
-    // The alarm keeps its timer while other pages are shown; only a page teardown
-    // would clear it, and there is none in this single-document app.
-  }
-
-  refreshSettings(): void {
-    this.title.textContent = t('pro_page_alarm');
-    this.toggleLabel.textContent = t('alarm_enabled');
-    this.editButton.textContent = t('alarm_choose_time');
-    this.note.textContent = t('alarm_background_note');
+  stop() {}
+  refreshSettings() {
+    this.add.textContent = '+ ' + t('alarm_add');
     this.render();
-  }
-
-  private render(): void {
-    setAlignedTime(this.timeView, `${twoDigits(this.hour)}:${twoDigits(this.minute)}`);
-    this.toggle.checked = this.enabled;
-    if (!this.enabled) {
-      setAlignedTime(this.nextView, t('alarm_disabled'));
-      return;
-    }
-    const trigger = nextTrigger(this.hour, this.minute, timeSource.now());
-    const formatted = new Intl.DateTimeFormat(intlLocale(), {
-      dateStyle: 'short',
-      timeStyle: 'short',
-      hour12: !prefs.isUse24Hour(),
-    }).format(new Date(trigger));
-    setAlignedTime(this.nextView, t('alarm_next_trigger', formatted));
-  }
-
-  private schedule(confirm = false): void {
-    this.clearTimer();
-    if (!this.enabled) return;
-    const now = timeSource.now();
-    const delay = nextTrigger(this.hour, this.minute, now) - now;
-    // setTimeout saturates past ~24.8 days, well beyond the one-day maximum here.
-    this.timer = window.setTimeout(() => this.ring(), Math.max(0, delay));
-    if (confirm) confirmAlarm(delay);
-  }
-
-  private clearTimer(): void {
-    if (this.timer !== null) {
-      clearTimeout(this.timer);
-      this.timer = null;
-    }
-  }
-
-  private ring(): void {
-    notify(t('alarm_ringing'), t('alarm_dismiss'));
-    vibrate([500, 300, 500, 300, 500]);
-    this.stopTone = startAlarmTone();
-    this.showRingingOverlay();
-    // Re-arm for the next day, as the Android receiver did after firing.
-    this.schedule();
-    this.render();
-  }
-
-  private showRingingOverlay(): void {
-    const layer = this.ringingLayer;
-    layer.hidden = false;
-    layer.innerHTML = '';
-    const panel = document.createElement('div');
-    panel.className = 'alarm-ringing';
-    const time = document.createElement('div');
-    time.className = 'alarm-ringing-time';
-    setAlignedTime(time, `${twoDigits(this.hour)}:${twoDigits(this.minute)}`);
-    const label = document.createElement('div');
-    label.className = 'alarm-ringing-label';
-    label.textContent = t('alarm_ringing');
-    const dismiss = document.createElement('button');
-    dismiss.className = 'm3-button m3-button--filled alarm-ringing-dismiss';
-    dismiss.textContent = t('alarm_dismiss');
-    dismiss.addEventListener('click', () => this.dismiss());
-    panel.append(time, label, dismiss);
-    layer.appendChild(panel);
-  }
-
-  private dismiss(): void {
-    this.stopTone?.();
-    this.stopTone = null;
-    this.ringingLayer.hidden = true;
-    this.ringingLayer.replaceChildren();
-  }
-
-  private restore(): void {
-    try {
-      this.hour = Number(localStorage.getItem(STORE_HOUR) ?? 7);
-      this.minute = Number(localStorage.getItem(STORE_MINUTE) ?? 30);
-      this.enabled = localStorage.getItem(STORE_ENABLED) === 'true';
-    } catch {
-      /* defaults already set */
-    }
-  }
-
-  private persist(): void {
-    try {
-      localStorage.setItem(STORE_HOUR, String(this.hour));
-      localStorage.setItem(STORE_MINUTE, String(this.minute));
-      localStorage.setItem(STORE_ENABLED, String(this.enabled));
-    } catch {
-      /* storage unavailable */
-    }
   }
 }

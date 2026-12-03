@@ -21,7 +21,7 @@ import { prefs } from './core/prefs';
 import { refreshLanguage, t } from './core/i18n';
 import { ensureFontLoaded } from './core/fonts';
 import { applyScreenOrientation } from './core/orientation';
-import { installWakeLockHandlers, requestWakeLock } from './core/wake-lock';
+import { installWakeLockHandlers, releaseWakeLock, requestWakeLock } from './core/wake-lock';
 import { timeSource } from './core/time-source';
 import { loadHolidays } from './lunar/holidays';
 import { loadWeatherIcons } from './weather/icons';
@@ -29,8 +29,11 @@ import { Router } from './app/router';
 import { openSettings } from './app/settings-panel';
 import { ClockPage } from './pages/clock';
 import { CalendarPage } from './pages/calendar';
-import { TimerPage } from './pages/timer';
+import { PomodoroPage } from './pages/timer';
+import { CountdownPage } from './pages/countdown';
 import { StopwatchPage } from './pages/stopwatch';
+import { alarmControls } from './ui/alarm-settings';
+import { restoreReminders } from './ui/tool-reminders';
 import { AlarmPage } from './pages/alarm';
 import { HourlyChime } from './ui/chime';
 import { toast } from './ui/toast';
@@ -74,10 +77,11 @@ async function boot(): Promise<void> {
 
   const clock = new ClockPage(page('clock'), showSettings);
   const calendar = new CalendarPage(page('calendar'), showSettings);
-  const pomodoro = new TimerPage(page('pomodoro'), 'pomodoro');
+  const pomodoro = new PomodoroPage(page('pomodoro'));
   const alarm = new AlarmPage(page('alarm'));
-  const countdown = new TimerPage(page('countdown'), 'countdown');
+  const countdown = new CountdownPage(page('countdown'));
   const stopwatch = new StopwatchPage(page('stopwatch'));
+  restoreReminders(id => { if (id === 'pomodoro') pomodoro.startNext(); else alarm.snooze(id); });
 
   // Registration order defines the swipe order and matches the ProPage enum.
   router.register(clock);
@@ -96,9 +100,34 @@ async function boot(): Promise<void> {
 
 
 
-  // A wake lock needs a user gesture on some browsers, so ask again on first tap.
-  void requestWakeLock();
-  document.addEventListener('pointerdown', () => void requestWakeLock(), { once: true });
+  const originalTitle = document.title;
+  let statusTick = 0;
+  const updateTimingStatus = () => {
+    const lines = [...countdown.timingStatus(), ...pomodoro.timingStatus(), ...stopwatch.timingStatus()];
+    const title = lines.length ? lines.join(' · ') + ' — ' + originalTitle : originalTitle;
+    if (document.title !== title) {
+      document.title = title;
+    }
+    if (lines.length && !statusTick) statusTick = window.setInterval(updateTimingStatus, 1000);
+    if (!lines.length && statusTick) { clearInterval(statusTick); statusTick = 0; }
+  };
+  window.addEventListener('clockmods-timing-change', updateTimingStatus);
+  updateTimingStatus();
+
+  let awake: boolean | undefined;
+  const updateAwake = (force = false) => {
+    const page = router.activePage;
+    const ringing = document.getElementById('alarm-layer')?.hidden === false;
+    const wanted = document.visibilityState === 'visible' &&
+      (ringing || page?.immersive || (alarmControls().awake && page?.timingActive === true));
+    if (awake === wanted && !force) return;
+    awake = wanted;
+    if (wanted) void requestWakeLock(); else void releaseWakeLock();
+  };
+  updateAwake();
+  window.addEventListener('clockmods-timing-change', () => updateAwake());
+  document.addEventListener('visibilitychange', () => updateAwake());
+  document.addEventListener('pointerdown', () => updateAwake(true), { once: true });
 
   registerServiceWorker();
 }

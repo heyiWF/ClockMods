@@ -18,6 +18,9 @@ export interface HolidayStatus {
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
 let statuses = new Map<string, HolidayStatus>();
+const coveredYears = new Set<number>();
+export function hasHolidayYear(year: number) { return coveredYears.has(year); }
+
 let loading: Promise<void> | null = null;
 
 /** Parses one holiday-cn year file. Exported for tests. */
@@ -57,7 +60,9 @@ export function loadHolidays(): Promise<void> {
         try {
           const response = await fetch(`${base}${year}.json`);
           if (!response.ok) return;
-          for (const [date, status] of parseHolidays(await response.text())) {
+          const entries = parseHolidays(await response.text());
+          coveredYears.add(Number(year));
+          for (const [date, status] of entries) {
             merged.set(date, status);
           }
         } catch {
@@ -77,6 +82,8 @@ export function holidayOn(date: string): HolidayStatus | null {
 
 /** Test hook: installs a table without fetching. */
 export function setHolidayTable(table: Map<string, HolidayStatus>): void {
+  coveredYears.clear();
+  for (const date of table.keys()) coveredYears.add(Number(date.slice(0, 4)));
   statuses = table;
   loading = Promise.resolve();
 }

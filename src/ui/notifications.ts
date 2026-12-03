@@ -22,15 +22,15 @@ export async function requestNotificationPermission(): Promise<boolean> {
   }
 }
 
-export function notify(title: string, body: string): void {
+export function notify(title: string, body: string, tag = 'clockmods'): Notification | undefined {
   if (!notificationsAllowed()) return;
   try {
     // eslint-disable-next-line no-new
-    new Notification(title, {
+    return new Notification(title, {
       body,
       icon: `${import.meta.env.BASE_URL}icons/icon-192.png`,
       badge: `${import.meta.env.BASE_URL}icons/icon-192.png`,
-      tag: 'clockmods',
+      tag,
     });
   } catch {
     // Some browsers only allow notifications from a service worker; the in-page
