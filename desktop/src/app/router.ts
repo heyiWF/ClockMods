@@ -36,6 +36,7 @@ export interface Page {
   readonly name: string;
   /** Clock and calendar hide the navigation bar (ProMainActivity.isImmersivePage). */
   readonly immersive: boolean;
+  readonly timingActive?: boolean;
   start(): void;
   stop(): void;
   refreshSettings?(): void | Promise<void>;
@@ -100,6 +101,7 @@ export class Router {
     const page = this.pages.get(name)!;
     page.onEnter?.(fromGesture || previous !== undefined);
     page.start();
+    window.dispatchEvent(new Event('clockmods-timing-change'));
     this.updateChrome();
   }
 

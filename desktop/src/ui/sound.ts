@@ -23,7 +23,7 @@ export function primeAudio(): void {
   if (ctx && ctx.state === 'suspended') void ctx.resume();
 }
 
-function beep(ctx: AudioContext, startAt: number, frequency: number, duration: number): void {
+function beep(ctx: AudioContext, startAt: number, frequency: number, duration: number, output: AudioNode = ctx.destination): void {
   const oscillator = ctx.createOscillator();
   const gain = ctx.createGain();
   oscillator.type = 'sine';
@@ -33,7 +33,7 @@ function beep(ctx: AudioContext, startAt: number, frequency: number, duration: n
   gain.gain.linearRampToValueAtTime(0.35, startAt + 0.02);
   gain.gain.setValueAtTime(0.35, startAt + duration - 0.05);
   gain.gain.linearRampToValueAtTime(0, startAt + duration);
-  oscillator.connect(gain).connect(ctx.destination);
+  oscillator.connect(gain).connect(output);
   oscillator.start(startAt);
   oscillator.stop(startAt + duration);
 }
@@ -49,22 +49,27 @@ export function playTimerTone(): void {
 }
 
 /** A repeating pattern for the alarm; returns a stop function. */
-export function startAlarmTone(): () => void {
+export function startAlarmTone(low = 1, high = 1): () => void {
   const ctx = audioContext();
   if (!ctx) return () => undefined;
   void ctx.resume();
+  const output = ctx.createGain();
+  output.gain.setValueAtTime(low, ctx.currentTime);
+  output.gain.linearRampToValueAtTime(high, ctx.currentTime + 20);
+  output.connect(ctx.destination);
   let stopped = false;
   const ring = () => {
     if (stopped) return;
     const now = ctx.currentTime;
     for (let index = 0; index < 4; index++) {
-      beep(ctx, now + index * 0.32, index % 2 === 0 ? 987.77 : 739.99, 0.2);
+      beep(ctx, now + index * 0.32, index % 2 === 0 ? 987.77 : 739.99, 0.2, output);
     }
   };
   ring();
   const handle = window.setInterval(ring, 2000);
   return () => {
     stopped = true;
+    output.disconnect();
     clearInterval(handle);
   };
 }

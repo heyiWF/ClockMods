@@ -6,7 +6,7 @@ export const isDesktop = (): boolean =>
   typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
 export interface NativeAlert {
   id: string;
-  kind: "alarm" | "countdown" | "pomodoro";
+  kind: string;
   deadline: number;
 }
 let queue: Promise<unknown> = Promise.resolve();
@@ -35,9 +35,8 @@ export function nativeUpdate<T = void>(
   queue = update;
   return update;
 }
-export function syncTimer(kind: string, deadline: number | null): void {
-  if (deadline !== null && deadline <= Date.now()) return;
-  nativeUpdate("schedule_timer", { kind, deadline });
+export function syncTimer(kind: string, deadline: number | null, description?: { title: string; body: string }) {
+  return nativeUpdate<number | null>("schedule_timer", { kind, deadline, description });
 }
 export function syncAlarm(
   hour: number,

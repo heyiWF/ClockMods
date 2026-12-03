@@ -1,154 +1,156 @@
-import { setAlignedTime } from '../ui/clock-face';
-/**
- * Stopwatch with laps.
- *
- * Ported from com.clockmods.pro.ProStopwatchFragment, including its centisecond
- * display and newest-first lap list. `performance.now()` replaces
- * SystemClock.elapsedRealtime as the monotonic source.
- */
+import type { Page } from '../app/router';
 import { t } from '../core/i18n';
 import { twoDigits } from '../format/time-formatter';
-import type { Page } from '../app/router';
+import { setAlignedTime } from '../ui/clock-face';
+import { element, readStored, workspace, writeStored } from '../ui/tool-controls';
 
-const FRAME_MS = 32;
+function format(ms: number) {
+  const cs = Math.floor(ms / 10);
+  return (
+    twoDigits(Math.floor(cs / 6000)) +
+    ':' +
+    twoDigits(Math.floor(cs / 100) % 60) +
+    '.' +
+    twoDigits(cs % 100)
+  );
+}
 
+const prefix = 'pro_stopwatch.';
 export class StopwatchPage implements Page {
   readonly name = 'stopwatch';
   readonly immersive = false;
-
-  private readonly root: HTMLElement;
-  private display!: HTMLElement;
-  private startPause!: HTMLButtonElement;
-  private lapButton!: HTMLButtonElement;
-  private laps!: HTMLElement;
-  private title!: HTMLElement;
-  private resetButton!: HTMLButtonElement;
-
-  private accumulated = 0;
-  private startedAt = 0;
-  private running = false;
-  private lapCount = 0;
-  private ticker: number | null = null;
+  private accumulated = Math.max(0, readStored(prefix + 'accumulated', 0));
+  private running = readStored(prefix + 'running', false);
+  private started = performance.now();
+  private laps = readStored<number[]>(prefix + 'laps', []);
+  private ticker = 0;
+  private ui: ReturnType<typeof workspace>;
+  private header = element('div', 'lap-header');
+  private list = element('ol', 'stopwatch-laps');
 
   constructor(root: HTMLElement) {
-    this.root = root;
-    this.build();
-    this.restore();
-    this.render();
-  }
-
-  private build(): void {
-    this.root.classList.add('timer-page');
-    this.root.innerHTML = `
-      <div class="timer">
-        <h1 class="timer-title"></h1>
-        <div class="timer-display stopwatch-display">00:00.00</div>
-        <div class="timer-actions">
-          <button type="button" class="m3-button m3-button--outlined" data-act="reset"></button>
-          <button type="button" class="m3-button m3-button--filled" data-act="toggle"></button>
-          <button type="button" class="m3-button m3-button--outlined" data-act="lap"></button>
-        </div>
-        <ol class="stopwatch-laps"></ol>
-      </div>`;
-    this.title = this.root.querySelector('.timer-title')!;
-    this.display = this.root.querySelector('.timer-display')!;
-    this.startPause = this.root.querySelector('[data-act="toggle"]')!;
-    this.lapButton = this.root.querySelector('[data-act="lap"]')!;
-    this.resetButton = this.root.querySelector('[data-act="reset"]')!;
-    this.laps = this.root.querySelector('.stopwatch-laps')!;
-
-    this.startPause.addEventListener('click', () => this.toggle());
-    this.resetButton.addEventListener('click', () => this.reset());
-    this.lapButton.addEventListener('click', () => this.addLap());
-  }
-
-  start(): void {
-    if (this.ticker !== null) return;
-    this.ticker = window.setInterval(() => this.render(), FRAME_MS);
-    this.render();
-  }
-
-  stop(): void {
-    if (this.ticker !== null) {
-      clearInterval(this.ticker);
-      this.ticker = null;
-    }
-    this.persist();
-  }
-
-  refreshSettings(): void {
-    this.title.textContent = t('pro_page_stopwatch');
-    this.resetButton.textContent = t('timer_reset');
-    this.lapButton.textContent = t('stopwatch_lap');
-    this.render();
-  }
-
-  private toggle(): void {
     if (this.running) {
-      this.accumulated = this.elapsed();
-      this.running = false;
-    } else {
-      this.startedAt = performance.now();
-      this.running = true;
+      const wall = readStored(prefix + 'started_wall', Date.now());
+      this.accumulated += Math.max(0, Date.now() - wall);
+      this.persist();
     }
+    window.addEventListener('storage', (event) => {
+      if (!event.key?.startsWith(prefix)) return;
+      this.running = readStored(prefix + 'running', false);
+      this.accumulated = Math.max(0, readStored(prefix + 'accumulated', 0));
+      this.started = performance.now();
+      if (this.running)
+        this.accumulated += Math.max(
+          0,
+          Date.now() - readStored(prefix + 'started_wall', Date.now()),
+        );
+      this.laps = readStored(prefix + 'laps', []);
+      this.refreshSettings();
+      if (root.classList.contains('is-active')) this.start();
+      window.dispatchEvent(new Event('clockmods-timing-change'));
+    });
+    this.ui = workspace(
+      root,
+      () => this.reset(),
+      () => this.toggle(),
+      () => this.lap(),
+      'stopwatch_lap',
+    );
+    this.ui.phase.hidden = true;
+    this.ui.details.classList.add('lap-panel');
+    this.ui.details.append(this.header, this.list);
+    this.refreshSettings();
+  }
+  get timingActive() {
+    return this.running;
+  }
+  timingStatus() {
+    return this.running
+      ? [t('pro_page_stopwatch') + ' ' + format(this.elapsed()).split('.')[0]]
+      : [];
+  }
+  private elapsed() {
+    return this.accumulated + (this.running ? performance.now() - this.started : 0);
+  }
+  private persist() {
+    writeStored(prefix + 'accumulated', this.elapsed());
+    writeStored(prefix + 'running', this.running);
+    writeStored(prefix + 'started_wall', this.running ? Date.now() : 0);
+    writeStored(prefix + 'laps', this.laps);
+    window.dispatchEvent(new Event('clockmods-timing-change'));
+  }
+  private toggle() {
+    if (this.running) this.accumulated = this.elapsed();
+    else this.started = performance.now();
+    this.running = !this.running;
     this.persist();
     this.render();
+    if (this.ticker || this.running) this.start();
   }
-
-  private reset(): void {
+  private reset() {
     this.running = false;
     this.accumulated = 0;
-    this.lapCount = 0;
-    this.laps.replaceChildren();
+    this.laps = [];
+    this.list.replaceChildren();
+    this.stop();
     this.persist();
     this.render();
   }
-
-  private addLap(): void {
-    if (!this.running && this.accumulated === 0) return;
-    const item = document.createElement('li');
-    setAlignedTime(item, t('stopwatch_lap_value', ++this.lapCount, format(this.elapsed())));
-    this.laps.prepend(item);
-  }
-
-  private elapsed(): number {
-    return this.accumulated + (this.running ? performance.now() - this.startedAt : 0);
-  }
-
-  private render(): void {
-    setAlignedTime(this.display, format(this.elapsed()));
-    this.startPause.textContent = t(this.running ? 'timer_pause' : 'timer_start');
-  }
-
-  private restore(): void {
-    try {
-      this.accumulated = Number(localStorage.getItem('pro_stopwatch.accumulated') ?? 0) || 0;
-      // A stopwatch cannot keep running across a reload: performance.now() restarts
-      // with the document, so the elapsed time is resumed as paused.
-      this.running = false;
-    } catch {
-      this.accumulated = 0;
+  private lap() {
+    const elapsed = this.elapsed();
+    if (!elapsed) return;
+    const animate =
+      this.laps.length > 0 &&
+      this.list.scrollTop === 0 &&
+      !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    this.laps.push(elapsed);
+    this.list.prepend(this.row(this.laps.length - 1));
+    this.render();
+    if (animate) {
+      const height = this.list.firstElementChild?.getBoundingClientRect().height ?? 0;
+      for (const row of Array.from(this.list.children).slice(1)) {
+        if ((row as HTMLElement).offsetTop > this.list.offsetTop + this.list.clientHeight + height)
+          break;
+        row.animate?.([{ transform: 'translateY(-' + height + 'px)' }, { transform: 'none' }], 200);
+      }
     }
+    this.list.scrollTo?.({ top: 0, behavior: animate ? 'instant' : 'smooth' });
+    this.persist();
   }
-
-  private persist(): void {
-    try {
-      localStorage.setItem('pro_stopwatch.accumulated', String(this.elapsed()));
-      localStorage.setItem('pro_stopwatch.running', String(this.running));
-    } catch {
-      /* storage unavailable */
+  private row(index: number) {
+    const row = element('li');
+    row.append(element('span', '', String(index + 1)));
+    for (const value of [this.laps[index] - (this.laps[index - 1] || 0), this.laps[index]]) {
+      const cell = element('span');
+      setAlignedTime(cell, format(value));
+      row.append(cell);
     }
-    if (this.running) {
-      this.accumulated = this.elapsed();
-      this.startedAt = performance.now();
-    }
+    return row;
   }
-}
-
-/** mm:ss.cc, matching ProStopwatchFragment.format. */
-function format(millis: number): string {
-  const centiseconds = Math.floor(millis / 10);
-  return `${twoDigits(Math.floor(centiseconds / 6000))}:${twoDigits(
-    Math.floor(centiseconds / 100) % 60
-  )}.${twoDigits(centiseconds % 100)}`;
+  private renderTime() {
+    setAlignedTime(this.ui.display, format(this.elapsed()));
+  }
+  private render() {
+    this.renderTime();
+    this.ui.update(this.running, this.running || this.accumulated > 0);
+    this.ui.details.hidden = !this.laps.length;
+  }
+  start() {
+    this.stop();
+    if (this.running) this.ticker = window.setInterval(() => this.renderTime(), 32);
+    this.render();
+  }
+  stop() {
+    clearInterval(this.ticker);
+    this.ticker = 0;
+  }
+  refreshSettings() {
+    this.header.replaceChildren(
+      ...['stopwatch_lap', 'stopwatch_split', 'stopwatch_total'].map((key) =>
+        element('span', '', t(key)),
+      ),
+    );
+    this.list.replaceChildren(...this.laps.map((_, i) => this.row(i)).reverse());
+    this.render();
+  }
 }

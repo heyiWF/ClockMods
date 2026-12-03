@@ -116,3 +116,13 @@ export async function clearBackgroundImage(): Promise<void> {
 export async function readBackgroundBlob(): Promise<Blob | undefined> {
   try { return await withStore<Blob | undefined>('readonly', store => store.get(KEY)); } catch { return undefined; }
 }
+
+export async function saveAlarmTone(id: string, file: Blob) {
+  await withStore('readwrite', store => store.put(file, 'tone:' + id));
+}
+export async function readAlarmTone(id: string): Promise<Blob | undefined> {
+  return withStore('readonly', store => store.get('tone:' + id));
+}
+export async function clearAlarmTone(id: string) {
+  try { await withStore('readwrite', store => store.delete('tone:' + id)); } catch { /* Storage unavailable. */ }
+}

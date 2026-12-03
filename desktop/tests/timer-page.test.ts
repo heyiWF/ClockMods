@@ -1,183 +1,216 @@
-/**
- * @vitest-environment jsdom
- *
- * Ported from app/src/testPro/java/com/clockmods/pro/ProTimerFragmentTest.java,
- * plus behavioural coverage of the pomodoro cycle, the stopwatch and the alarm's
- * next-trigger arithmetic (AlarmScheduler.nextTrigger).
- */
-import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { customDurationMillis, TimerPage } from '../src/pages/timer';
+/** @vitest-environment jsdom */
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { PomodoroPage } from '../src/pages/timer';
+import { CountdownPage } from '../src/pages/countdown';
 import { StopwatchPage } from '../src/pages/stopwatch';
-import { nextTrigger } from '../src/pages/alarm';
+import { AlarmPage } from '../src/pages/alarm';
+import { newAlarm, nextAlarm } from '../src/core/alarm-plan';
+import { setHolidayTable } from '../src/lunar/holidays';
+import { dismissReminder, restoreReminders } from '../src/ui/tool-reminders';
 
-beforeAll(() => {
-  HTMLCanvasElement.prototype.getContext = () => null;
-  // Neither exists in jsdom; the pages only use them for alerts.
-  vi.stubGlobal('AudioContext', undefined);
-});
-
+let root: HTMLElement;
+const click = (selector: string, parent: ParentNode = root) =>
+  parent.querySelector<HTMLButtonElement>(selector)!.click();
 beforeEach(() => {
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date(2026, 7, 7, 6, 0));
+  HTMLCanvasElement.prototype.getContext = () => null;
+  HTMLDialogElement.prototype.showModal = function () {
+    this.open = true;
+  };
+  HTMLDialogElement.prototype.close = function () {
+    this.open = false;
+    this.dispatchEvent(new Event('close'));
+  };
   localStorage.clear();
-  document.body.innerHTML = '<section class="page" data-page="pomodoro"></section>';
+  sessionStorage.clear();
+  document.body.innerHTML = '<section></section><div id="alarm-layer" hidden></div>';
+  root = document.querySelector('section')!;
+});
+afterEach(() => {
+  vi.clearAllTimers();
+  vi.useRealTimers();
 });
 
-function host(): HTMLElement {
-  return document.querySelector<HTMLElement>('.page')!;
-}
-
-describe('customDurationMillis', () => {
-  it('accepts the maximum value', () => {
-    expect(customDurationMillis(99, 59, 59)).toBe(359_999_000);
+describe('Pomodoro', () => {
+  it('cycles through four steps, permits repeated focus, and resets', () => {
+    new PomodoroPage(root);
+    const face = () => root.querySelector('.timer-display')!.textContent;
+    for (const expected of ['25:00', '05:00', '25:00', '15:00']) {
+      expect(face()).toBe(expected);
+      click('[data-act=skip]');
+    }
+    click('[data-act=skip]');
+    click('[data-act=reset]');
+    expect(face()).toBe('25:00');
   });
-
-  it('rejects zero and out-of-range values', () => {
-    expect(customDurationMillis(0, 0, 0)).toBe(0);
-    expect(customDurationMillis(100, 0, 0)).toBe(0);
-    expect(customDurationMillis(1, 60, 0)).toBe(0);
-    expect(customDurationMillis(1, 0, 60)).toBe(0);
-  });
-});
-
-describe('TimerPage', () => {
-  it('starts a pomodoro at 25 minutes in the focus phase', () => {
-    const page = new TimerPage(host(), 'pomodoro');
-    page.refreshSettings();
-
-    expect(host().querySelector('.timer-display')!.textContent).toBe('25:00');
-    expect(host().querySelector('.timer-phase')!.textContent).toBe('专注');
-    expect(host().querySelector('[data-act="toggle"]')!.textContent).toBe('开始');
-  });
-
-  it('cycles focus → short break → long break when skipping', () => {
-    const page = new TimerPage(host(), 'pomodoro');
-    page.refreshSettings();
-    const skip = host().querySelector<HTMLElement>('[data-act="skip"]')!;
-    const display = host().querySelector('.timer-display')!;
-    const phase = host().querySelector('.timer-phase')!;
-
-    skip.click();
-    expect(display.textContent).toBe('05:00');
-    expect(phase.textContent).toBe('短休息');
-
-    skip.click();
-    expect(display.textContent).toBe('15:00');
-    expect(phase.textContent).toBe('长休息');
-
-    skip.click();
-    expect(display.textContent).toBe('25:00');
-    expect(phase.textContent).toBe('专注');
-  });
-
-  it('counts down from the stored deadline and persists it', () => {
-    vi.useFakeTimers();
-    vi.setSystemTime(1_000_000);
-    const page = new TimerPage(host(), 'countdown');
-    page.refreshSettings();
-    expect(host().querySelector('.timer-display')!.textContent).toBe('00:10:00');
-
-    host().querySelector<HTMLElement>('[data-act="toggle"]')!.click();
-    expect(localStorage.getItem('pro_timers.countdown_running')).toBe('true');
-    expect(Number(localStorage.getItem('pro_timers.countdown_deadline'))).toBe(1_000_000 + 600_000);
-
-    vi.setSystemTime(1_000_000 + 5_000);
-    page.start();
-    expect(host().querySelector('.timer-display')!.textContent).toBe('00:09:55');
+  it('migrates the old long break without replacing an active deadline', () => {
+    localStorage.setItem('pro_timers.pomodoro_phase', '2');
+    localStorage.setItem('pro_timers.pomodoro_running', 'true');
+    localStorage.setItem('pro_timers.pomodoro_deadline', String(Date.now() + 1500));
+    const page = new PomodoroPage(root);
+    expect(root.querySelector('.timer-phase')!.textContent).toBe('长休息');
     page.stop();
-    vi.useRealTimers();
+    vi.advanceTimersByTime(1500);
+    expect(root.querySelector('.timer-display')!.textContent).toBe('25:00');
+    expect(document.getElementById('alarm-layer')!.hidden).toBe(false);
+    dismissReminder('pomodoro');
   });
-
-  it('offers the documented presets per mode', () => {
-    const pomodoro = new TimerPage(host(), 'pomodoro');
-    pomodoro.refreshSettings();
-    expect([...host().querySelectorAll('.timer-preset')].map((b) => b.textContent)).toEqual([
-      '5 分钟',
-      '15 分钟',
-      '25 分钟',
-    ]);
-
-    document.body.innerHTML = '<section class="page" data-page="countdown"></section>';
-    const countdown = new TimerPage(host(), 'countdown');
-    countdown.refreshSettings();
-    expect([...host().querySelectorAll('.timer-preset')].map((b) => b.textContent)).toEqual([
-      '5 分钟',
-      '10 分钟',
-      '30 分钟',
-      '60 分钟',
-      '自定义',
-    ]);
-  });
-
-  it('labels every timer action button', () => {
-    new TimerPage(host(), 'pomodoro').refreshSettings();
-
-    expect(host().querySelector('[data-act="reset"]')?.textContent).toBe('重置');
-    expect(host().querySelector('[data-act="toggle"]')?.textContent).toBe('开始');
-    expect(host().querySelector('[data-act="skip"]')?.textContent).toBe('跳过');
-
-    new TimerPage(host(), 'countdown').refreshSettings();
-    expect(host().querySelector('[data-act="reset"]')?.textContent).toBe('重置');
-  });
-
-  it('resets a pomodoro back to the first phase', () => {
-    const page = new TimerPage(host(), 'pomodoro');
-    page.refreshSettings();
-    host().querySelector<HTMLElement>('[data-act="skip"]')!.click();
-    host().querySelector<HTMLElement>('[data-act="reset"]')!.click();
-
-    expect(host().querySelector('.timer-display')!.textContent).toBe('25:00');
-    expect(host().querySelector('.timer-phase')!.textContent).toBe('专注');
+  it('only commits sequence changes on apply', () => {
+    new PomodoroPage(root);
+    click('.sequence-chip');
+    const first = document.querySelectorAll<HTMLSelectElement>('.sequence-step select')[1];
+    first.value = '42';
+    first.dispatchEvent(new Event('change'));
+    click('.timer-dialog-actions .m3-button--filled', document);
+    expect(root.querySelector('.timer-display')!.textContent).toBe('42:00');
+    new PomodoroPage(root);
+    expect(root.querySelector('.timer-display')!.textContent).toBe('42:00');
   });
 });
 
-describe('StopwatchPage', () => {
-  it('formats elapsed time with centiseconds and records laps', () => {
-    vi.useFakeTimers();
-    const page = new StopwatchPage(host());
-    page.refreshSettings();
-    expect(host().querySelector('.timer-display')!.textContent).toBe('00:00.00');
-
-    host().querySelector<HTMLElement>('[data-act="toggle"]')!.click();
-    vi.advanceTimersByTime(1234);
+describe('Countdown', () => {
+  it('starts independent presets, extends one and pauses another', () => {
+    new CountdownPage(root);
+    expect(root.querySelectorAll('.timer-preset')).toHaveLength(6);
+    click('.timer-preset');
+    click('.timer-preset:nth-child(2)');
+    const [second, first] = root.querySelectorAll('.countdown-card');
+    expect(second.querySelector('.timer-display')!.textContent).toBe('00:10:00');
+    click('[data-act=toggle]', first);
+    click('.minute-chip');
+    const page = new CountdownPage(root);
     page.start();
-
-    const shown = host().querySelector('.timer-display')!.textContent!;
-    expect(shown).toMatch(/^00:01\.\d\d$/);
-
-    host().querySelector<HTMLElement>('[data-act="lap"]')!.click();
-    host().querySelector<HTMLElement>('[data-act="lap"]')!.click();
-    const laps = [...host().querySelectorAll('.stopwatch-laps li')];
-    expect(laps).toHaveLength(2);
-    // Newest first.
-    expect(laps[0].textContent).toContain('第 2 圈');
+    vi.advanceTimersByTime(5000);
+    expect([...root.querySelectorAll('.timer-display')].map((n) => n.textContent)).toEqual([
+      '00:10:55',
+      '00:05:00',
+    ]);
     page.stop();
-    vi.useRealTimers();
   });
-
-  it('clears laps and elapsed time on reset', () => {
-    const page = new StopwatchPage(host());
-    page.refreshSettings();
-    host().querySelector<HTMLElement>('[data-act="toggle"]')!.click();
-    host().querySelector<HTMLElement>('[data-act="lap"]')!.click();
-    host().querySelector<HTMLElement>('[data-act="reset"]')!.click();
-
-    expect(host().querySelector('.timer-display')!.textContent).toBe('00:00.00');
-    expect(host().querySelectorAll('.stopwatch-laps li')).toHaveLength(0);
+  it('restores an overdue legacy countdown and never resurrects a deleted card', () => {
+    localStorage.setItem('pro_timers.countdown_duration', '10000');
+    localStorage.setItem('pro_timers.countdown_running', 'true');
+    localStorage.setItem('pro_timers.countdown_deadline', String(Date.now() - 10));
+    new CountdownPage(root);
+    vi.advanceTimersByTime(10);
+    expect(root.querySelector('.timer-display')!.textContent).toBe('00:00:00');
+    click('[data-act=toggle]');
+    expect(document.getElementById('alarm-layer')!.hidden).toBe(true);
+    click('.countdown-head [data-icon=remove]');
+    new CountdownPage(root);
+    expect(root.querySelector('.countdown-card')).toBeNull();
+  });
+  it('delivers simultaneous finishes in order, and dismisses only the selected occurrence', () => {
+    const page = new CountdownPage(root);
+    click('.timer-preset');
+    click('.timer-preset');
+    page.stop();
+    vi.advanceTimersByTime(300_000);
+    const stored = JSON.parse(sessionStorage.getItem('clockmods.ringing')!);
+    expect(stored).toHaveLength(2);
+    click('.ring-actions button', document);
+    expect(document.querySelector('#alarm-layer dialog[open]')).not.toBeNull();
+    click('.ring-actions button', document);
+    expect(document.getElementById('alarm-layer')!.hidden).toBe(true);
+    expect(root.querySelectorAll('.countdown-card')).toHaveLength(2);
+  });
+  it('restores an unacknowledged reminder and its next-phase action after reload', () => {
+    sessionStorage.setItem(
+      'clockmods.ringing',
+      JSON.stringify([
+        {
+          id: 'pomodoro',
+          title: 'Focus',
+          detail: '25:00',
+          actionLabel: 'Next',
+          expires: Date.now() + 60_000,
+        },
+      ]),
+    );
+    const action = vi.fn();
+    restoreReminders(action);
+    const buttons = document.querySelectorAll<HTMLButtonElement>('.ring-actions button');
+    expect(buttons).toHaveLength(2);
+    buttons[1].click();
+    expect(action).toHaveBeenCalledWith('pomodoro');
+    expect(JSON.parse(sessionStorage.getItem('clockmods.ringing')!)).toEqual([]);
+  });
+  it('allows a named custom countdown and fires after leaving the page', () => {
+    const page = new CountdownPage(root);
+    click('.custom-preset');
+    click('.keypad-button', document);
+    document.querySelector<HTMLInputElement>('.keypad-fields input')!.value = 'Tea';
+    click('.timer-dialog-actions .m3-button--filled', document);
+    page.stop();
+    vi.advanceTimersByTime(1000);
+    expect(document.getElementById('alarm-layer')!.textContent).toContain('Tea');
+    click('.countdown-head [data-icon=remove]');
+    expect(document.getElementById('alarm-layer')!.hidden).toBe(true);
   });
 });
 
-describe('nextTrigger', () => {
-  it('picks today when the time is still ahead', () => {
-    const now = new Date(2026, 7, 7, 6, 0, 0).getTime();
-    expect(nextTrigger(7, 30, now)).toBe(new Date(2026, 7, 7, 7, 30, 0, 0).getTime());
+describe('Stopwatch', () => {
+  it('preserves running time and split/total rows through reload', () => {
+    const page = new StopwatchPage(root);
+    expect(root.querySelector<HTMLElement>('[data-act=lap]')!.hidden).toBe(true);
+    click('[data-act=toggle]');
+    vi.advanceTimersByTime(1230);
+    click('[data-act=lap]');
+    vi.advanceTimersByTime(2000);
+    click('[data-act=lap]');
+    page.stop();
+    vi.advanceTimersByTime(500);
+    new StopwatchPage(root);
+    expect(root.querySelector('.timer-display')!.textContent).toBe('00:03.73');
+    expect(
+      [...root.querySelector('.stopwatch-laps li')!.children].map((n) => n.textContent),
+    ).toEqual(['2', '00:02.00', '00:03.23']);
+    click('[data-act=reset]');
+    expect(root.querySelectorAll('.stopwatch-laps li')).toHaveLength(0);
   });
+});
 
-  it('rolls to tomorrow once the time has passed', () => {
-    const now = new Date(2026, 7, 7, 8, 0, 0).getTime();
-    expect(nextTrigger(7, 30, now)).toBe(new Date(2026, 7, 8, 7, 30, 0, 0).getTime());
+describe('Alarm', () => {
+  const at = (day: number, hour = 7) => +new Date(2026, 7, day, hour);
+  it('keeps a saved daily alarm armed on startup and snoozes independently', () => {
+    localStorage.setItem('pro_alarm.enabled', 'true');
+    localStorage.setItem('pro_alarm.hour', '6');
+    localStorage.setItem('pro_alarm.minute', '1');
+    new AlarmPage(root);
+    vi.advanceTimersByTime(60_000);
+    expect(document.getElementById('alarm-layer')!.hidden).toBe(false);
+    click('.ring-actions button', document);
+    expect(JSON.parse(localStorage.getItem('pro_alarm.alarms_v2')!)[0].deadline).toBe(
+      Date.now() + 600_000,
+    );
   });
-
-  it('treats the exact minute as already passed', () => {
-    const now = new Date(2026, 7, 7, 7, 30, 0, 0).getTime();
-    expect(nextTrigger(7, 30, now)).toBe(new Date(2026, 7, 8, 7, 30, 0, 0).getTime());
+  it('prioritizes exclusions, individual shift times and distant explicit dates', () => {
+    const a = newAlarm(at(7));
+    a.minutes = 420;
+    a.repeat = 'alarm_shift';
+    a.cycleStart = '2026-08-07';
+    a.cycle = [480, -1, 510];
+    a.excluded = ['2026-08-07'];
+    a.extra = ['2026-08-08'];
+    expect(nextAlarm(a, at(7))).toBe(at(8));
+    expect(nextAlarm(a, at(8))).toBe(at(9, 8) + 30 * 60_000);
+    a.repeat = 'alarm_once';
+    a.once = '2039-04-05';
+    a.extra = [];
+    expect(nextAlarm(a, at(7))).toBe(+new Date(2039, 3, 5, 7));
+  });
+  it('matches alternating week masks and only uses covered years for workdays', () => {
+    const a = newAlarm(at(7));
+    a.minutes = 420;
+    a.repeat = 'alarm_alternating';
+    a.anchor = '2026-08-03';
+    expect(nextAlarm(a, at(7))).toBe(at(8));
+    a.rest = true;
+    expect(nextAlarm(a, at(7))).toBe(at(9));
+    setHolidayTable(new Map([['2026-08-08', { name: 'work', date: '2026-08-08', offDay: false }]]));
+    a.repeat = 'alarm_workdays';
+    expect(nextAlarm(a, at(7))).toBe(at(8));
+    expect(nextAlarm(a, +new Date(2027, 0, 1))).toBe(0);
   });
 });

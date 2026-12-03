@@ -100,16 +100,23 @@ export async function runSmoke(router: Router): Promise<void> {
     let fired!: (alert: NativeAlert) => void;
     const alert = new Promise<NativeAlert>((r) => (fired = r));
     const stop = await listen<NativeAlert>("desktop-alert", (e) => {
-      if (e.payload.kind === "countdown") fired(e.payload);
+      if (e.payload.kind.startsWith("countdown-")) fired(e.payload);
     });
-    await invoke("schedule_timer", {
-      kind: "countdown",
-      deadline: Date.now() + 1500,
-    });
+    router.navigate("countdown");
+    document.querySelector<HTMLButtonElement>(".custom-preset")!.click();
+    const dialog = document.querySelector<HTMLDialogElement>("dialog[open]")!;
+    dialog.querySelectorAll<HTMLButtonElement>(".keypad-button")[2].click();
+    dialog.querySelector<HTMLInputElement>("input")!.value = "Smoke timer";
+    dialog.querySelector<HTMLButtonElement>(".timer-dialog-actions .m3-button--filled")!.click();
+    assert(document.querySelector(".countdown-name")?.textContent === "Smoke timer", "Named countdown missing");
+    router.navigate("stopwatch");
     await getCurrentWindow().hide();
     const result = await withTimeout(alert, 10000);
     stop();
-    assert(result.kind === "countdown", "Native alarm not received");
+    assert(result.kind.startsWith("countdown-"), "Named native reminder not received");
+    await frame();
+    assert(document.querySelector("#alarm-layer dialog[open]")?.textContent?.includes("Smoke timer"),
+      "Native reminder did not present the matching countdown");
     assert(
       await getCurrentWindow().isVisible(),
       "Native reminder did not restore the hidden window",

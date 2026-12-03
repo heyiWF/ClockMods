@@ -15,7 +15,7 @@ import {
   type WidgetConfig,
 } from "../src/desktop/widgets";
 import { AlarmPage } from "../src/pages/alarm";
-import { TimerPage } from "../src/pages/timer";
+import { CountdownPage } from "../src/pages/countdown";
 const widget: WidgetConfig = {
   id: "widget-test",
   kind: "digital",
@@ -28,6 +28,7 @@ const widget: WidgetConfig = {
 };
 beforeEach(() => {
   localStorage.clear();
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
   ipc.invoke.mockReset().mockResolvedValue(undefined);
   Object.defineProperty(window, "__TAURI_INTERNALS__", {
     value: {},
@@ -64,20 +65,21 @@ describe("desktop integration", () => {
   it("confirms a user-enabled alarm with the deadline saved by the native scheduler", async () => {
     vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
     document.body.insertAdjacentHTML("beforeend", '<div id="alarm-layer"></div>');
+    localStorage.setItem("pro_alarm.enabled", "false");
     const page = new AlarmPage(document.querySelector("#timer")!);
-    await vi.waitFor(() => expect(ipc.invoke).toHaveBeenCalledTimes(1));
+    await vi.waitFor(() => expect(ipc.invoke).toHaveBeenCalledTimes(2));
     expect(document.querySelector("#alarm-confirmation")).toBeNull();
 
-    const toggle = document.querySelector<HTMLInputElement>(".alarm-toggle input")!;
+    const toggle = document.querySelector<HTMLInputElement>(".alarm-switch")!;
     ipc.invoke.mockResolvedValueOnce(Date.now() + 35_000);
     toggle.click();
     await vi.waitFor(() => {
       expect(document.querySelector("#alarm-confirmation")?.textContent).toContain("1 分钟内");
     });
     document.querySelector("#alarm-confirmation")!.remove();
-    toggle.click();
+    document.querySelector<HTMLInputElement>(".alarm-switch")!.click();
     page.start();
-    await vi.waitFor(() => expect(ipc.invoke).toHaveBeenCalledTimes(3));
+    await vi.waitFor(() => expect(ipc.invoke).toHaveBeenCalledTimes(4));
     expect(document.querySelector("#alarm-confirmation")).toBeNull();
     vi.restoreAllMocks();
   });
@@ -102,15 +104,16 @@ describe("desktop integration", () => {
     const deadline = Date.now() - 1000;
     localStorage.setItem("pro_timers.countdown_running", "true");
     localStorage.setItem("pro_timers.countdown_deadline", String(deadline));
+    localStorage.setItem("pro_timers.countdown_duration", "1000");
     localStorage.setItem("pro_timers.countdown_remaining", "1000");
-    const page = new TimerPage(document.getElementById("timer")!, "countdown");
+    const page = new CountdownPage(document.getElementById("timer")!);
     page.stop();
     window.dispatchEvent(
       new CustomEvent("clockmods-alert", {
         detail: { id: "countdown-" + deadline, kind: "countdown", deadline },
       }),
     );
-    expect(localStorage.getItem("pro_timers.countdown_running")).toBe("false");
+    expect(JSON.parse(localStorage.getItem("pro_timers.countdowns")!)[0].deadline).toBe(0);
     expect(document.querySelector(".timer-display")?.textContent).toBe(
       "00:00:00",
     );

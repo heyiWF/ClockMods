@@ -9,10 +9,17 @@ use std::{
 };
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
+pub struct ReminderText {
+    pub title: String,
+    pub body: String,
+}
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
 pub struct Alert {
     pub id: String,
     pub kind: String,
     pub deadline: i64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub text: Option<ReminderText>,
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct DailyAlarm {
@@ -23,6 +30,8 @@ pub struct DailyAlarm {
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct Schedule {
     pub timers: BTreeMap<String, i64>,
+    #[serde(default)]
+    pub descriptions: BTreeMap<String, ReminderText>,
     pub alarm: Option<DailyAlarm>,
     pub pending: Vec<Alert>,
 }
@@ -60,18 +69,31 @@ pub fn next_daily<T: TimeZone>(
     }
     Err("Cannot resolve next alarm time".into())
 }
+fn named_deadline(kind: &str) -> bool {
+    if matches!(kind, "countdown" | "pomodoro") {
+        return true;
+    }
+    kind.strip_prefix("alarm-")
+        .or_else(|| kind.strip_prefix("countdown-"))
+        .is_some_and(|id| {
+            !id.is_empty()
+                && id.len() <= 36
+                && id.bytes().all(|c| c.is_ascii_hexdigit() || c == b'-')
+        })
+}
 impl Schedule {
     pub fn timer(&mut self, kind: &str, deadline: Option<i64>, now: i64) -> Result<(), String> {
-        if !matches!(kind, "countdown" | "pomodoro") {
+        if !named_deadline(kind) {
             return Err("Unknown timer".into());
         }
         if let Some(deadline) = deadline {
-            if deadline <= now || deadline - now > 100 * 60 * 60 * 1000 {
-                return Err("Timer must be in the next 100 hours".into());
+            if deadline <= now {
+                return Err("Deadline must be in the future".into());
             }
             self.timers.insert(kind.into(), deadline);
         } else {
             self.timers.remove(kind);
+            self.descriptions.remove(kind);
         }
         Ok(())
     }
@@ -85,10 +107,12 @@ impl Schedule {
                 id: format!("{kind}-{d}"),
                 kind: kind.clone(),
                 deadline: *d,
+                text: self.descriptions.get(kind).cloned(),
             })
             .collect();
         for a in &due {
             self.timers.remove(&a.kind);
+            self.descriptions.remove(&a.kind);
         }
         if let Some(alarm) = self.alarm.as_mut() {
             if alarm.next <= timestamp {
@@ -96,6 +120,7 @@ impl Schedule {
                     id: format!("alarm-{}", alarm.next),
                     kind: "alarm".into(),
                     deadline: alarm.next,
+                    text: None,
                 });
                 alarm.next = next_daily(&Local, now, alarm.hour, alarm.minute)
                     .expect("validated alarm time");
@@ -130,7 +155,7 @@ impl Scheduler {
             || schedule
                 .timers
                 .keys()
-                .any(|kind| !matches!(kind.as_str(), "countdown" | "pomodoro"))
+                .any(|kind| !named_deadline(kind))
             || schedule.pending.len() > 64
         {
             return Err("Invalid saved reminders; original file retained".into());
@@ -196,6 +221,26 @@ mod tests {
             })
             .unwrap();
         assert!(store.schedule.pending.is_empty());
+    }
+    #[test]
+    fn named_reminders_survive_restart_and_cancel_independently() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("reminders.json");
+        let now = Local::now();
+        let deadline = now.timestamp_millis() + 500;
+        let distant = now + Duration::days(400);
+        let mut scheduler = Scheduler::open(path.clone()).unwrap();
+        scheduler.update(|s| {
+            s.timer("countdown-a", Some(deadline), now.timestamp_millis())?;
+            s.timer("countdown-b", Some(deadline), now.timestamp_millis())?;
+            s.timer("alarm-c", Some(distant.timestamp_millis()), now.timestamp_millis())?;
+            s.timer("countdown-a", None, now.timestamp_millis())
+        }).unwrap();
+        let mut schedule = Scheduler::open(path).unwrap().schedule;
+        let due = schedule.due(now + Duration::seconds(1));
+        assert_eq!(due.len(), 1);
+        assert_eq!(due[0].kind, "countdown-b");
+        assert_eq!(schedule.due(distant)[0].kind, "alarm-c");
     }
     #[test]
     fn cancellation_and_invalid_deadlines() {

@@ -1,335 +1,268 @@
-import { setAlignedTime } from '../ui/clock-face';
-import { isDesktop, syncTimer, type NativeAlert } from '../desktop/bridge';
-/**
- * Pomodoro and countdown, which share one implementation.
- *
- * Ported from com.clockmods.pro.ProTimerFragment: the same presets, the same
- * 25/5/15 pomodoro cycle, and the same persisted deadline so a running timer
- * survives a reload. Android scheduled an AlarmManager broadcast for the finish;
- * a page can only fire while it is open, so the countdown is driven by the stored
- * deadline and alerted in-page.
- */
 import { t } from '../core/i18n';
 import { twoDigits } from '../format/time-formatter';
-import { playTimerTone, primeAudio, vibrate } from '../ui/sound';
-import { notify, requestNotificationPermission } from '../ui/notifications';
+import { arm, dismissReminder, enableReminders, remind } from '../ui/tool-reminders';
+import {
+  button,
+  element,
+  iconButton,
+  readStored,
+  rollingTime,
+  toolDialog,
+  workspace,
+  writeStored,
+} from '../ui/tool-controls';
 import type { Page } from '../app/router';
 
-const POMODORO_DURATIONS = [25, 5, 15].map((minutes) => minutes * 60_000);
-const POMODORO_PRESETS = [5, 15, 25];
-const COUNTDOWN_PRESETS = [5, 10, 30, 60];
-const TICK_MS = 250;
-
-/** Ported verbatim, including its range checks (ProTimerFragment.customDurationMillis). */
-export function customDurationMillis(hours: number, minutes: number, seconds: number): number {
-  if (hours < 0 || hours > 99 || minutes < 0 || minutes > 59 || seconds < 0 || seconds > 59) {
-    return 0;
-  }
-  return (hours * 3600 + minutes * 60 + seconds) * 1000;
+interface Step {
+  phase: number;
+  minutes: number;
 }
+const labels = ['pomodoro_focus', 'pomodoro_short_break', 'pomodoro_long_break'];
+const minutes = [25, 5, 15];
+const defaults = () => [0, 1, 0, 2].map((phase) => ({ phase, minutes: minutes[phase] }));
+const prefix = 'pro_timers.pomodoro_';
 
-type Mode = 'pomodoro' | 'countdown';
-
-export class TimerPage implements Page {
+export class PomodoroPage implements Page {
+  readonly name = 'pomodoro';
   readonly immersive = false;
-  readonly name: Mode;
+  private sequence = readStored<Step[] | null>(prefix + 'sequence', null);
+  private index = readStored(prefix + 'phase', 0);
+  private duration = readStored(prefix + 'duration', 25 * 60_000);
+  private remaining = readStored(prefix + 'remaining', this.duration);
+  private deadline = readStored(prefix + 'running', false) ? readStored(prefix + 'deadline', 0) : 0;
+  private ticker = 0;
+  private ui: ReturnType<typeof workspace>;
 
-  private readonly root: HTMLElement;
-  private readonly pomodoro: boolean;
-  private display!: HTMLElement;
-  private phase!: HTMLElement;
-  private title!: HTMLElement;
-  private resetButton!: HTMLButtonElement;
-  private startPause!: HTMLButtonElement;
-  private skipButton!: HTMLButtonElement;
-  private presets!: HTMLElement;
-
-  private durationMillis: number;
-  private remainingMillis: number;
-  private deadlineMillis = 0;
-  private running = false;
-  private pomodoroPhase = 0;
-  private ticker: number | null = null;
-
-  constructor(root: HTMLElement, mode: Mode) {
-    this.root = root;
-    this.name = mode;
-    this.pomodoro = mode === 'pomodoro';
-    this.durationMillis = this.pomodoro ? 25 * 60_000 : 10 * 60_000;
-    this.remainingMillis = this.durationMillis;
-    this.build();
-    this.restore();
-    this.refresh();
-    if (isDesktop()) window.addEventListener('clockmods-alert', event => {
-      const alert = (event as CustomEvent<NativeAlert>).detail;
-      if (alert.kind !== this.name) return;
-      if (alert.deadline !== this.deadlineMillis) return;
-      this.running = false; this.remainingMillis = 0; this.onFinished();
-      if (this.pomodoro) this.advancePomodoro(); else this.persist();
-      this.refresh();
-    });
-  }
-
-  private get prefix(): string {
-    return this.pomodoro ? 'pro_timers.pomodoro_' : 'pro_timers.countdown_';
-  }
-
-  private build(): void {
-    this.root.classList.add('timer-page');
-    this.root.innerHTML = `
-      <div class="timer">
-        <h1 class="timer-title"></h1>
-        <div class="timer-phase"></div>
-        <div class="timer-display">00:00</div>
-        <div class="timer-actions">
-          <button type="button" class="m3-button m3-button--outlined" data-act="reset"></button>
-          <button type="button" class="m3-button m3-button--filled" data-act="toggle"></button>
-          <button type="button" class="m3-button m3-button--outlined" data-act="skip"></button>
-        </div>
-        <div class="timer-presets"></div>
-      </div>`;
-    this.title = this.root.querySelector('.timer-title')!;
-    this.phase = this.root.querySelector('.timer-phase')!;
-    this.display = this.root.querySelector('.timer-display')!;
-    this.resetButton = this.root.querySelector('[data-act="reset"]')!;
-    this.startPause = this.root.querySelector('[data-act="toggle"]')!;
-    this.skipButton = this.root.querySelector('[data-act="skip"]')!;
-    this.presets = this.root.querySelector('.timer-presets')!;
-
-    this.resetButton.addEventListener('click', () => this.reset());
-    this.startPause.addEventListener('click', () => this.toggle());
-    this.skipButton.hidden = !this.pomodoro;
-    this.skipButton.addEventListener('click', () => this.advancePomodoro());
-    this.phase.hidden = !this.pomodoro;
-    this.renderLabels();
-  }
-
-  private buildPresets(): void {
-    const minutes = this.pomodoro ? POMODORO_PRESETS : COUNTDOWN_PRESETS;
-    const buttons = minutes.map((value) => {
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.className = 'm3-button m3-button--outlined timer-preset';
-      button.textContent = t('timer_minutes', value);
-      button.addEventListener('click', () => this.setDuration(value * 60_000));
-      return button;
-    });
-    if (!this.pomodoro) {
-      const custom = document.createElement('button');
-      custom.type = 'button';
-      custom.className = 'm3-button m3-button--outlined timer-preset';
-      custom.textContent = t('timer_custom');
-      custom.addEventListener('click', () => this.showCustomDialog());
-      buttons.push(custom);
+  constructor(root: HTMLElement) {
+    if (!this.sequence?.length) {
+      this.sequence = defaults();
+      this.index = this.index === 2 ? 3 : this.index === 1 ? 1 : 0;
     }
-    this.presets.replaceChildren(...buttons);
-  }
-
-  start(): void {
-    if (this.ticker !== null) return;
-    this.ticker = window.setInterval(() => this.refresh(), TICK_MS);
-    this.refresh();
-  }
-
-  stop(): void {
-    if (this.ticker !== null) {
-      clearInterval(this.ticker);
-      this.ticker = null;
-    }
-    this.persist();
-  }
-
-  refreshSettings(): void {
-    this.renderLabels();
-    this.buildPresets();
-    this.refresh();
-  }
-
-  private renderLabels(): void {
-    this.title.textContent = t(this.pomodoro ? 'pro_page_pomodoro' : 'pro_page_countdown');
-    this.resetButton.textContent = t('timer_reset');
-    this.skipButton.textContent = t('timer_skip');
-  }
-
-  private setDuration(duration: number): void {
-    this.running = false;
-    this.durationMillis = duration;
-    this.remainingMillis = duration;
-    this.persist();
-    this.refresh();
-  }
-
-  private toggle(): void {
-    primeAudio();
-    if (isDesktop() && !this.running) void requestNotificationPermission();
-    if (this.running) {
-      this.remainingMillis = Math.max(0, this.deadlineMillis - Date.now());
-      this.running = false;
-    } else if (this.remainingMillis > 0) {
-      this.deadlineMillis = Date.now() + this.remainingMillis;
-      this.running = true;
-    }
-    this.persist();
-    this.refresh();
-  }
-
-  private reset(): void {
-    this.running = false;
-    if (this.pomodoro) {
-      this.pomodoroPhase = 0;
-      this.durationMillis = POMODORO_DURATIONS[0];
-    }
-    this.remainingMillis = this.durationMillis;
-    this.persist();
-    this.refresh();
-  }
-
-  private advancePomodoro(): void {
-    this.pomodoroPhase = (this.pomodoroPhase + 1) % POMODORO_DURATIONS.length;
-    this.durationMillis = POMODORO_DURATIONS[this.pomodoroPhase];
-    this.remainingMillis = this.durationMillis;
-    this.running = false;
-    this.persist();
-    this.refresh();
-  }
-
-  private refresh(): void {
-    if (this.running) {
-      this.remainingMillis = Math.max(0, this.deadlineMillis - Date.now());
-      if (this.remainingMillis === 0 && !isDesktop()) {
-        this.running = false;
-        this.onFinished();
-        if (this.pomodoro) this.advancePomodoro();
-        else this.persist();
-      }
-    }
-    const totalSeconds = Math.ceil(this.remainingMillis / 1000);
-    setAlignedTime(this.display, this.pomodoro
-      ? `${twoDigits(Math.floor(totalSeconds / 60))}:${twoDigits(totalSeconds % 60)}`
-      : `${twoDigits(Math.floor(totalSeconds / 3600))}:${twoDigits(
-          Math.floor(totalSeconds / 60) % 60
-        )}:${twoDigits(totalSeconds % 60)}`);
-    if (this.pomodoro) this.phase.textContent = this.phaseLabel();
-    this.startPause.textContent = t(this.running ? 'timer_pause' : 'timer_start');
-  }
-
-  private onFinished(): void {
-    playTimerTone();
-    vibrate([200, 120, 200]);
-    if (!isDesktop()) notify(t(this.pomodoro ? 'pomodoro_complete' : 'countdown_complete'), t('timer_complete_open'));
-  }
-
-  private phaseLabel(): string {
-    if (this.pomodoroPhase === 0) return t('pomodoro_focus');
-    return t(this.pomodoroPhase === 1 ? 'pomodoro_short_break' : 'pomodoro_long_break');
-  }
-
-  /** Hours/minutes/seconds entry, replacing the three NumberPickers. */
-  private showCustomDialog(): void {
-    const dialog = document.createElement('dialog');
-    dialog.className = 'timer-dialog';
-    const heading = document.createElement('h2');
-    heading.textContent = t('timer_custom_title');
-
-    const totalSeconds = Math.min(Math.floor(this.durationMillis / 1000), 99 * 3600 + 59 * 60 + 59);
-    const fields = [
-      { label: t('timer_hours'), max: 99, value: Math.floor(totalSeconds / 3600) },
-      { label: t('timer_minutes_unit'), max: 59, value: Math.floor(totalSeconds / 60) % 60 },
-      { label: t('timer_seconds'), max: 59, value: totalSeconds % 60 },
-    ].map((field) => {
-      const wrapper = document.createElement('label');
-      wrapper.className = 'timer-dialog-field';
-      const caption = document.createElement('span');
-      caption.textContent = field.label;
-      const input = document.createElement('input');
-      input.type = 'number';
-      input.min = '0';
-      input.max = String(field.max);
-      input.value = String(field.value);
-      input.inputMode = 'numeric';
-      wrapper.append(caption, input);
-      return { wrapper, input };
-    });
-
-    const row = document.createElement('div');
-    row.className = 'timer-dialog-row';
-    row.append(...fields.map((field) => field.wrapper));
-
-    const error = document.createElement('p');
-    error.className = 'timer-dialog-error';
-    error.hidden = true;
-    error.textContent = t('timer_custom_zero');
-
-    const actions = document.createElement('div');
-    actions.className = 'timer-dialog-actions';
-    const cancel = document.createElement('button');
-    cancel.className = 'm3-button m3-button--text';
-    cancel.textContent = t('cancel');
-    cancel.addEventListener('click', () => dialog.close());
-    const apply = document.createElement('button');
-    apply.className = 'm3-button m3-button--filled';
-    apply.textContent = t('apply');
-    apply.addEventListener('click', () => {
-      const duration = customDurationMillis(
-        Number(fields[0].input.value),
-        Number(fields[1].input.value),
-        Number(fields[2].input.value)
-      );
-      if (duration === 0) {
-        error.hidden = false;
-        return;
-      }
-      this.setDuration(duration);
-      dialog.close();
-    });
-    actions.append(cancel, apply);
-
-    dialog.append(heading, row, error, actions);
-    dialog.addEventListener('close', () => dialog.remove());
-    document.body.appendChild(dialog);
-    dialog.showModal();
-  }
-
-  private restore(): void {
-    this.durationMillis = readNumber(
-      `${this.prefix}duration`,
-      this.pomodoro ? POMODORO_DURATIONS[0] : 10 * 60_000
+    if (!this.sequence[this.index]) this.index = 0;
+    this.ui = workspace(
+      root,
+      () => this.select(0),
+      () => this.toggle(),
+      () => this.select(this.index + 1),
+      'timer_skip',
     );
-    this.remainingMillis = readNumber(`${this.prefix}remaining`, this.durationMillis);
-    this.deadlineMillis = readNumber(`${this.prefix}deadline`, 0);
-    this.running = readString(`${this.prefix}running`) === 'true';
-    this.pomodoroPhase = readNumber(`${this.prefix}phase`, 0);
+    this.save();
+    window.addEventListener('storage', (event) => {
+      if (!event.key?.startsWith(prefix)) return;
+      this.sequence = readStored(prefix + 'sequence', this.steps);
+      this.index = readStored(prefix + 'phase', 0);
+      this.duration = readStored(prefix + 'duration', this.steps[this.index].minutes * 60_000);
+      this.remaining = readStored(prefix + 'remaining', this.duration);
+      this.deadline = readStored(prefix + 'running', false)
+        ? readStored(prefix + 'deadline', 0)
+        : 0;
+      this.arm();
+      this.render();
+    });
+    this.refreshSettings();
   }
 
-  private persist(): void {
-    if (isDesktop()) syncTimer(this.name, this.running ? this.deadlineMillis : null);
-    writeValue(`${this.prefix}duration`, this.durationMillis);
-    writeValue(`${this.prefix}remaining`, this.remainingMillis);
-    writeValue(`${this.prefix}deadline`, this.deadlineMillis);
-    writeValue(`${this.prefix}running`, this.running);
-    writeValue(`${this.prefix}phase`, this.pomodoroPhase);
+  get timingActive() {
+    return this.deadline > Date.now();
   }
-}
-
-function readString(key: string): string | null {
-  try {
-    return localStorage.getItem(key);
-  } catch {
-    return null;
+  timingStatus() {
+    if (!this.timingActive) return [];
+    const seconds = Math.ceil((this.deadline - Date.now()) / 1000);
+    return [
+      t(labels[this.steps[this.index].phase]) +
+        ' ' +
+        twoDigits(Math.floor(seconds / 60)) +
+        ':' +
+        twoDigits(seconds % 60),
+    ];
   }
-}
+  private get steps() {
+    return this.sequence!;
+  }
+  private save() {
+    writeStored(prefix + 'sequence', this.steps);
+    writeStored(prefix + 'phase', this.index);
+    writeStored(prefix + 'remaining', this.remaining);
+    writeStored(prefix + 'duration', this.duration);
+    writeStored(prefix + 'running', Boolean(this.deadline));
+    writeStored(prefix + 'deadline', this.deadline);
+    this.arm();
+  }
+  private arm() {
+    window.dispatchEvent(new Event('clockmods-timing-change'));
+    const deadline = this.deadline;
+    arm(
+      this.name,
+      deadline,
+      () => {
+        if (
+          !readStored(prefix + 'running', !!this.deadline) ||
+          readStored(prefix + 'deadline', this.deadline) !== deadline
+        )
+          return;
+        const label = t(labels[this.steps[this.index].phase]);
+        const seconds = Math.ceil(this.duration / 1000);
+        this.select(this.index + 1);
+        remind({
+          id: this.name,
+          title: t('pro_page_pomodoro'),
+          phase: label,
+          detail: twoDigits(Math.floor(seconds / 60)) + ':' + twoDigits(seconds % 60),
+          dismissKey: 'pomodoro_dismiss',
+          actionLabel: t('pomodoro_next'),
+          action: () => this.startNext(),
+        });
+      },
+      Date.now,
+      undefined,
+      { title: t('pomodoro_complete'), body: t(labels[this.steps[this.index].phase]) },
+    );
+  }
 
-function readNumber(key: string, fallback: number): number {
-  const value = readString(key);
-  if (value === null) return fallback;
-  const parsed = Number(value);
-  return Number.isFinite(parsed) ? parsed : fallback;
-}
+  private select(index: number) {
+    dismissReminder(this.name);
+    this.index = index % this.steps.length;
+    this.deadline = 0;
+    this.duration = this.steps[this.index].minutes * 60_000;
+    this.remaining = this.duration;
+    this.save();
+    this.render();
+  }
 
-function writeValue(key: string, value: number | boolean): void {
-  try {
-    localStorage.setItem(key, String(value));
-  } catch {
-    /* storage unavailable */
+  startNext() {
+    if (!this.deadline) this.toggle();
+  }
+
+  private toggle() {
+    dismissReminder(this.name);
+    if (this.deadline) {
+      this.remaining = Math.max(0, this.deadline - Date.now());
+      if (!this.remaining) return;
+      this.deadline = 0;
+    } else if (this.remaining > 0) {
+      enableReminders();
+      this.deadline = Date.now() + this.remaining;
+    }
+    this.save();
+    this.render();
+  }
+
+  private render() {
+    const seconds = Math.max(
+      0,
+      Math.ceil((this.deadline ? this.deadline - Date.now() : this.remaining) / 1000),
+    );
+    rollingTime(
+      this.ui.display,
+      twoDigits(Math.floor(seconds / 60)) + ':' + twoDigits(seconds % 60),
+    );
+    this.ui.phase.textContent = t(labels[this.steps[this.index].phase]);
+    this.ui.update(!!this.deadline);
+  }
+  start() {
+    this.stop();
+    this.ticker = window.setInterval(() => this.render(), 200);
+    this.render();
+  }
+  stop() {
+    clearInterval(this.ticker);
+  }
+  refreshSettings() {
+    this.ui.details.replaceChildren(
+      button(t('pomodoro_edit_sequence'), () => this.editSequence(), 'sequence-chip'),
+    );
+    this.render();
+  }
+
+  private editSequence() {
+    let draft = this.steps.map((step) => ({ ...step }));
+    const { body, actions } = toolDialog(t('pomodoro_edit_sequence'), t('apply'), () => {
+      this.sequence = draft;
+      this.select(0);
+    });
+    const add = button(t('pomodoro_add_step'), () => {
+      draft.push({ phase: 0, minutes: 25 });
+      render();
+    });
+    actions.prepend(
+      add,
+      button(t('timer_reset'), () => {
+        draft = defaults();
+        render();
+      }),
+    );
+    let dragged = -1;
+    function move(from: number, to: number) {
+      if (from < 0 || to < 0 || to >= draft.length || from === to) return;
+      draft.splice(to, 0, draft.splice(from, 1)[0]);
+      render();
+    }
+    function render() {
+      add.disabled = draft.length >= 15;
+      body.replaceChildren(
+        ...draft.map((step, index) => {
+          const row = element('div', 'sequence-step');
+          row.dataset.phase = String(step.phase);
+          const handle = iconButton(t('pomodoro_drag'), 'drag', () => {});
+          handle.draggable = true;
+          handle.ondragstart = () => {
+            dragged = index;
+          };
+          handle.ondragend = () => {
+            dragged = -1;
+          };
+          row.ondragover = (e) => e.preventDefault();
+          row.ondrop = (e) => {
+            e.preventDefault();
+            move(dragged, index);
+            dragged = -1;
+          };
+          handle.onkeydown = (e) => {
+            if (!['ArrowUp', 'ArrowDown'].includes(e.key)) return;
+            e.preventDefault();
+            const target = Math.min(
+              draft.length - 1,
+              Math.max(0, index + (e.key === 'ArrowUp' ? -1 : 1)),
+            );
+            move(index, target);
+            body.children[target].querySelector('button')?.focus();
+          };
+          handle.onpointerdown = (e) => {
+            if (e.pointerType === 'mouse') return;
+            handle.setPointerCapture(e.pointerId);
+            handle.onpointerup = (up) => {
+              const target = document
+                .elementFromPoint(up.clientX, up.clientY)
+                ?.closest('.sequence-step');
+              if (target) move(index, Array.from(body.children).indexOf(target));
+            };
+          };
+          const phase = element('select');
+          phase.setAttribute('aria-label', t('pro_page_pomodoro'));
+          labels.forEach((key, id) => phase.add(new Option(t(key), String(id))));
+          phase.value = String(step.phase);
+          phase.onchange = () => {
+            step.phase = Number(phase.value);
+            step.minutes = minutes[step.phase];
+            render();
+          };
+          const duration = element('select');
+          duration.setAttribute('aria-label', t('pomodoro_duration'));
+          for (let n = 3; n <= 60; n++) duration.add(new Option(t('timer_minutes', n), String(n)));
+          duration.value = String(step.minutes);
+          duration.onchange = () => {
+            step.minutes = Number(duration.value);
+          };
+          const remove = iconButton(t('pomodoro_remove_step'), 'remove', () => {
+            draft.splice(index, 1);
+            render();
+          });
+          remove.disabled = draft.length <= 2;
+          row.append(handle, phase, duration, remove);
+          return row;
+        }),
+      );
+    }
+    render();
   }
 }

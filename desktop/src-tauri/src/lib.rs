@@ -70,12 +70,19 @@ fn schedule_timer(
     state: State<Runtime>,
     kind: String,
     deadline: Option<i64>,
-) -> Result<(), String> {
+    description: Option<scheduler::ReminderText>,
+) -> Result<Option<i64>, String> {
     state
         .scheduler
         .lock()
         .map_err(|e| e.to_string())?
-        .update(|s| s.timer(&kind, deadline, Local::now().timestamp_millis()))
+        .update(|s| {
+            s.timer(&kind, deadline, Local::now().timestamp_millis())?;
+            if let (Some(_), Some(text)) = (deadline, description) {
+                s.descriptions.insert(kind, text);
+            }
+            Ok(deadline)
+        })
 }
 #[tauri::command]
 fn schedule_alarm(
@@ -178,7 +185,11 @@ fn open_widget(app: &tauri::AppHandle, widget: &Widget) -> Result<(), String> {
     Ok(())
 }
 #[tauri::command]
-fn save_widget(app: tauri::AppHandle, state: State<Runtime>, widget: Widget) -> Result<(), String> {
+async fn save_widget(
+    app: tauri::AppHandle,
+    state: State<'_, Runtime>,
+    widget: Widget,
+) -> Result<(), String> {
     widget.validate()?;
     let mut widgets = state.widgets.lock().map_err(|e| e.to_string())?;
     if widgets.len() >= 16 && !widgets.contains_key(&widget.id) {
@@ -224,6 +235,16 @@ fn quit_application(app: tauri::AppHandle) {
     app.exit(0);
 }
 #[tauri::command]
+fn timing_status(app: tauri::AppHandle, title: String) {
+    if let Some(tray) = app.tray_by_id("main") {
+        let tip: String = title.chars().take(100).collect();
+        let _ = tray.set_tooltip(Some(tip));
+    }
+    if let Some(window) = app.get_webview_window("main") {
+        let _ = window.set_title(&title);
+    }
+}
+#[tauri::command]
 fn desktop_info() -> serde_json::Value {
     serde_json::json!({"os":std::env::consts::OS,"arch":std::env::consts::ARCH,"smoke":std::env::var_os("CLOCKMODS_SMOKE").is_some()})
 }
@@ -251,6 +272,7 @@ pub fn run() {
             save_widget,
             remove_widget,
             desktop_info,
+            timing_status,
             quit_application,
             smoke_result,
             network::desktop_http
@@ -282,7 +304,7 @@ pub fn run() {
             )?;
             let menu = Menu::with_items(app, &[&show, &quit])?;
             // A missing tray must not leave an invisible process with no way back.
-            let tray = TrayIconBuilder::new()
+            let tray = TrayIconBuilder::with_id("main")
                 .icon(app.default_window_icon().unwrap().clone())
                 .tooltip("ClockMods")
                 .menu(&menu)
@@ -350,16 +372,19 @@ pub fn run() {
                 };
                 for alert in due {
                     let title = match alert.kind.as_str() {
-                        "alarm" => "ClockMods · Alarm / 闹钟",
+                        kind if kind == "alarm" || kind.starts_with("alarm-") => "ClockMods · Alarm / 闹钟",
                         "pomodoro" => "ClockMods · Pomodoro / 番茄钟",
                         _ => "ClockMods · Countdown / 倒计时",
                     };
-                    let _ = handle
-                        .notification()
-                        .builder()
-                        .title(title)
-                        .body("Time is up · 时间到了")
-                        .show();
+                    // System toasts can escape the private desktop used for smoke tests.
+                    if std::env::var_os("CLOCKMODS_SMOKE").is_none() {
+                        let _ = handle
+                            .notification()
+                            .builder()
+                            .title(alert.text.as_ref().map_or(title, |t| t.title.as_str()))
+                            .body(alert.text.as_ref().map_or("Time is up · 时间到了", |t| t.body.as_str()))
+                            .show();
+                    }
                     reveal(&handle);
                     let _ = handle.emit("desktop-alert", &alert);
                 }
