@@ -60,7 +60,7 @@ ClockMods Web 把时钟、日历和常用计时工具放进浏览器。电脑、
 
 ## 开始体验
 
-1. 在现代浏览器中打开已部署的站点；自行部署可参考 [部署与配置说明](docs/product-development-guide.md)。
+1. 在现代浏览器中打开 [ClockMods Web](https://heyiwf.github.io/ClockMods/)。自行部署可参考 [部署与配置说明](docs/product-development-guide.md)。
 2. 双击时钟或点击设置按钮，挑选主题、背景与字体，点击“应用”。
 3. 用导航切换工具页，按需要开启天气或添加世界时钟城市。
 4. 浏览器提供安装入口时，可将站点添加到桌面，方便下次打开。
