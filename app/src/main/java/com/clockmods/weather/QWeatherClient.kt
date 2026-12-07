@@ -19,7 +19,13 @@ class QWeatherClient @JvmOverloads constructor(context: Context, private val hos
     @Throws(Exception::class) fun fetchLocation(locationId: String, city: String, district: String) = fetchNow(locationId, city, district, Double.NaN, Double.NaN, false)
     @Throws(Exception::class) fun fetchLocation(locationId: String, city: String, district: String, latitude: Double, longitude: Double, detailed: Boolean) = fetchNow(locationId, city, district, latitude, longitude, detailed)
     @Throws(Exception::class) fun fetchDaily(latitude: Double, longitude: Double): WeatherModels.DailyForecastData { val location = getLocation(latitude, longitude); return fetchDailyLocation(location.getString("id"), location.optString("adm2", ""), location.optString("name", "")) }
-    @Throws(Exception::class) fun fetchDailyLocation(locationId: String, city: String, district: String) = parseDailyForecast(request("/v7/weather/3d?location=${urlEncode(locationId)}&lang=$lang"), locationId, city, district, System.currentTimeMillis())
+    @JvmOverloads
+    @Throws(Exception::class)
+    fun fetchDailyLocation(locationId: String, city: String, district: String, extended: Boolean = false): WeatherModels.DailyForecastData {
+        val days = if (extended) "7d" else "3d"
+        val body = request("/v7/weather/$days?location=${urlEncode(locationId)}&lang=$lang")
+        return parseDailyForecast(body, locationId, city, district, System.currentTimeMillis())
+    }
     private fun fetchNow(locationId: String, city: String, district: String, latitude: Double, longitude: Double, detailed: Boolean): WeatherModels.WeatherDisplayData { val now = request("/v7/weather/now?location=${urlEncode(locationId)}&lang=$lang").getJSONObject("now"); return WeatherModels.WeatherDisplayData(locationId, city, district, now.optString("text", ""), now.optString("icon", ""), now.optString("temp", "--"), System.currentTimeMillis(), if (detailed) buildDetail(now, latitude, longitude) else null) }
     private fun buildDetail(now: JSONObject, latitude: Double, longitude: Double): WeatherModels.WeatherDetail { val warning = if (!latitude.isNaN() && !longitude.isNaN()) fetchWarning(latitude, longitude) else null; val aqi: Array<String?> = if (!latitude.isNaN() && !longitude.isNaN()) fetchAirQuality(latitude, longitude) else arrayOfNulls(2); return WeatherModels.WeatherDetail(now.optString("feelsLike", ""), now.optString("humidity", ""), now.optString("windDir", ""), now.optString("windScale", ""), now.optString("precip", ""), warning, aqi[0], aqi[1]) }
     private fun fetchWarning(latitude: Double, longitude: Double): String? = try { formatWarnings(requestRaw("/weatheralert/v1/current/${formatCoordinate(latitude)}/${formatCoordinate(longitude)}?lang=$lang").optJSONArray("alerts"), lang) } catch (_: Exception) { null }

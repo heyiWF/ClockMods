@@ -383,11 +383,12 @@ export async function fetchDailyByLocationId(
   locationId: string,
   city: string,
   district: string,
-  nowSeconds: number
+  nowSeconds: number,
+  days: 3 | 7 = 3
 ): Promise<DailyForecastData> {
   const body = await request(
     config,
-    `/v7/weather/3d?location=${encodeURIComponent(locationId)}&lang=${config.lang}`,
+    `/v7/weather/${days}d?location=${encodeURIComponent(locationId)}&lang=${config.lang}`,
     nowSeconds
   );
   return parseDailyForecast(body, locationId, city, district, Date.now());

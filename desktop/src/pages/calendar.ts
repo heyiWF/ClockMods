@@ -295,8 +295,15 @@ export class CalendarPage implements Page {
     target.replaceChildren(...parts);
   }
 
+  private weatherDate = '';
+
   private updateTime(): void {
     const fields = this.today();
+    const key = dateKey(fields.year, fields.month0, fields.day);
+    if (key !== this.weatherDate) {
+      this.weatherDate = key;
+      if (this.lastForecast.data) this.bindForecast(this.lastForecast);
+    }
     const use24Hour = this.settings.isUse24Hour();
     let hour = use24Hour ? fields.hour : fields.hour % 12;
     if (!use24Hour && hour === 0) hour = 12;

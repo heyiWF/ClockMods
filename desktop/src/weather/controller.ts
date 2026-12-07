@@ -13,6 +13,7 @@ import { timeSource } from '../core/time-source';
 import { zonedFields } from '../core/zoned-time';
 import {
   FORECAST_MAX_AGE_MS,
+  coversForecastWindow,
   getCachedForecast,
   getCachedWeather,
   saveForecast,
@@ -45,6 +46,25 @@ function currentConfig(): QWeatherConfig {
 
 function nowSeconds(): number {
   return Math.floor(timeSource.now() / 1000);
+}
+
+/** First instant of the next displayed date, including short and long DST days. */
+function nextMidnight(now: number, zone: string): number {
+  const today = zonedFields(now, zone);
+  let low = now;
+  let high = now + 48 * 60 * 60 * 1000;
+  while (high - low > 1) {
+    const mid = Math.floor((low + high) / 2);
+    const date = zonedFields(mid, zone);
+    if (date.day === today.day && date.month0 === today.month0 && date.year === today.year) low = mid;
+    else high = mid;
+  }
+  return high;
+}
+
+function delayUntilMidnight(): number {
+  const now = timeSource.now();
+  return nextMidnight(now, prefs.getTimeZoneId()) - now;
 }
 
 function describeError(error: unknown): string {
@@ -135,7 +155,7 @@ export class WeatherController {
     if (!this.running) return;
     const maxAge = this.intervalMinutes * 60 * 1000;
     const age = cached ? Date.now() - cached.updatedAt : Number.POSITIVE_INFINITY;
-    if (!force && cached && age < maxAge) {
+    if (!force && cached && age >= 0 && age < maxAge && timeSource.now() < nextMidnight(timeSource.now() - age, prefs.getTimeZoneId())) {
       this.schedule(maxAge - age);
       return;
     }
@@ -229,7 +249,7 @@ export class WeatherController {
   private schedule(delay: number): void {
     this.clearTimer();
     if (!this.running) return;
-    this.timer = window.setTimeout(() => this.refreshNow(), Math.max(1000, delay));
+    this.timer = window.setTimeout(() => this.refreshNow(), Math.max(1, Math.min(delay, delayUntilMidnight())));
   }
 
   private clearTimer(): void {
@@ -297,7 +317,7 @@ export class DailyForecastController {
     const generation = ++this.generation;
     const manual = isManualLocation();
     try {
-      const data = manual
+      let data = manual
         ? await fetchDailyByLocationId(
             currentConfig(),
             prefs.getWeatherLocationId(),
@@ -307,10 +327,24 @@ export class DailyForecastController {
           )
         : await this.fetchAutomatic();
       if (!this.running || generation !== this.generation) return;
+      const coversToday = (forecast: typeof data) =>
+        coversForecastWindow(forecast, timeSource.now(), prefs.getTimeZoneId());
+      if (!coversToday(data)) {
+        // Around midnight the provider may still start its three-day response yesterday.
+        try {
+          const extended = await fetchDailyByLocationId(
+            currentConfig(), data.locationId, data.city, data.district, nowSeconds(), 7
+          );
+          if (coversToday(extended)) data = extended;
+        } catch {
+          // Keep the dated rows we did receive and retry the missing day shortly.
+        }
+        if (!this.running || generation !== this.generation) return;
+      }
       saveForecast(data, manual ? WEATHER_LOCATION_MANUAL : WEATHER_LOCATION_AUTOMATIC);
       this.hasData = true;
       this.listener({ status: 'success', data, message: null });
-      this.schedule(this.nextRefreshDelay(data.updatedAt));
+      this.schedule(coversToday(data) ? this.nextRefreshDelay(data.updatedAt) : FORECAST_RETRY_MS);
     } catch (error) {
       if (!this.running || generation !== this.generation) return;
       // A failed background refresh keeps the forecast already on screen and retries later.
@@ -323,7 +357,7 @@ export class DailyForecastController {
         data: null,
         message: t('forecast_fetch_failed', describeError(error)),
       });
-      this.schedule(FORECAST_MAX_AGE_MS);
+      this.schedule(FORECAST_RETRY_MS);
     }
   }
 
@@ -337,22 +371,14 @@ export class DailyForecastController {
     );
   }
 
-  /** Refresh when the cache ages out, or at the next local midnight — whichever comes first. */
   private nextRefreshDelay(updatedAt: number): number {
-    const now = Date.now();
-    const ageDelay = Math.max(1000, FORECAST_MAX_AGE_MS - (now - updatedAt));
-    const zone = prefs.getTimeZoneId();
-    const fields = zonedFields(now, zone);
-    const millisIntoDay =
-      ((fields.hour * 60 + fields.minute) * 60 + fields.second) * 1000 + (now % 1000);
-    const untilMidnight = Math.max(1000, 24 * 60 * 60 * 1000 - millisIntoDay);
-    return Math.min(ageDelay, untilMidnight);
+    return Math.max(1000, FORECAST_MAX_AGE_MS - (Date.now() - updatedAt));
   }
 
   private schedule(delay: number): void {
     this.clearTimer();
     if (!this.running) return;
-    this.timer = window.setTimeout(() => this.refreshNow(), Math.max(1000, delay));
+    this.timer = window.setTimeout(() => this.refreshNow(), Math.max(1, Math.min(delay, delayUntilMidnight())));
   }
 
   private clearTimer(): void {
