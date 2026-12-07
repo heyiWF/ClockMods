@@ -1,3 +1,4 @@
+import { applyChineseFont } from './theme-font';
 import { drawChimeEffect, easeOutQuint, smoothStep } from './chime-effects';
 import { CharacterLine, measureColonShift } from './clock-face';
 /**
@@ -100,6 +101,7 @@ export class HourlyChime {
     const canvas = document.createElement('canvas');canvas.className='chime-canvas';
     const label = document.createElement('div');
     label.className = 'chime-text';
+    void applyChineseFont(label, prefs, prefs.getClockTheme());
     new CharacterLine(label).setText(text,{animate:false,transition:'fade',colonVisible:true});
     label.style.fontFamily = fontStack(prefs.getFontFamily());
     label.style.fontWeight = String(prefs.getFontWeight());

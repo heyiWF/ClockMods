@@ -18,8 +18,8 @@ vi.mock('../src/core/prefs', () => ({
 }));
 vi.mock('../src/core/i18n', () => ({ apiLang: () => 'zh', t: (key: string) => key }));
 vi.mock('../src/core/time-source', () => ({ timeSource: { now: () => Date.now() } }));
-vi.mock('../src/core/zoned-time', () => ({ zonedFields: () => ({ hour: 12, minute: 0, second: 0 }) }));
-vi.mock('../src/weather/cache', () => ({
+vi.mock('../src/weather/cache', async (original) => ({
+  ...await original<typeof import('../src/weather/cache')>(),
   FORECAST_MAX_AGE_MS: 3600000, getCachedWeather: () => null, getCachedForecast: () => null,
   saveWeather: mocks.saveWeather, saveForecast: mocks.saveForecast,
 }));
@@ -37,7 +37,13 @@ function deferred<T>() {
 }
 const flush = async () => { for (let i = 0; i < 8; i++) await Promise.resolve(); };
 const data = (id: string) => ({ locationId: id, city: '', district: '', updatedAt: Date.now(),
-  text: '晴', icon: '100', temperature: '25', detail: null, entries: [] });
+  text: '晴', icon: '100', temperature: '25', detail: null, entries: Array.from({ length: 5 }, (_, index) => {
+    const date = new Date();
+    date.setDate(date.getDate() + index - 1);
+    return { fxDate: [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'),
+      String(date.getDate()).padStart(2, '0')].join('-'),
+      tempMin: '', tempMax: '', iconDay: '', textDay: '', windDirDay: '', windScaleDay: '', humidity: '' };
+  }) });
 
 beforeEach(() => {
   vi.useFakeTimers(); vi.clearAllMocks(); mocks.mode = 'manual';
@@ -85,3 +91,43 @@ for (const kind of ['weather', 'forecast'] as const) {
     });
   });
 }
+
+it('requests current weather and fills the new third date at midnight', async () => {
+  vi.setSystemTime(new Date(2026, 11, 31, 23, 59, 55));
+  const yesterday = data('city');
+  yesterday.entries = yesterday.entries.slice(1, 4);
+  mocks.weather.mockResolvedValue(yesterday);
+  mocks.forecast.mockResolvedValueOnce(yesterday).mockResolvedValueOnce(yesterday)
+    .mockImplementationOnce(async () => data('extended'));
+  const listener = vi.fn();
+  const weather = new WeatherController(vi.fn());
+  const forecast = new DailyForecastController(listener);
+  weather.start(60);
+  forecast.start();
+  await flush();
+  await vi.advanceTimersByTimeAsync(5000);
+  expect(mocks.weather).toHaveBeenCalledTimes(2);
+  expect(mocks.forecast).toHaveBeenCalledTimes(3);
+  expect(mocks.forecast.mock.calls[2]).toEqual([expect.anything(), 'city', '', '', expect.any(Number), 7]);
+  const rows = listener.mock.calls[listener.mock.calls.length - 1][0].data.entries;
+  expect(rows.map((row: {fxDate: string}) => row.fxDate)).toContain('2027-01-03');
+  weather.stop();
+  forecast.stop();
+});
+
+it('keeps partial rows when the extended request fails and retries in five minutes', async () => {
+  vi.setSystemTime(new Date(2027, 0, 1, 0, 0));
+  const partial = data('city');
+  partial.entries = partial.entries.slice(0, 3);
+  mocks.forecast.mockResolvedValueOnce(partial).mockRejectedValueOnce(new Error('offline'))
+    .mockResolvedValueOnce(data('city'));
+  const listener = vi.fn();
+  const controller = new DailyForecastController(listener);
+  controller.start();
+  await flush();
+  expect(listener.mock.calls[listener.mock.calls.length - 1][0].data).toEqual(partial);
+  await vi.advanceTimersByTimeAsync(5 * 60 * 1000);
+  expect(listener.mock.calls[listener.mock.calls.length - 1][0].data.entries).toHaveLength(5);
+  expect(mocks.forecast).toHaveBeenCalledTimes(3);
+  controller.stop();
+});

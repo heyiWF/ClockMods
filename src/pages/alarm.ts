@@ -1,3 +1,4 @@
+import { materialIcon } from '../ui/material-icons';
 import { t, intlLocale } from '../core/i18n';
 import { prefs } from '../core/prefs';
 import { newAlarm, nextDate, nextAlarm, type Alarm } from '../core/alarm-plan';
@@ -217,7 +218,7 @@ export class AlarmPage implements Page {
   }
   stop() {}
   refreshSettings() {
-    this.add.textContent = '+ ' + t('alarm_add');
+    this.add.replaceChildren(materialIcon('import_ic_add'), t('alarm_add'));
     this.render();
   }
 }

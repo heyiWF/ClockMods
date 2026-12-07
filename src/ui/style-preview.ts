@@ -105,7 +105,10 @@ export class StylePreview {
         const id = isCalendar ? settings.getUltimateOptions().calendarTheme : settings.getClockTheme();
         const font = settings.getFontFamily(id), weight = settings.getFontWeight(id);
         // Each document owns its font set; load both before the real renderer measures text.
-        await Promise.all([ensureFontLoaded(font,weight), ensureFontLoaded(font,weight,doc)]);
+        await Promise.all([
+          ensureFontLoaded(font, weight), ensureFontLoaded(font, weight, doc),
+          ensureFontLoaded(settings.getChineseFont(id), settings.getChineseWeight(id)),
+        ]);
         if (this.disposed) break;
         for (const name of ['clock','calendar']) doc.querySelector('[data-page="' + name + '"]')!.classList.toggle('is-active', (name === 'calendar') === isCalendar);
         if (isCalendar) this.calendar!.refreshSettings(); else await this.clock!.refreshSettings();

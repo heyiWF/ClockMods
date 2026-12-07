@@ -13,7 +13,7 @@ import { CLOCK_THEMES, clockTheme } from './clock-themes';
  * kept in local storage only, never sent anywhere but to the weather endpoint.
  */
 import { DEFAULT_PATTERN_CN, DEFAULT_PATTERN_EN, isValidPattern } from '../format/date-formatter';
-import { normalizeFontFamily, nearestWeight } from './fonts';
+import { normalizeFontFamily, normalizeChineseFont, nearestWeight } from './fonts';
 import { TIME_ZONE_FOLLOW_SYSTEM } from './timezone';
 
 export const MODE_THEME = 'theme';
@@ -355,6 +355,10 @@ export const prefs = {
   clearThemeOverrides: (): void => {
     for (const theme of [...CLOCK_THEMES, ...CALENDAR_IDS.map(id => ({id}))]) {
       for (const key of ['font_family','font_weight','bold_text','time_font_scale','date_font_scale','web_supporting_scale','web_theme_auto_ink','web_card_shadow','date_font_size_px','supporting_font_size_px']) store.remove(scopeKey(key, theme.id));
+      for (const language of [LANGUAGE_SIMPLIFIED, LANGUAGE_TRADITIONAL]) {
+        store.remove(scopeKey('chinese_font_' + language, theme.id));
+        store.remove(scopeKey('chinese_weight_' + language, theme.id));
+      }
       store.remove('web_palette__' + theme.id);
       store.remove('web_glass__' + theme.id);
       store.remove('web_weather_transition__' + theme.id);
@@ -428,6 +432,15 @@ export const prefs = {
   isBoldText: (id: string = prefs.getClockTheme()): boolean => store.bool(scopeKey(K.boldText, id), DEFAULT_BOLD_TEXT),
   setBoldText: (value: boolean, id: string = prefs.getClockTheme()): void => store.write(scopeKey(K.boldText, id), String(value)),
 
+  getChineseFont: (id: string = prefs.getClockTheme(), language: string = prefs.getClockLanguage()): string =>
+    normalizeChineseFont(store.string(scopeKey('chinese_font_' + language, id), 'system')),
+  getChineseWeight: (id: string = prefs.getClockTheme(), language: string = prefs.getClockLanguage()): number =>
+    nearestWeight(prefs.getChineseFont(id, language), store.int(scopeKey('chinese_weight_' + language, id), 400)),
+  setChineseFont: (id: string, language: string, family: string, weight: number): void => {
+    const normalized = normalizeChineseFont(family);
+    store.write(scopeKey('chinese_font_' + language, id), normalized);
+    store.write(scopeKey('chinese_weight_' + language, id), String(nearestWeight(normalized, weight)));
+  },
   getFontFamily: (id: string = prefs.getClockTheme()): string => normalizeFontFamily(store.string(scopeKey(K.fontFamily, id), DEFAULT_FONT_FAMILY)),
   setFontFamily: (family: string, id: string = prefs.getClockTheme()): void => store.write(scopeKey(K.fontFamily, id), normalizeFontFamily(family)),
 

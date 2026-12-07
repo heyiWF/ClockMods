@@ -1,3 +1,4 @@
+import { chineseFontControls } from '../ui/chinese-font-controls';
 import { alarmSettings } from '../ui/alarm-settings';
 import { automaticScaleRow } from '../ui/controls';
 import { materialIcon } from '../ui/material-icons';
@@ -145,6 +146,7 @@ class SettingsPanel {
     this.captureTypography(); this.activeTheme=id;
     const v=this.typography.get(id) ?? {font:this.resetThemes?'system':prefs.getFontFamily(id),bold:!this.resetThemes&&prefs.isBoldText(id),weight:this.resetThemes?400:prefs.getFontWeight(id),time:this.resetThemes ? 0:prefs.getFontScaleSetting('time',id),date:secondarySizeValue('date',id,this.resetThemes),transition:this.resetThemes?'fade':prefs.getTimeTransition(id),animate:this.resetThemes||prefs.isAnimateTimeChanges(id)};
     const c=this.controls;setFontSelection(c.fontFamily,v.font);c.boldText.input.checked=v.bold;c.fontWeight.set(v.font,v.weight);setSlider(c.timeSize,v.time);c.dateSize.setTheme(id,v.date);c.transition.value=v.transition;c.animate.input.checked=v.animate;
+    c.chinese.select(id, this.selectedLanguage);
     this.ultimate.changeTheme(id);
     for(const row of [c.blinkColon.row,c.portraitStacked.row,c.smallSeconds.row,c.dualLine.row]) row.hidden=id!=='classic';
     c.transition.disabled=id==='digital.grid'||!c.animate.input.checked;c.animate.row.hidden=id==='digital.grid';
@@ -205,6 +207,7 @@ class SettingsPanel {
   private previewDraft(): PreviewDraft {
     const c = this.controls, extra = this.ultimate.previewSettings();
     const typography: Partial<typeof prefs> = this.previewCategory === 1 || this.previewCategory === 5 ? extra : {
+      getChineseFont:c.chinese.getChineseFont, getChineseWeight:c.chinese.getChineseWeight,
       getFontFamily:()=>c.fontFamily.value,getFontWeight:()=>c.fontWeight.value(),hasFontWeight:()=>true,
       isBoldText:()=>c.fontWeight.value()>=700,getTimeFontScale:()=>+c.timeSize.input.value/100 || .88,getDateFontScale:()=>c.dateSize.value()/100 || .55,getDateFontSize:()=>c.dateSize.value(),
     };
@@ -273,6 +276,7 @@ class SettingsPanel {
       scheduleDim: switchRow(t('schedule_dim_background'), prefs.isScheduleDimBackground()),
       dimStart: timeButton(t('dim_start_time'), prefs.getDimStartMinutes()),
       dimEnd: timeButton(t('dim_end_time'), prefs.getDimEndMinutes()),
+      chinese: chineseFontControls(this.activeTheme),
       fontPicker: font.row,
       fontFamily: font.input,
       fontWeight: fontWeightControl(prefs.isClockUseEnglish()?'Font weight':'字重',prefs.getFontFamily(),prefs.getFontWeight()),
@@ -458,9 +462,10 @@ class SettingsPanel {
       card(t('background_settings_group'), c.modeGroup.row, colorControls, imageControls),
       card(
         t('font_settings_group'),
-        subLabel(t('font_family')),
+        subLabel(prefs.isClockUseEnglish() ? 'Western font' : '西文字体'),
         c.fontPicker,
         c.fontWeight.row,
+        c.chinese.row,
         subLabel(t('time_font_settings')),
         c.timeSize.row,
         subLabel(t('font_color')),
@@ -515,6 +520,8 @@ class SettingsPanel {
     c.language.onChange((language) => {
       this.captureDateSection();
       this.selectedLanguage = language;
+      c.chinese.select(this.activeTheme, language);
+      this.ultimate.setLanguage(language);
       this.dateSectionEnglish = language === LANGUAGE_ENGLISH;
       this.rebuildDateFormat();
     });
@@ -590,7 +597,7 @@ class SettingsPanel {
     const en=prefs.isClockUseEnglish();
     const names=en?['Clock style','Calendar style','Background & display','Time & date','Weather & message','Calendar','Chime','System']:['时钟样式','日历样式','背景与显示','时间与日期','天气与消息','日历','报时','系统'];
     const descriptions=en?['Themes, colours and typography','Calendar composition and typography','Wallpaper and device status','Time source, time zone and date','Location, forecast and custom text','Week layout','Hourly and half-hour effects','Language and display protection']:['主题、配色与排版','主题、字体与滚动','壁纸、亮度与设备状态','时区、时间源与日期格式','天气、位置与自定义消息','每周起始日与周末','整点、半点与静默时段','语言、方向与显示保护'];
-    const icons=['palette','date_range','wallpaper','schedule','cloud','event','notifications','settings'];
+    const icons=['palette_24','calendar_month_24','image_24','schedule_24','cloud_24','today_24','alarm_24','tune_24'];
     const panes=names.map((name,i)=>{const pane=element('section','ultimate-settings-pane');pane.id='settings-category-'+i;pane.dataset.category=String(i);pane.setAttribute('aria-label',name);pane.append(element('h2','settings-page-title',name));return pane;});
     const styles=[...this.styleBoard.children];const functions=[...this.functionBoard.children];
     panes[0].append(styles[0],styles[2],this.ultimate.seconds,this.ultimate.world);
@@ -603,14 +610,14 @@ class SettingsPanel {
     panes[6].append(card(en?'Visual chime':'视觉报时',c.hourlyChime.row,c.hourlyQuiet.row,quiet),this.ultimate.chime, this.alarms.root);
     panes[7].append(functions[0],functions[3],this.ultimate.system,reset);
     const navigation=element('nav','ultimate-settings-nav');navigation.setAttribute('aria-label',en?'Settings categories':'设置分类');
-    const back=element('button','m3-button m3-button--text settings-back',en?'← Back':'← 返回');back.type='button';
+    const back=element('button','m3-button m3-button--text settings-back',en?'Back':'返回');back.type='button';back.prepend(materialIcon('ultimate_ic_arrow_back'));
     const workspace=element('div','ultimate-settings-workspace');
     const content=element('div','ultimate-settings-content');content.append(...panes);
     const editor=element('div','ultimate-settings-editor');
     editor.append(this.previewHost,content);
     const buttons: HTMLButtonElement[]=[];
     const show=(index:number,focus=false)=>{this.previewCategory=index;this.preview?.setCategory(index);panes.forEach((pane,i)=>{pane.hidden=i!==index;});buttons.forEach((button,i)=>button.setAttribute('aria-current',i===index?'page':'false'));this.dialog.classList.add('is-detail');content.scrollTop=0;if(focus)back.focus();};
-    names.forEach((name,i)=>{const button=element('button','settings-category');button.type='button';button.setAttribute('aria-controls',panes[i].id);button.append(materialIcon(icons[i]),element('span','settings-category-copy'));button.lastElementChild!.append(element('strong',undefined,name),element('small',undefined,descriptions[i]));button.append(element('span',undefined,'›'));button.addEventListener('click',()=>show(i,true));navigation.append(button);buttons.push(button);});
+    names.forEach((name,i)=>{const button=element('button','settings-category');button.type='button';button.setAttribute('aria-controls',panes[i].id);button.append(materialIcon(icons[i]),element('span','settings-category-copy'));button.lastElementChild!.append(element('strong',undefined,name),element('small',undefined,descriptions[i]));button.append(materialIcon('ultimate_ic_chevron_right'));button.addEventListener('click',()=>show(i,true));navigation.append(button);buttons.push(button);});
     back.addEventListener('click',()=>{this.dialog.classList.remove('is-detail');buttons.find(button=>button.getAttribute('aria-current')==='page')?.focus();});
     header.prepend(back);header.querySelector('h2')!.textContent=en?'Settings':'设置';
     workspace.append(navigation,editor);this.dialog.classList.add('ultimate-settings');this.dialog.setAttribute('aria-label',en?'Settings':'设置');
@@ -853,6 +860,7 @@ class SettingsPanel {
     this.captureTypography();
     this.themes.apply();
     for(const[id,v]of this.typography){prefs.setFontFamily(v.font,id);prefs.setBoldText(v.weight>=700,id);prefs.setFontWeight(v.weight,id);prefs.setTimeFontScale(v.time,id);saveSecondarySize('date',id,v.date);prefs.setTimeTransition(v.transition,id);prefs.setAnimateTimeChanges(v.animate,id);}
+    c.chinese.apply();
     this.ultimate.apply();
     this.alarms.apply();
     prefs.setBackgroundMode(this.backgroundMode);
@@ -963,6 +971,7 @@ class SettingsPanel {
     c.scheduleDim.input.checked = DEFAULT_SCHEDULE_DIM_BACKGROUND;
     setTimeValue(c.dimStart, DEFAULT_DIM_START_MINUTES);
     setTimeValue(c.dimEnd, DEFAULT_DIM_END_MINUTES);
+    c.chinese.reset('classic', LANGUAGE_SIMPLIFIED);
     setFontSelection(c.fontFamily, 'system');
     c.boldText.input.checked = DEFAULT_BOLD_TEXT;c.fontWeight.set('system',400);
     setSlider(c.timeSize, 0);

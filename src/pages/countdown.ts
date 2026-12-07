@@ -1,3 +1,4 @@
+import { materialIcon } from '../ui/material-icons';
 import { toolId } from '../core/tool-id';
 import type { Page } from '../app/router';
 import { t } from '../core/i18n';
@@ -169,14 +170,9 @@ export class CountdownPage implements Page {
       preset.append(element('strong', '', String(n)), element('span', '', t('timer_minutes_unit')));
       choices.append(preset);
     }
-    this.header.replaceChildren(
-      choices,
-      button(
-        '+ ' + t('timer_custom'),
-        () => this.custom(),
-        'm3-button m3-button--filled custom-preset',
-      ),
-    );
+    const custom = button(t('timer_custom'), () => this.custom(), 'm3-button m3-button--filled custom-preset');
+    custom.prepend(materialIcon('ultimate_ic_add'));
+    this.header.replaceChildren(choices, custom);
     this.render();
   }
   private render() {
@@ -200,7 +196,7 @@ export class CountdownPage implements Page {
           },
           'countdown-name',
         );
-        const remove = iconButton(t('countdown_delete'), 'remove', () => {
+        const remove = iconButton(t('countdown_delete'), 'close', () => {
           dismissReminder(timer.id);
           arm(timer.id, 0, () => {});
           this.timers = this.timers.filter((item) => item !== timer);

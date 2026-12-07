@@ -20,6 +20,17 @@ export interface FontOption {
 }
 
 export const FONT_SYSTEM = 'system';
+export const CHINESE_FONT_OPTIONS: readonly FontOption[] = [
+  { id: 'system', displayName: '系统字体', stack: CJK_FALLBACK, system: true, hasBoldFile: false },
+  { id: 'cjk_serif', displayName: '宋体', stack: '"Songti SC", "Songti TC", SimSun, "Noto Serif CJK SC", serif', system: true, hasBoldFile: false },
+];
+
+export function chineseFontStack(id: string): string {
+  return CHINESE_FONT_OPTIONS.find(option => option.id === id)?.stack ?? optionFor(id).stack;
+}
+export function normalizeChineseFont(id: string): string {
+  return readLocalFont(id) || CHINESE_FONT_OPTIONS.some(option => option.id === id) ? id : FONT_SYSTEM;
+}
 export const FONT_ROBOTO = 'roboto';
 export const FONT_GOOGLE_SANS_DISPLAY = 'google_sans_display';
 export const FONT_GOOGLE_SANS_TEXT = 'google_sans_text';

@@ -1,3 +1,4 @@
+import { materialIcon } from './material-icons';
 import { alarmControls } from './alarm-settings';
 import { intlLocale, t } from '../core/i18n';
 import { prefs } from '../core/prefs';
@@ -206,12 +207,17 @@ function showNext() {
         reminder.action?.();
       }),
     );
+  if (alarm) {
+    actions.firstElementChild?.prepend(materialIcon('alarm_ic_snooze'));
+    dismiss.prepend(materialIcon('widget_config_close'));
+  }
   if ((alarm && settings.swap && Math.random() < 0.5) || reminder.id === 'pomodoro')
     actions.prepend(dismiss);
   else actions.append(dismiss);
   if (alarm && settings.swipe && actions.children.length === 2) {
     const [left, right] = Array.from(actions.children) as HTMLButtonElement[];
-    const handle = button('◉', () => {}, 'swipe-handle');
+    const handle = button('', () => {}, 'swipe-handle');
+    handle.append(materialIcon('ic_alarm_filled'));
     handle.setAttribute('aria-label', t('alarm_swipe_hint'));
     actions.classList.add('swipe-actions');
     actions.insertBefore(handle, right);

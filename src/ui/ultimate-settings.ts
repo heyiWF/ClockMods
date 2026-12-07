@@ -1,3 +1,5 @@
+import { materialIcon } from './material-icons';
+import { chineseFontControls } from './chinese-font-controls';
 import { automaticScaleRow } from './controls';
 import { cityName } from '../core/cities';
 import {secondaryFontSize,secondarySizeValue,saveSecondarySize} from './secondary-font-size';
@@ -55,8 +57,9 @@ export function ultimateSettings() {
         worldList.replaceChildren(...draft.worldZones.map((id, index) => {
             const row = element('div', 'world-clock-row');
             row.append(element('span', undefined, cityName(id,prefs.getClockLanguage())+' · '+id));
-            for (const [text, offset] of [['↑', -1], ['↓', 1], ['×', 0]] as const) {
-                const button = element('button', 'm3-button m3-button--text', text);
+            for (const [icon, offset] of [['ultimate_ic_move_up', -1], ['ultimate_ic_move_down', 1], ['ultimate_ic_remove', 0]] as const) {
+                const button = element('button', 'm3-button m3-button--text');
+                button.append(materialIcon(icon));
                 button.type = 'button';
                 button.setAttribute('aria-label', (offset === 0 ? L('删除 ', 'Remove ') : offset < 0 ? L('上移 ', 'Move up ') : L('下移 ', 'Move down ')) + id);
                 button.disabled = offset < 0 && index === 0 || offset > 0 && index === draft.worldZones.length - 1;
@@ -108,6 +111,7 @@ export function ultimateSettings() {
         calendarGallery.append(button);
     }
     const calPicker = fontPicker(prefs.getFontFamily(draft.calendarTheme), prefs.isClockUseEnglish());
+    const chinese = chineseFontControls(draft.calendarTheme);
     const calFont = calPicker.input;
     calFont.setAttribute('aria-label', L('日历字体', 'Calendar font'));
     const calWeight = fontWeightControl(L('字重', 'Font weight'), calFont.value, prefs.getFontWeight(draft.calendarTheme));
@@ -129,8 +133,8 @@ export function ultimateSettings() {
         r.input.value = String(value * 100);
         r.input.dispatchEvent(new Event('input'));
     } };
-    controls.get('calendarTheme')!.addEventListener('change', () => { captureCalendar(); activeCalendar = controls.get('calendarTheme')!.value; loadCalendar(); });
-    const calendar = card(L('日历样式', 'Calendar style'), calendarGallery, subLabel(L('字体', 'Font')), calPicker.row, calWeight.row, calTime.row, calDate.row, calSupport.row);
+    controls.get('calendarTheme')!.addEventListener('change', () => { captureCalendar(); activeCalendar = controls.get('calendarTheme')!.value; chinese.select(activeCalendar); loadCalendar(); });
+    const calendar = card(L('日历样式', 'Calendar style'), calendarGallery, subLabel(L('西文字体', 'Western font')), calPicker.row, calWeight.row, chinese.row, calTime.row, calDate.row, calSupport.row);
     function syncCalendar() { for (const button of calendarGallery.querySelectorAll('button'))
         button.setAttribute('aria-pressed', String((button as HTMLElement).dataset.calendarChoice === activeCalendar)); calTime.row.hidden = !['calendar.graphite', 'calendar.carbon'].includes(activeCalendar); calSupport.row.hidden = false; }
     controls.get('calendarTheme')!.addEventListener('change', syncCalendar);
@@ -141,14 +145,15 @@ export function ultimateSettings() {
         controls.get(key)!.addEventListener('change', sync);
     sync();
     return { seconds, display, world, chime, system, calendar,
+        setLanguage(language: string) { chinese.select(activeCalendar, language); },
         previewSettings(): Partial<typeof prefs> {
             const options = {...draft, worldZones:[...draft.worldZones]};
             for(const [key,input] of controls) (options as unknown as Record<string,unknown>)[key] = input instanceof HTMLInputElement && input.type==='checkbox' ? input.checked : typeof ULTIMATE_DEFAULTS[key]==='number' ? Number(input.value) : input.value;
-            return {getUltimateOptions:()=>options, getFontFamily:()=>calFont.value,getFontWeight:()=>calWeight.value(),isBoldText:()=>calWeight.value()>=700,getTimeFontScale:()=>+calTime.input.value/100 || .88,getDateFontSize:()=>calDate.value(),getSupportingFontSize:()=>calSupport.value()};
+            return {getChineseFont:chinese.getChineseFont, getChineseWeight:chinese.getChineseWeight, getUltimateOptions:()=>options, getFontFamily:()=>calFont.value,getFontWeight:()=>calWeight.value(),isBoldText:()=>calWeight.value()>=700,getTimeFontScale:()=>+calTime.input.value/100 || .88,getDateFontSize:()=>calDate.value(),getSupportingFontSize:()=>calSupport.value()};
         },
         setHourlyChime(enabled: boolean) { hourlyChime = enabled; sync(); },
         changeTheme(id: string) { world.hidden = !id.startsWith('ultimate.'); seconds.hidden = !['glass.atelier', 'noir.instrument', 'paper.station', 'orbit.neon', 'ultimate.orbit', 'ultimate.blend'].includes(id); },
-        apply() { captureCalendar(); for (const [key, input] of controls) {
+        apply() { chinese.apply(); captureCalendar(); for (const [key, input] of controls) {
             const value = input instanceof HTMLInputElement && input.type === 'checkbox' ? input.checked : typeof ULTIMATE_DEFAULTS[key] === 'number' ? Number(input.value) : input.value;
             (draft as unknown as Record<string, unknown>)[key] = value;
         } prefs.setUltimateOptions(draft); for (const [id, v] of typography) {
@@ -166,6 +171,6 @@ export function ultimateSettings() {
                 input.value = String(draft[key]);
             input.dispatchEvent(new Event('input'));
         } typography.clear(); for (const id of CALENDAR_IDS)
-            typography.set(id, { font: 'system', weight: 400, time: 0, date:secondarySizeValue('date',id,true),support:secondarySizeValue('supporting',id,true) }); activeCalendar = draft.calendarTheme; loadCalendar(); syncCalendar(); paintWorld(); sync(); },
+            typography.set(id, { font: 'system', weight: 400, time: 0, date:secondarySizeValue('date',id,true),support:secondarySizeValue('supporting',id,true) }); activeCalendar = draft.calendarTheme; chinese.reset(activeCalendar, 'zh-Hans'); loadCalendar(); syncCalendar(); paintWorld(); sync(); },
     };
 }

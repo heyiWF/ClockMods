@@ -1,3 +1,4 @@
+import { isChineseGlyph } from './script-text';
 /**
  * Text measurement and the size-fitting arithmetic the clock layout depends on.
  *
@@ -104,6 +105,7 @@ export interface FontSpec {
   /** CSS font-family list. */
   family: string;
   weight: number | string;
+  chinese?: FontSpec;
 }
 
 const widthCache = new Map<string, number>();
@@ -172,7 +174,7 @@ export function measureSupportingText(
   let width = 0;
   let index = 0;
   for (const character of text) {
-    width += measureAtOnePixel(character, font);
+    width += measureAtOnePixel(character, font.chinese && isChineseGlyph(character) ? font.chinese : font);
     index += character.length;
     if (hasSupportingTrackingAt(text, index)) width += letterSpacing;
   }

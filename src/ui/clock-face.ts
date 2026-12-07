@@ -1,3 +1,4 @@
+import { scriptText, setScriptText } from '../format/script-text';
 import { changedDigitPair, motionDuration } from './clock-motion';
 /**
  * Character-level clock rendering.
@@ -111,7 +112,7 @@ export class CharacterLine {
       }
       const glyph = document.createElement('span');
       glyph.className = 'glyph';
-      glyph.textContent = character;
+      setScriptText(glyph, character);
       cell.appendChild(glyph);
       children.push(cell);
     }
@@ -144,10 +145,10 @@ export class CharacterLine {
     // Fresh nodes restart CSS animations without a per-digit forced layout.
     const incoming = document.createElement('span');
     incoming.className = `glyph is-in anim-${transitionClass}`;
-    incoming.textContent = next;
+    setScriptText(incoming, next);
     const outgoing = document.createElement('span');
     outgoing.className = `glyph is-out anim-${transitionClass}`;
-    outgoing.textContent = previous;
+    setScriptText(outgoing, previous);
     outgoing.setAttribute('aria-hidden', 'true');
     cell.replaceChildren(incoming, outgoing);
     const cleanup = () => {
@@ -198,10 +199,10 @@ export function renderSupportingText(element: HTMLElement, text: string): void {
     if (tight) {
       const span = document.createElement('span');
       span.className = 'no-tracking';
-      span.textContent = buffer;
+      setScriptText(span, buffer);
       nodes.push(span);
     } else {
-      nodes.push(document.createTextNode(buffer));
+      nodes.push(scriptText(element.ownerDocument, buffer));
     }
     buffer = '';
   };
@@ -259,7 +260,7 @@ export function setAlignedTime(element: HTMLElement, text: string, family?: stri
         const colon = document.createElement('span'); colon.className = 'aligned-time-colon';
         colon.textContent = ':'; nodes.push(colon);
       }
-      nodes.push(document.createTextNode(part));
+      nodes.push(scriptText(element.ownerDocument, part));
     });
     element.replaceChildren(...nodes);
   }

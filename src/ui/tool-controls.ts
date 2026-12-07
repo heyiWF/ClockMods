@@ -1,3 +1,4 @@
+import { materialIcon } from './material-icons';
 import { t } from '../core/i18n';
 import { setAlignedTime } from './clock-face';
 
@@ -19,11 +20,18 @@ export function button(label: string, action: () => void, style = 'm3-button m3-
   return node;
 }
 
-export function iconButton(label: string, icon: string, action: () => void) {
+const toolIcons = {
+  reset: 'tool_ic_reset', skip: 'tool_ic_skip', lap: 'tool_ic_flag',
+  play: 'tool_ic_play', pause: 'tool_ic_pause', remove: 'sequence_remove',
+  close: 'widget_config_close', drag: 'sequence_drag',
+} as const;
+
+export function iconButton(label: string, icon: keyof typeof toolIcons, action: () => void) {
   const node = button('', action, 'tool-icon');
   node.setAttribute('aria-label', label);
   node.title = label;
-  node.dataset.icon = icon;
+  node.dataset.icon = icon === 'close' ? 'remove' : icon;
+  node.append(materialIcon(toolIcons[icon]));
   return node;
 }
 
@@ -84,7 +92,9 @@ export function workspace(
   function update(running: boolean, secondary = true) {
     play.dataset.icon = running ? 'pause' : 'play';
     const label = t(running ? 'timer_pause' : 'timer_start');
-    if (play.textContent !== label) play.textContent = label;
+    if (play.textContent !== label || !play.firstElementChild) {
+      play.replaceChildren(materialIcon(running ? toolIcons.pause : toolIcons.play), label);
+    }
     resetButton.hidden = extraButton.hidden = !secondary;
     for (const [control, label] of [
       [resetButton, 'timer_reset'],

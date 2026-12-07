@@ -46,7 +46,7 @@ export function themeSettings() {
     const host = element('div', 'theme-preview-face'); viewport.append(host);
     let face: UltimateFace | undefined;
     if (item.id !== 'classic') {
-      const rows = {date: element('div', 'clock-date', label('10月08日 星期四','October 8, Thursday')), lunar: element('div', 'clock-lunar', label('八月廿八','Lunar 8/28')), weather: element('div'), detail: element('div')};
+      const rows = {date: element('div', 'clock-date', item.id === 'orbit.neon' ? label('10月08日','October 8') : label('10月08日 星期四','October 8, Thursday')), lunar: element('div', 'clock-lunar', label('八月廿八','Lunar 8/28')), weather: element('div'), detail: element('div')};
       rows.weather.hidden = rows.detail.hidden = true;
       const settings = { ...prefs, getFontFamily: () => 'system', isBoldText: () => false, hasFontWeight: () => false, getTimeFontScale: () => .88, getDateFontScale: () => .55, getSupportingScale: () => 1, getDateFontSize:()=>0,getSupportingFontSize:()=>0,
         getThemePalette: () => item.id === active ? colors : read(item.id).colors, isThemeAutoInk: () => true };
@@ -60,7 +60,7 @@ export function themeSettings() {
     for (const preview of previews) {
       preview.button.setAttribute('aria-pressed', String(preview.id === theme.value));
       preview.host.style.background = (preview.id === active ? colors : read(preview.id).colors).background;
-      preview.face?.render(preview.id, 320, 180, {hour:12,minute:8,second:36,month0:9,day:8,showSeconds:true,use24Hour:true,options:{animate:false,transition:'fade',colonVisible:true}});
+      preview.face?.render(preview.id, 320, 180, {hour:12,minute:8,second:36,month0:9,day:8,weekday:label('星期四','Thursday'),showSeconds:true,use24Hour:true,options:{animate:false,transition:'fade',colonVisible:true}});
     }
   }
   const capture = () => drafts.set(active, { glass:{enabled:blur.input.checked,strength:+strength.input.value,brightness:+brightness.input.value}, colors: {...colors}, auto: autoInk.input.checked, shadow: shadow.input.checked, support: support.value(), transition: transition.value });

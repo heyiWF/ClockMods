@@ -321,3 +321,7 @@ html.is-cursor-idle, html.is-cursor-idle body, html.is-cursor-idle #app * { curs
 html.is-cursor-idle .fullscreen-button { opacity: 0; pointer-events: none; transition: opacity .6s ease; }
 html.is-cursor-idle .fullscreen-button:focus-visible { opacity: .85; pointer-events: auto; }
 @media (prefers-reduced-motion: reduce) { .fullscreen-button { transition: none; } }
+
+.m3-nav-item .nav-selected, .m3-nav-item.is-active .nav-default { display: none; }
+.m3-nav-item.is-active .nav-selected { display: inline; }
+.ultimate-icon { width: 24px; height: 24px; flex: none; vertical-align: middle; }

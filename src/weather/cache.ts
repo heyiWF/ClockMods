@@ -99,6 +99,11 @@ export function isForecastReusable(
   ) {
     return false;
   }
+  return coversForecastWindow(data, now, timeZone);
+}
+
+export function coversForecastWindow(data: DailyForecastData, now: number, timeZone: string): boolean {
+  const current = zonedFields(now, timeZone);
   const cursor = new Date(Date.UTC(current.year, current.month0, current.day));
   for (let offset = 0; offset < 3; offset++) {
     const key = dateKey(cursor.getUTCFullYear(), cursor.getUTCMonth(), cursor.getUTCDate());

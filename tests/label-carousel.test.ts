@@ -1,6 +1,7 @@
 /** @vitest-environment jsdom */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
+  CalendarLabelTimeline,
   LABEL_HOLD_MS,
   LABEL_TRANSITION_MS,
   LabelCarousel,
@@ -276,3 +277,25 @@ describe('LabelCarousel', () => {
   carousel.setItems([{text:'忌 无',pinnedPrefix:'忌 ',continuous:true}]);
   expect(cancel).toHaveBeenCalledOnce();expect(host.querySelector('.label-carousel-repeat')).toBeNull();expect(host.querySelector('.is-scrolling')).toBeNull();carousel.destroy();
  });
+
+it('waits for the longest cycling label and advances the grid together', () => {
+  vi.useFakeTimers();
+  vi.spyOn(window, 'requestAnimationFrame').mockImplementation(cb => { cb(0); return 1; });
+  const timeline = new CalendarLabelTimeline();
+  const cells = [0, 160, 500].map((overflow, index) => {
+    const host = document.createElement('div');
+    const cell = new LabelCarousel(host, timeline);
+    cell.setItems(index === 2 ? [{text: 'single'}] : [{text: 'first'}, {text: 'next'}]);
+    const line = host.querySelector<HTMLElement>('.label-carousel-item')!;
+    Object.defineProperty(line, 'clientWidth', {value: 100});
+    Object.defineProperty(line.querySelector('.label-carousel-text')!, 'scrollWidth', {value: 100 + overflow});
+    cell.setActive(true);
+    return { cell, track: host.querySelector<HTMLElement>('.label-carousel-track')! };
+  });
+  vi.advanceTimersByTime(5999);
+  expect(cells.map(c => c.track.style.transform)).toEqual(Array(3).fill('translateY(0)'));
+  vi.advanceTimersByTime(1);
+  expect(cells.map(c => c.track.style.transform)).toEqual(['translateY(-100%)','translateY(-100%)','translateY(0)']);
+  cells.forEach(c => c.cell.destroy());
+  expect(vi.getTimerCount()).toBe(0);
+});

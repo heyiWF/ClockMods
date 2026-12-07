@@ -1,6 +1,6 @@
 import { traditional } from '../core/ui-language';
 import { prefs } from '../core/prefs';
-import { FONT_OPTIONS, optionFor } from '../core/fonts';
+import { CHINESE_FONT_OPTIONS, FONT_OPTIONS, optionFor } from '../core/fonts';
 import { localFontsSupported, localFontCatalog, localFontId, readLocalFont, requestLocalFonts, prepareLocalFont } from '../core/local-fonts';
 import { element, select, textField, summaryLabel } from './controls';
 const setters=new WeakMap<HTMLSelectElement,(id:string)=>void>();
@@ -8,7 +8,7 @@ const pending=new WeakMap<HTMLSelectElement,Promise<void>>();
 export function setFontSelection(select:HTMLSelectElement,id:string):void { setters.get(select)?.(id); }
 export function pendingFontSelections(root:HTMLElement):Promise<void>[] { return [...root.querySelectorAll<HTMLSelectElement>('[data-font-select]')].flatMap(s=>pending.has(s)?[pending.get(s)!]:[]); }
 /** Every installed face is selectable, including italic/condensed and uncommon weights. */
-export function fontPicker(selected:string,en:boolean) {
+export function fontPicker(selected:string,en:boolean,chinese=false) {
   const copy=(value:string)=>prefs.getClockLanguage()==='zh-Hant'?traditional(value):value;
   const row=element('div','settings-font-picker');
   const input=select([],selected); input.dataset.fontSelect='';
@@ -21,8 +21,8 @@ export function fontPicker(selected:string,en:boolean) {
   function render(id:string) {
     const query=search.value.trim().toLocaleLowerCase(), fragment=document.createDocumentFragment();
     const builtins=element('optgroup'); builtins.label=en?'Built-in fonts':'内置字体';
-    for(const f of FONT_OPTIONS) if(f.id===id || !query || f.displayName.toLocaleLowerCase().includes(query)) {
-      const option=element('option',undefined,f.id==='system'?(en?'System font':'系统字体'):f.displayName); option.value=f.id; builtins.append(option);
+    for(const f of chinese ? CHINESE_FONT_OPTIONS : FONT_OPTIONS) if(f.id===id || !query || f.displayName.toLocaleLowerCase().includes(query)) {
+      const option=element('option',undefined,f.id==='system'?(en?'System font':'系统字体'):(f.id==='cjk_serif' && en ? 'Chinese serif' : copy(f.displayName))); option.value=f.id; builtins.append(option);
     }
     if(builtins.children.length) fragment.append(builtins);
     const faces=[...localFontCatalog()], saved=readLocalFont(id);

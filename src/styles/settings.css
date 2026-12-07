@@ -634,7 +634,7 @@
 .ultimate-settings-nav {padding:8px 16px 24px;overflow:auto;}
 .settings-category {display:flex;align-items:center;gap:14px;width:100%;padding:17px 14px;border:0;border-radius:20px;background:transparent;color:inherit;text-align:left;cursor:pointer;}
 .settings-category[aria-current=page] {background:var(--md-sys-color-secondary-container);color:var(--md-sys-color-on-secondary-container);}
-.settings-category-icon {font-size:25px;min-width:28px;text-align:center;}
+.settings-category > .ultimate-icon:first-child {width:28px;}
 .settings-category-copy {display:flex;flex:1;flex-direction:column;gap:5px;min-width:0;}
 .settings-category-copy strong {font-size:16px;font-weight:600;}
 .settings-category-copy small {font-size:12px;line-height:1.5;opacity:.72;}
@@ -717,7 +717,6 @@
 .settings-font-picker .m3-button { justify-self:start; max-width:100%; white-space:normal; }
 .settings-font-picker .settings-input { min-width:0; }
 
-svg.settings-category-icon { width:24px; height:24px; flex-shrink:0; fill:currentColor; }
 
 .settings-slider:has(button[aria-pressed]){flex-wrap:wrap;}.settings-slider:has(button[aria-pressed]) .settings-slider-value{min-width:48px;}.settings-slider:has(button[aria-pressed]) button{min-width:48px;padding-inline:10px;}
 .settings-select {

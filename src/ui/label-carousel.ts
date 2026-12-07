@@ -1,3 +1,4 @@
+import { setScriptText } from '../format/script-text';
 /**
  * Vertically-sliding label carousel used by the calendar grid cells and the
  * 宜/忌 footer.
@@ -40,6 +41,40 @@ export interface LabelItem {
   continuous?: boolean;
 }
 
+/** One vertical transition for the visible grid, after every cycling cell has reached its tail. */
+export class CalendarLabelTimeline {
+  private readonly cells = new Map<LabelCarousel, number[]>();
+  private timer?: number;
+  private settlingUntil = 0;
+  round = 0;
+
+  update(cell: LabelCarousel, holds: number[]): void {
+    this.cells.set(cell, holds);
+    this.schedule();
+  }
+
+  leave(cell: LabelCarousel): void {
+    if (!this.cells.delete(cell)) return;
+    if (!this.cells.size) {
+      this.round = 0;
+      this.settlingUntil = 0;
+    }
+    this.schedule();
+  }
+
+  private schedule(): void {
+    window.clearTimeout(this.timer);
+    if (!this.cells.size) return;
+    const hold = Math.max(...Array.from(this.cells.values(), holds => holds[this.round % holds.length]));
+    this.timer = window.setTimeout(() => {
+      this.round++;
+      this.settlingUntil = performance.now() + TRANSITION_MS;
+      for (const cell of this.cells.keys()) cell.advance();
+      this.schedule();
+    }, hold + Math.max(0, this.settlingUntil - performance.now()));
+  }
+}
+
 export class LabelCarousel {
   private readonly viewport: HTMLElement;
   private readonly track: HTMLElement;
@@ -54,7 +89,7 @@ export class LabelCarousel {
   private loopObserver?: ResizeObserver;
   private readonly textWidths = new WeakMap<HTMLElement, number>();
 
-  constructor(viewport: HTMLElement) {
+  constructor(viewport: HTMLElement, private readonly timeline?: CalendarLabelTimeline) {
     this.viewport = viewport;
     this.viewport.classList.add('label-carousel');
     this.viewport.classList.add('is-measuring');
@@ -71,8 +106,9 @@ export class LabelCarousel {
     this.clearCycle();
     this.loopObserver?.disconnect();
     this.items = items;
+    if (items.length < 2) this.timeline?.leave(this);
     this.index = 0;
-    this.snapTrackToStart();
+    this.snapTrackToIndex();
     // The repeated first item lets the final item keep sliding in the same
     // direction. Once it arrives, the track snaps invisibly back to item zero.
     const lines = items.map((item) => this.createLine(item));
@@ -82,22 +118,32 @@ export class LabelCarousel {
       lines.push(repeatedFirst);
     }
     this.track.replaceChildren(...lines);
-    if (items.length === 1 && items[0].continuous && typeof ResizeObserver !== 'undefined') {
-      this.loopObserver ??= new ResizeObserver(() => this.scheduleAfterLayout());
-      this.loopObserver.observe(this.viewport);
-      this.loopObserver.observe(lines[0].querySelector('.label-carousel-text')!);
-    }
+    if (this.active) this.observeLayout();
     this.viewport.classList.add('is-measuring');
     this.scheduleAfterLayout();
+  }
+
+  private observeLayout(): void {
+    if (typeof ResizeObserver === 'undefined' || !this.items.length) return;
+    this.loopObserver ??= new ResizeObserver(() => this.scheduleAfterLayout());
+    this.loopObserver.observe(this.viewport);
+    for (const line of Array.from(this.track.children).slice(0, this.items.length)) {
+      this.loopObserver.observe(line.querySelector('.label-carousel-text')!);
+    }
   }
 
   setActive(active: boolean): void {
     if (this.active === active) return;
     this.active = active;
     if (active) {
+      this.observeLayout();
       this.scheduleAfterLayout();
     } else {
+      this.loopObserver?.disconnect();
+      this.timeline?.leave(this);
       this.clearCycle();
+      this.index %= Math.max(1, this.items.length);
+      this.snapTrackToIndex();
       this.resetItemTransforms();
       this.viewport.classList.remove('is-measuring');
     }
@@ -124,7 +170,7 @@ export class LabelCarousel {
         // transition-free reset before restoring the transition so the browser
         // cannot interpolate it as a downward slide.
         this.index = 0;
-        this.snapTrackToStart();
+        this.snapTrackToIndex();
       }
       this.resetItemTransforms();
       if (this.active) this.scheduleCurrentItem();
@@ -153,7 +199,7 @@ export class LabelCarousel {
       pin.className = 'label-carousel-pin';
       // The hint's own trailing space collapses away inside the flex item; the
       // gap to the items is CSS, so it survives a hint that has no space at all.
-      pin.textContent = hint;
+      setScriptText(pin, hint);
       line.appendChild(pin);
     }
     // The strip is what clips the scrolling text; the pinned glyph sits outside
@@ -162,9 +208,9 @@ export class LabelCarousel {
     strip.className = 'label-carousel-strip';
     const text = document.createElement('span');
     text.className = 'label-carousel-text';
-    text.textContent = body;
+    setScriptText(text, body);
     // Only labels longer than three characters need overflow measurement.
-    if (body.trim().length > MAX_STATIC_CHARS) text.classList.add('can-scroll');
+    if (this.timeline || body.trim().length > MAX_STATIC_CHARS) text.classList.add('can-scroll');
     strip.appendChild(text);
     line.appendChild(strip);
     return line;
@@ -179,7 +225,7 @@ export class LabelCarousel {
 
     const overflow = this.measureLine(line);
     if (overflow === 0) {
-      if (this.items.length > 1) {
+      if (!this.timeline && this.items.length > 1) {
         this.phaseHandle = window.setTimeout(() => this.advance(), HOLD_MS);
       }
       return;
@@ -197,6 +243,8 @@ export class LabelCarousel {
         this.scrollFrame = null;
         inner.style.transform = `translateX(${-overflow}px)`;
       });
+      // Grid cells keep the final glyph visible until their shared vertical transition.
+      if (this.timeline) return;
       this.phaseHandle = window.setTimeout(() => {
         this.phaseHandle = null;
         if (this.items.length > 1) {
@@ -205,7 +253,7 @@ export class LabelCarousel {
           this.resetItemTransforms();
           if (this.active) this.scheduleCurrentItem();
         }
-      }, scrollMs + SCROLL_PAUSE_MS);
+      }, Math.max(HOLD_MS - SCROLL_PAUSE_MS, scrollMs + SCROLL_PAUSE_MS));
     }, SCROLL_PAUSE_MS);
   }
 
@@ -216,7 +264,7 @@ export class LabelCarousel {
     const duration = SCROLL_PAUSE_MS + Math.ceil(distance / SCROLL_SPEED * 1000);
     const copy = document.createElement('span');
     copy.className = 'label-carousel-repeat';
-    copy.textContent = inner.textContent;
+    setScriptText(copy, inner.textContent ?? '');
     copy.setAttribute('aria-hidden', 'true');
     copy.style.left = distance + 'px';
     inner.append(copy);
@@ -237,9 +285,16 @@ export class LabelCarousel {
       completed=true;
       this.layoutFrame = null;
       this.clearCycle();
-      for (const line of this.track.querySelectorAll<HTMLElement>('.label-carousel-item')) {
-        this.measureLine(line);
+      const lines = [...this.track.querySelectorAll<HTMLElement>('.label-carousel-item')];
+      const holds = lines.map(line => Math.max(HOLD_MS, 2 * SCROLL_PAUSE_MS + Math.ceil(this.measureLine(line) * 1000 / SCROLL_SPEED)));
+      if (this.active && this.timeline && this.items.length > 1) {
+        this.index = this.timeline.round % this.items.length;
+        this.timeline.update(this, holds.slice(0, this.items.length));
+      } else {
+        this.index %= Math.max(1, this.items.length);
       }
+      this.snapTrackToIndex();
+      this.resetItemTransforms();
       this.viewport.classList.remove('is-measuring');
       if(this.active) this.scheduleCurrentItem();
     });
@@ -267,14 +322,15 @@ export class LabelCarousel {
     // scrollWidth/clientWidth round to integer pixels. Subpixel rounding alone
     // must not switch an otherwise fitting date to left alignment.
     const overflow = inner.classList.contains('can-scroll') && difference > 1 ? difference : 0;
-    if(overflow>0)inner.style.paddingInlineEnd=SCROLL_GAP_PX+'px';
     line.classList.toggle('is-scrolling', overflow > 0);
+    if (this.timeline) return overflow;
+    if (overflow > 0) inner.style.paddingInlineEnd = SCROLL_GAP_PX + 'px';
     return overflow>0 ? overflow+SCROLL_GAP_PX : 0;
   }
 
-  private snapTrackToStart(): void {
+  private snapTrackToIndex(): void {
     this.track.style.transition = 'none';
-    this.track.style.transform = 'translateY(0)';
+    this.track.style.transform = this.index ? `translateY(${-this.index * 100}%)` : 'translateY(0)';
     void this.track.offsetHeight;
     this.track.style.transition = '';
   }
