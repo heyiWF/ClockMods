@@ -163,7 +163,7 @@ export function editAlarm(
   );
   dialog.classList.add('alarm-editor');
   const header = element('header', 'alarm-editor-header');
-  cancel.className = 'alarm-editor-back';
+  cancel.className = 'alarm-editor-back m3-interactive';
   cancel.setAttribute('aria-label', cancel.textContent!);
   cancel.replaceChildren(materialIcon('import_ic_back'));
   header.append(cancel, heading);

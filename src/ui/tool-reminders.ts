@@ -1,3 +1,4 @@
+import { bindAlarmSwipe } from './alarm-swipe';
 import { materialIcon } from './material-icons';
 import { alarmControls } from './alarm-settings';
 import { intlLocale, t } from '../core/i18n';
@@ -38,6 +39,7 @@ interface Reminder {
   title: string;
   detail: string;
   actionLabel?: string;
+  snoozeMinutes?: number;
   action?: () => void;
   vibrate?: boolean;
   tone?: string;
@@ -171,6 +173,7 @@ function showNext() {
     Math.max(0, (reminder.expires ?? Date.now()) - Date.now()),
   );
   if (!layer) return;
+  document.querySelector<HTMLDialogElement>('.swipe-result[open]')?.close();
   const panel = element('dialog', 'alarm-ringing');
   panel.setAttribute('aria-label', reminder.title);
   panel.oncancel = (e) => {
@@ -205,7 +208,7 @@ function showNext() {
       button(reminder.actionLabel, () => {
         dismissReminder(reminder.id);
         reminder.action?.();
-      }),
+      }, alarm ? 'm3-button m3-button--tonal' : 'm3-button m3-button--filled'),
     );
   if (alarm) {
     actions.firstElementChild?.prepend(materialIcon('alarm_ic_snooze'));
@@ -214,37 +217,9 @@ function showNext() {
   if ((alarm && settings.swap && Math.random() < 0.5) || reminder.id === 'pomodoro')
     actions.prepend(dismiss);
   else actions.append(dismiss);
-  if (alarm && settings.swipe && actions.children.length === 2) {
-    const [left, right] = Array.from(actions.children) as HTMLButtonElement[];
-    const handle = button('', () => {}, 'swipe-handle');
-    handle.append(materialIcon('ic_alarm_filled'));
-    handle.setAttribute('aria-label', t('alarm_swipe_hint'));
-    actions.classList.add('swipe-actions');
-    actions.insertBefore(handle, right);
-    let origin = 0;
-    handle.onpointerdown = (e) => {
-      origin = e.clientX;
-      handle.setPointerCapture(e.pointerId);
-    };
-    handle.onpointermove = (e) => {
-      if (!handle.hasPointerCapture(e.pointerId)) return;
-      const max = actions.clientWidth / 3;
-      handle.style.transform =
-        'translateX(' + Math.max(-max, Math.min(max, e.clientX - origin)) + 'px)';
-    };
-    handle.onpointerup = (e) => {
-      handle.style.transform = '';
-      const travel = e.clientX - origin;
-      if (Math.abs(travel) > actions.clientWidth * 0.22) (travel < 0 ? left : right).click();
-    };
-    handle.onpointercancel = () => {
-      handle.style.transform = '';
-    };
-    handle.onkeydown = (e) => {
-      if (e.key === 'ArrowLeft') left.click();
-      if (e.key === 'ArrowRight') right.click();
-    };
-  }
+  const swipeHint = alarm && settings.swipe && actions.children.length === 2
+    ? bindAlarmSwipe(actions, dismiss, reminder.snoozeMinutes)
+    : undefined;
   if (alarm && settings.volumeKeys && reminder.action) {
     panel.onkeydown = (event) => {
       if (
@@ -258,6 +233,7 @@ function showNext() {
     };
   }
   panel.append(actions);
+  if (swipeHint) panel.append(swipeHint);
   layer.replaceChildren(panel);
   layer.hidden = false;
   window.dispatchEvent(new Event('clockmods-timing-change'));

@@ -50,7 +50,7 @@ const states = new WeakMap<HTMLElement, RippleState>();
 /** Creates the ripple layer on first use and keeps it for later presses. */
 function layerFor(host: HTMLElement): RippleState {
   const existing = states.get(host);
-  if (existing) return existing;
+  if (existing && host.contains(existing.press)) return existing;
   const surface = document.createElement('span');
   surface.className = 'm3-ripple';
   surface.setAttribute('aria-hidden', 'true');
@@ -96,6 +96,10 @@ function startPress(host: HTMLElement, event: PointerEvent): void {
   state.pressedAt = performance.now();
   // Without Web Animations the press layer still tints and fades through CSS;
   // only the growth is lost.
+  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+    press.style.transform = `translate(${end.x}px, ${end.y}px) scale(${scale})`;
+    return;
+  }
   if (typeof press.animate !== 'function') return;
   state.growth = press.animate(
     {
@@ -114,8 +118,10 @@ function endPress(host: HTMLElement): void {
   const held = performance.now() - state.pressedAt;
   state.pressed = false;
   // A quick tap would otherwise flash: let the press read for MINIMUM_PRESS_MS.
+  const pressedAt = state.pressedAt;
   const wait = Math.max(0, MINIMUM_PRESS_MS - held);
   window.setTimeout(() => {
+    if (state.pressed || state.pressedAt !== pressedAt) return;
     state.press.classList.remove('is-pressed');
   }, wait);
 }

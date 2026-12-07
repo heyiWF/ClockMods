@@ -97,6 +97,7 @@ export class AlarmPage implements Page {
       detail: alarmTime(new Date(fired).getHours() * 60 + new Date(fired).getMinutes()),
       tone: a.tone,
       vibrate: a.vibrate,
+      snoozeMinutes: a.snooze,
       actionLabel: t('alarm_snooze') + ' · ' + t('timer_minutes', a.snooze),
       action: () => this.snooze(a.id),
     });
@@ -148,7 +149,7 @@ export class AlarmPage implements Page {
         const repeat = a.repeat === 'alarm_weekdays' ? days.join(' · ') : t(a.repeat);
         const time = element('span', 'alarm-time');
         setAlignedTime(time, alarmTime(a.minutes));
-        const next = a.deadline
+        const nextText = () => a.deadline
           ? t(
               'alarm_next_trigger',
               new Intl.DateTimeFormat(intlLocale(), {
@@ -158,10 +159,11 @@ export class AlarmPage implements Page {
               }).format(a.deadline),
             )
           : t(a.enabled ? 'alarm_no_next' : 'alarm_disabled');
+        const next = element('span', 'alarm-next', nextText());
         edit.append(
           element('span', '', a.label || repeat),
           time,
-          element('span', 'alarm-next', next),
+          next,
         );
         const toggle = element('input', 'alarm-switch');
         toggle.type = 'checkbox';
@@ -190,7 +192,8 @@ export class AlarmPage implements Page {
           }
           this.store();
           this.schedule(a);
-          this.render();
+          toggle.checked = a.enabled || !!a.snoozeAt;
+          next.textContent = nextText();
         };
         const switchRow = element('label', 'settings-switch alarm-switch-row');
         switchRow.append(toggle);

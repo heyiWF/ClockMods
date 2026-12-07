@@ -1,3 +1,4 @@
+import { bindSequenceDrag } from '../ui/sequence-drag';
 import { t } from '../core/i18n';
 import { twoDigits } from '../format/time-formatter';
 import { arm, dismissReminder, enableReminders, remind } from '../ui/tool-reminders';
@@ -169,67 +170,34 @@ export class PomodoroPage implements Page {
 
   private editSequence() {
     let draft = this.steps.map((step) => ({ ...step }));
-    const { body, actions } = toolDialog(t('pomodoro_edit_sequence'), t('apply'), () => {
+    const { body, actions, dialog } = toolDialog(t('pomodoro_edit_sequence'), t('apply'), () => {
       this.sequence = draft;
       this.select(0);
     });
+    dialog.classList.add('sequence-editor');
     const add = button(t('pomodoro_add_step'), () => {
       draft.push({ phase: 0, minutes: 25 });
       render();
-    });
+      body.scrollTop = body.scrollHeight;
+    }, 'm3-button m3-button--text');
     actions.prepend(
       add,
       button(t('timer_reset'), () => {
         draft = defaults();
         render();
-      }),
+        body.scrollTop = 0;
+      }, 'm3-button m3-button--text'),
     );
-    let dragged = -1;
-    function move(from: number, to: number) {
-      if (from < 0 || to < 0 || to >= draft.length || from === to) return;
+    bindSequenceDrag(body, (from, to) => {
       draft.splice(to, 0, draft.splice(from, 1)[0]);
-      render();
-    }
+    });
     function render() {
       add.disabled = draft.length >= 15;
       body.replaceChildren(
-        ...draft.map((step, index) => {
+        ...draft.map((step) => {
           const row = element('div', 'sequence-step');
           row.dataset.phase = String(step.phase);
           const handle = iconButton(t('pomodoro_drag'), 'drag', () => {});
-          handle.draggable = true;
-          handle.ondragstart = () => {
-            dragged = index;
-          };
-          handle.ondragend = () => {
-            dragged = -1;
-          };
-          row.ondragover = (e) => e.preventDefault();
-          row.ondrop = (e) => {
-            e.preventDefault();
-            move(dragged, index);
-            dragged = -1;
-          };
-          handle.onkeydown = (e) => {
-            if (!['ArrowUp', 'ArrowDown'].includes(e.key)) return;
-            e.preventDefault();
-            const target = Math.min(
-              draft.length - 1,
-              Math.max(0, index + (e.key === 'ArrowUp' ? -1 : 1)),
-            );
-            move(index, target);
-            body.children[target].querySelector('button')?.focus();
-          };
-          handle.onpointerdown = (e) => {
-            if (e.pointerType === 'mouse') return;
-            handle.setPointerCapture(e.pointerId);
-            handle.onpointerup = (up) => {
-              const target = document
-                .elementFromPoint(up.clientX, up.clientY)
-                ?.closest('.sequence-step');
-              if (target) move(index, Array.from(body.children).indexOf(target));
-            };
-          };
           const phase = element('select');
           phase.setAttribute('aria-label', t('pro_page_pomodoro'));
           labels.forEach((key, id) => phase.add(new Option(t(key), String(id))));
@@ -237,7 +205,8 @@ export class PomodoroPage implements Page {
           phase.onchange = () => {
             step.phase = Number(phase.value);
             step.minutes = minutes[step.phase];
-            render();
+            row.dataset.phase = phase.value;
+            duration.value = String(step.minutes);
           };
           const duration = element('select');
           duration.setAttribute('aria-label', t('pomodoro_duration'));
@@ -247,7 +216,7 @@ export class PomodoroPage implements Page {
             step.minutes = Number(duration.value);
           };
           const remove = iconButton(t('pomodoro_remove_step'), 'remove', () => {
-            draft.splice(index, 1);
+            draft.splice(draft.indexOf(step), 1);
             render();
           });
           remove.disabled = draft.length <= 2;
