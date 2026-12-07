@@ -334,7 +334,7 @@ export class CountdownPage implements Page {
         input.value,
       );
     });
-    save.classList.replace('m3-button--filled', 'm3-button--text');
+    save.classList.add('countdown-start');
     function key(key: string) {
       digits = key === '⌫' ? digits.slice(0, -1) : (digits + key).replace(/^0+/, '').slice(0, 6);
       display.textContent = digits.padStart(6, '0').match(/../g)!.join(':');

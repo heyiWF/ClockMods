@@ -159,6 +159,11 @@
 .countdown-ring .tool-icon { display:grid; place-items:center; height:56px; width:56px; padding:0; transition:--run-fill 240ms var(--tool-ease); }
 .countdown-ring .tool-icon > svg { grid-area:1/1; transition:opacity 220ms var(--tool-ease); }
 .countdown-ring [data-icon=play] svg:last-of-type, .countdown-ring [data-icon=pause] svg:first-of-type { opacity:0; }
+/* The timing actions use the same light blue in both appearance modes. */
+.tool-toggle, .countdown-ring, .custom-preset, .countdown-start {
+  --md-sys-color-primary: var(--md-sys-color-primary-fixed-dim);
+  --md-sys-color-on-primary: var(--md-sys-color-on-primary-fixed);
+}
 @property --run-fill { syntax:'<percentage>'; inherits:false; initial-value:0%; }
 .timer-actions .tool-toggle[data-icon], .countdown-ring .tool-icon[data-icon] {
   --run-fill:0%;
@@ -167,19 +172,6 @@
   color:color-mix(in srgb, var(--md-sys-color-on-primary), #302500 var(--run-fill));
 }
 .timer-actions .tool-toggle[data-icon=pause], .countdown-ring .tool-icon[data-icon=pause] { --run-fill:100%; }
-@media (prefers-color-scheme: light) {
-  @supports (color: color-mix(in srgb, white, black round(down, 65%, 100%))) {
-    .timer-actions .tool-toggle[data-icon], .countdown-ring .tool-icon[data-icon] {
-      /* Switch ink near the accessible black/white crossover, then ease into the running-state brown. */
-      --action-ink:color-mix(in srgb, white, black round(down, calc(var(--run-fill) + 65.2%), 100%));
-      color:color-mix(in srgb, var(--action-ink), #302500 clamp(0%, calc((var(--run-fill) - 60%) * 2.5), 100%));
-    }
-  }
-  @supports not (color: color-mix(in srgb, white, black round(down, 65%, 100%))) {
-    .timer-actions .tool-toggle[data-icon=pause], .countdown-ring .tool-icon[data-icon=pause] { background:#f4c95d; color:#302500; }
-    .timer-actions .tool-toggle[data-icon=play], .countdown-ring .tool-icon[data-icon=play] { background:var(--md-sys-color-primary); color:var(--md-sys-color-on-primary); }
-  }
-}
 .card-actions { gap:0; }
 .card-actions > .tool-icon { margin-inline-end:12px; }
 .minute-slot { display:grid; grid-template-columns:0fr; opacity:0; transition:grid-template-columns 300ms var(--tool-ease), opacity 180ms var(--tool-ease); }
