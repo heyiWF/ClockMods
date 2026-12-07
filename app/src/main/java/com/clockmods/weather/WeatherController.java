@@ -84,7 +84,8 @@ public final class WeatherController {
     private void refreshIfNeeded(WeatherDisplayData cached, boolean force) {
         if (!running) return;
         long maxAge = intervalMinutes * 60L * 1000L;
-        if (!force && cached != null && System.currentTimeMillis() - cached.updatedAt < maxAge) {
+        if (!force && cached != null && System.currentTimeMillis() < WeatherDay.nextMidnight(cached.updatedAt, preferences.getTimeZoneId())
+                && System.currentTimeMillis() - cached.updatedAt < maxAge) {
             schedule(maxAge - (System.currentTimeMillis() - cached.updatedAt));
             return;
         }
@@ -275,8 +276,10 @@ public final class WeatherController {
     }
 
     private void schedule(long delay) {
+        long now = System.currentTimeMillis();
+        delay = Math.min(delay, WeatherDay.nextMidnight(now, preferences.getTimeZoneId()) - now);
         handler.removeCallbacksAndMessages(null);
-        handler.postDelayed(new Runnable() { @Override public void run() { refreshNow(); } }, Math.max(1000L, delay));
+        handler.postDelayed(new Runnable() { @Override public void run() { refreshNow(); } }, Math.max(1L, delay));
     }
 
     private boolean hasLocationPermission() {

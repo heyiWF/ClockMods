@@ -39,6 +39,7 @@ public final class DailyForecastController {
     // Whether the listener already holds forecast data. Background refreshes then stay
     // silent, so the visible columns swap old data for new without a loading state.
     private boolean hasData;
+    private DailyForecastData displayed;
     private LocationListener locationListener;
     private Runnable locationTimeout;
 
@@ -56,6 +57,7 @@ public final class DailyForecastController {
         running = true;
         generation++;
         DailyForecastData cached = getCached();
+        displayed = cached;
         if (cached != null) {
             hasData = true;
             listener.onDailyForecastState(new DailyForecastState(Status.SUCCESS, cached, null));
@@ -174,22 +176,41 @@ public final class DailyForecastController {
         }
         executor.execute(() -> {
             try {
-                final DailyForecastData data = request.execute();
+                final DailyForecastData data = completeForecast(request.execute());
                 handler.post(() -> {
                     if (!running || requestGeneration != generation) return;
                     repository.save(data, source);
+                    displayed = data;
                     hasData = true;
                     listener.onDailyForecastState(new DailyForecastState(Status.SUCCESS, data, null));
-                    schedule(nextRefreshDelay(data.updatedAt));
+                    schedule(DailyForecastRepository.isReusable(data, System.currentTimeMillis(), appTimeZone())
+                            ? nextRefreshDelay(data.updatedAt) : RETRY_DELAY_MS);
                 });
             } catch (final Exception error) {
                 handler.post(() -> {
                     if (!running || requestGeneration != generation) return;
                     reportFailure(Status.NETWORK_ERROR,
                             msg(R.string.forecast_fetch_failed, describeError(error)));
+                    if (!hasData) schedule(RETRY_DELAY_MS);
                 });
             }
         });
+    }
+
+    private DailyForecastData completeForecast(DailyForecastData data) {
+        if (!DailyForecastRepository.isReusable(data, System.currentTimeMillis(), appTimeZone())) {
+            // The provider may still count yesterday as the first of its three days.
+            try {
+                DailyForecastData extended = new QWeatherClient(context, QWeatherConfig.apiHost())
+                        .fetchDailyLocation(data.locationId, data.city, data.district, true);
+                if (DailyForecastRepository.isReusable(extended, System.currentTimeMillis(), appTimeZone())) {
+                    return extended;
+                }
+            } catch (Exception unavailable) {
+                // Display any available days while waiting for the next retry.
+            }
+        }
+        return data;
     }
 
     private DailyForecastData getCached() {
@@ -200,22 +221,19 @@ public final class DailyForecastController {
     }
 
     private long nextRefreshDelay(long updatedAt) {
-        long now = System.currentTimeMillis();
-        long ageDelay = Math.max(1000L, DailyForecastRepository.MAX_AGE_MS - (now - updatedAt));
-        java.util.Calendar midnight = java.util.Calendar.getInstance(
-            appTimeZone());
-        midnight.setTimeInMillis(now);
-        midnight.add(java.util.Calendar.DAY_OF_MONTH, 1);
-        midnight.set(java.util.Calendar.HOUR_OF_DAY, 0);
-        midnight.set(java.util.Calendar.MINUTE, 0);
-        midnight.set(java.util.Calendar.SECOND, 0);
-        midnight.set(java.util.Calendar.MILLISECOND, 0);
-        return Math.min(ageDelay, Math.max(1000L, midnight.getTimeInMillis() - now));
+        return Math.max(1000L, DailyForecastRepository.MAX_AGE_MS - (System.currentTimeMillis() - updatedAt));
     }
 
     private void schedule(long delay) {
         handler.removeCallbacksAndMessages(null);
-        handler.postDelayed(this::refreshNow, delay);
+        long now = System.currentTimeMillis();
+        long midnight = WeatherDay.nextMidnight(now, preferences.getTimeZoneId());
+        handler.postDelayed(() -> {
+            if (displayed != null && System.currentTimeMillis() >= midnight) {
+                listener.onDailyForecastState(new DailyForecastState(Status.SUCCESS, displayed, null));
+            }
+            refreshNow();
+        }, Math.max(1L, Math.min(delay, midnight - now)));
     }
 
     private boolean isManualLocation() {
