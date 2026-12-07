@@ -26,6 +26,16 @@ public class DailyForecastRepositoryTest {
                 millis(2026, Calendar.JULY, 29, 2, 1), ZONE));
     }
 
+    @Test
+    public void newYearRequiresTheNewDayAfterTomorrowEvenOnAFreshResponse() {
+        long now = millis(2027, Calendar.JANUARY, 1, 0, 0);
+        Assert.assertEquals(now, WeatherDay.nextMidnight(now - 1, ZONE.getID()));
+        Assert.assertFalse(DailyForecastRepository.isReusable(data(now,
+                "2026-12-31", "2027-01-01", "2027-01-02"), now, ZONE));
+        Assert.assertTrue(DailyForecastRepository.isReusable(data(now,
+                "2026-12-31", "2027-01-01", "2027-01-02", "2027-01-03"), now, ZONE));
+    }
+
     private static WeatherModels.DailyForecastData data(long updatedAt, String... dates) {
         WeatherModels.DailyForecast[] entries = new WeatherModels.DailyForecast[dates.length];
         for (int index = 0; index < dates.length; index++) {
