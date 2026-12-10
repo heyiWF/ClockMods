@@ -11,4 +11,6 @@
     <string name="widget_card_weather_unavailable">天気情報なし</string>
     <string name="widget_card_example_location">深圳・宝安</string>
     <string name="widget_card_example_condition">くもり</string>
+    <string name="widget_date">日付</string>
+    <string name="widget_lunar">旧暦と行事</string>
 </resources>

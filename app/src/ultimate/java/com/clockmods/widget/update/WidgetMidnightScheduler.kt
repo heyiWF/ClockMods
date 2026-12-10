@@ -4,24 +4,16 @@ import android.app.AlarmManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
-import com.clockmods.widget.model.WidgetConfig
 import java.time.Instant
-import java.time.ZonedDateTime
+import java.util.TimeZone
 
 object WidgetMidnightScheduler {
-    @JvmStatic fun nextMidnight(now: Long, configs: List<WidgetConfig>): Long {
-        var next = Long.MAX_VALUE
-        for (config in configs) {
-            val local = Instant.ofEpochMilli(now).atZone(config.zone().toZoneId())
-            next = minOf(
-                next,
-                local.toLocalDate().plusDays(1).atStartOfDay(local.zone).toInstant().toEpochMilli(),
-            )
-        }
-        return next
+    fun nextMidnight(now: Long, zone: TimeZone): Long {
+        val local = Instant.ofEpochMilli(now).atZone(zone.toZoneId())
+        return local.toLocalDate().plusDays(1).atStartOfDay(local.zone).toInstant().toEpochMilli()
     }
 
-    @JvmStatic fun schedule(context: Context, configs: List<WidgetConfig>) {
+    @JvmStatic fun schedule(context: Context, hasWidgets: Boolean) {
         val manager = context.getSystemService(AlarmManager::class.java)
         val alarm = PendingIntent.getBroadcast(
             context,
@@ -30,8 +22,8 @@ object WidgetMidnightScheduler {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
         manager.cancel(alarm)
-        if (configs.isEmpty()) return
+        if (!hasWidgets) return
         // Inexact RTC alarm: no exact-alarm permission or waking a sleeping device for a date label.
-        manager.set(AlarmManager.RTC, nextMidnight(System.currentTimeMillis(), configs) + 1000, alarm)
+        manager.set(AlarmManager.RTC, nextMidnight(System.currentTimeMillis(), TimeZone.getDefault()) + 1000, alarm)
     }
 }

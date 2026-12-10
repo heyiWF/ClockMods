@@ -1,10 +1,9 @@
 package com.clockmods.widget
 
-import com.clockmods.widget.model.WidgetConfig
-import com.clockmods.widget.model.WidgetKind
 import com.clockmods.widget.update.WidgetMidnightScheduler
 import com.clockmods.widget.update.WidgetRefreshPolicy
 import java.time.Instant
+import java.util.TimeZone
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -22,18 +21,14 @@ class WidgetRefreshPolicyTest {
     }
 
     @Test
-    fun midnightAccountsForDstAndEveryInstance() {
+    fun midnightAccountsForDst() {
         val now = Instant.parse("2026-03-08T05:00:00Z").toEpochMilli()
-        val newYork = WidgetConfig.builder(1, WidgetKind.DIGITAL)
-            .useSystemTimeZone(false)
-            .timeZoneId("America/New_York")
-            .build()
-        assertEquals(23 * 3_600_000L, WidgetMidnightScheduler.nextMidnight(now, listOf(newYork)) - now)
-        val shanghai = newYork.toBuilder().appWidgetId(2).timeZoneId("Asia/Shanghai").build()
+        val newYork = TimeZone.getTimeZone("America/New_York")
+        assertEquals(23 * 3_600_000L, WidgetMidnightScheduler.nextMidnight(now, newYork) - now)
+        val shanghai = TimeZone.getTimeZone("Asia/Shanghai")
         assertEquals(
             Instant.parse("2026-03-08T16:00:00Z").toEpochMilli(),
-            WidgetMidnightScheduler.nextMidnight(now, listOf(newYork, shanghai)),
+            WidgetMidnightScheduler.nextMidnight(now, shanghai),
         )
-        assertEquals(Long.MAX_VALUE, WidgetMidnightScheduler.nextMidnight(now, emptyList()))
     }
 }

@@ -2,7 +2,6 @@ package com.clockmods.widget.update
 
 import android.content.Context
 import androidx.work.Constraints
-import androidx.work.Data
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.ExistingWorkPolicy
 import androidx.work.NetworkType
@@ -22,11 +21,10 @@ class WidgetRefreshWorker(
     override fun doWork(): Result {
         val context = applicationContext
         if (!WidgetRefreshPolicy.shouldSchedule(WidgetUpdateCoordinator.weatherCount(context))) return Result.success()
-        val force = inputData.getBoolean("force", false)
-        val result = WeatherRefreshUseCase(context).refreshForWidget(force)
+        val result = WeatherRefreshUseCase(context).refreshForWidget(false)
         val forecastFailed = result == WeatherRefreshUseCase.RefreshResult.SUCCESS &&
             WidgetUpdateCoordinator.hasForecastWidgets(context) &&
-            WeatherCardForecast.refreshFailed(context, force)
+            WeatherCardForecast.refreshFailed(context)
         WidgetUpdateCoordinator.updateWeatherWidgets(context)
         return if (WidgetRefreshPolicy.shouldRetry(
                 QWeatherConfig.isConfigured(),
@@ -38,13 +36,13 @@ class WidgetRefreshWorker(
 
     companion object {
         const val PERIODIC = "clockmods_widget_weather_refresh"
-        const val MANUAL = "clockmods_widget_weather_manual"
+        const val ONE_TIME = "clockmods_widget_weather_manual"
 
         @JvmStatic fun schedule(context: Context, count: Int) {
             val manager = WorkManager.getInstance(context)
             if (!WidgetRefreshPolicy.shouldSchedule(count)) {
                 manager.cancelUniqueWork(PERIODIC)
-                manager.cancelUniqueWork(MANUAL)
+                manager.cancelUniqueWork(ONE_TIME)
                 return
             }
             manager.enqueueUniquePeriodicWork(
@@ -56,22 +54,19 @@ class WidgetRefreshWorker(
             )
         }
 
-        @JvmStatic fun refresh(context: Context) = refresh(context, true)
-
-        @JvmStatic fun refresh(context: Context, force: Boolean) =
-            enqueueRefresh(context, force, ExistingWorkPolicy.KEEP)
+        @JvmStatic fun refresh(context: Context) =
+            enqueueRefresh(context, ExistingWorkPolicy.KEEP)
 
         fun refreshAfterLanguageChange(context: Context) =
-            enqueueRefresh(context, false, ExistingWorkPolicy.REPLACE)
+            enqueueRefresh(context, ExistingWorkPolicy.REPLACE)
 
-        private fun enqueueRefresh(context: Context, force: Boolean, policy: ExistingWorkPolicy) {
+        private fun enqueueRefresh(context: Context, policy: ExistingWorkPolicy) {
             if (WidgetUpdateCoordinator.weatherCount(context) == 0) return
             WorkManager.getInstance(context).enqueueUniqueWork(
-                MANUAL,
+                ONE_TIME,
                 policy,
                 OneTimeWorkRequest.Builder(WidgetRefreshWorker::class.java)
                     .setConstraints(network())
-                    .setInputData(Data.Builder().putBoolean("force", force).build())
                     .build(),
             )
         }

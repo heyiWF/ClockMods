@@ -99,9 +99,9 @@ public final class WeatherCardRemoteViews {
             bindClock(views, R.id.widget_card_hour, zone, hour, "HH", clock);
             bindClock(views, R.id.widget_card_minute, zone, "mm", "mm", clock);
         } else {
-            String twentyFourHour = WidgetTextFormatter.timePattern(locale, true, false);
+            String twentyFourHour = WidgetTextFormatter.timePattern(locale, true);
             bindClock(views, R.id.widget_time, zone, sameClockLanguage
-                    ? WidgetTextFormatter.timePattern(locale, false, false) : twentyFourHour,
+                    ? WidgetTextFormatter.timePattern(locale, false) : twentyFourHour,
                     twentyFourHour, clock);
         }
 

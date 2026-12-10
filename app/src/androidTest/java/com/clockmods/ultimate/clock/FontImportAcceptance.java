@@ -95,8 +95,6 @@ public final class FontImportAcceptance extends Instrumentation {
             byte[] raw;
             try (InputStream input = context.getAssets().open("fonts/GoogleSansDisplay-Regular.ttf")) { raw = read(input); }
             error(context, new ByteArrayInputStream(FontScriptSubset.build(raw, 0, true)), "language");
-            for (String widgetFont : com.clockmods.widget.model.WidgetConfig.FONT_IDS)
-                check(!UserFontStore.isImported(widgetFont), "widget fonts stay unchanged");
             int count = UserFontStore.files().size();
             check(count == prior.size() + 3, "invalid imports publish no files");
             check(ScriptFontPreferences.supports(western, "en"), "Latin filter includes Latin family");

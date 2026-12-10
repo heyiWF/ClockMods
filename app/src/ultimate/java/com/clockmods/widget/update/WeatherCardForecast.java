@@ -32,7 +32,7 @@ public final class WeatherCardForecast {
     }
 
     /** Returns whether the worker should retry. Periodic and add-widget work can overlap. */
-    public static synchronized boolean refreshFailed(Context context, boolean force) {
+    public static synchronized boolean refreshFailed(Context context) {
         ClockPreferences preferences = new ClockPreferences(context);
         String source = preferences.getWeatherLocationMode();
         String locationId = preferences.getWeatherLocationId();
@@ -46,7 +46,7 @@ public final class WeatherCardForecast {
         DailyForecastRepository repository = new DailyForecastRepository(context, true);
         DailyForecastData cached = repository.getCached(source, locationId,
                 System.currentTimeMillis(), TimeZone.getDefault());
-        if (!force && matchesLocation(cached, observation)) return false;
+        if (matchesLocation(cached, observation)) return false;
 
         try {
             QWeatherClient client = new QWeatherClient(context, QWeatherConfig.apiHost());

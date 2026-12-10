@@ -86,4 +86,6 @@
     <string name="widget_card_example_day_4" translatable="false">11/30</string>
     <string name="widget_card_example_temperature" translatable="false">19°</string>
     <string name="widget_card_example_range" translatable="false">17°/21°</string>
+    <string name="widget_date">日期</string>
+    <string name="widget_lunar">农历与节日</string>
 </resources>

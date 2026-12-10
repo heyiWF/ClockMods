@@ -8,7 +8,7 @@ Files are addressed by SHA-256. Identical contents, including renamed uploads, a
 
 Western family/weight retain the existing per-theme keys. East Asian family/weight use `script_font__<scope>__<language>` keys; calendar scopes remain `calendar:<id>`. Each language picker filters on representative glyph coverage. Mixing uses a render-only ID and script-restricted cmap copies: Han, kana and Hangul use the selected East Asian face, while Latin, numbers and punctuation use the Western face. Android supplies remaining fallback glyphs. System faces are obtained from Android text shaping to respect locale, OEM fonts and physical weight axes. The original font files are never modified.
 
-Application clocks, calendars and previews use this resolver. Widgets retain their bundled font inventory and RemoteViews behavior. Theme colors, images and fills are not changed by font selection.
+Application clocks, calendars and previews use this resolver. Theme colors, images and fills are not changed by font selection.
 
 English, Japanese and Korean offer a **Chinese calendar** switch in System & Language. It defaults on. Turning it off suppresses mainland China holiday/workday marks, lunar dates, festivals and almanac content in application clocks, calendars and previews. It preserves the separate clock lunar preference and does not affect Chinese locales.
 
