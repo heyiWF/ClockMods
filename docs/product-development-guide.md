@@ -30,6 +30,6 @@ app/src/test/       核心逻辑单元测试
 app/src/testUltimate/  主题与工具测试
 ```
 
-时钟主题通过元数据、能力声明与渲染器接入，见 [Clock Style SDK](clock-style-sdk.md)；这是源码扩展机制，新增主题需要编译。桌面小组件开发见 [小组件契约](WIDGET_CONTRACT.md) 与 [宿主验证说明](WIDGET_VALIDATION.md)。
+时钟主题通过元数据、能力声明与渲染器接入，见 [Clock Style SDK](clock-style-sdk.md)；这是源码扩展机制，新增主题需要编译。桌面小组件开发见 [小组件契约](WIDGET_CONTRACT.md)。
 
 反馈问题时请注明主题、Android 版本、桌面宿主（如涉及小组件）和复现步骤。提交修复需检查相关单元测试、lint 与构建，视觉和动效变更应补充设备验证。

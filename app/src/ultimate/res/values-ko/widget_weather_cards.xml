@@ -11,4 +11,6 @@
     <string name="widget_card_weather_unavailable">날씨 정보 없음</string>
     <string name="widget_card_example_location">선전 바오안</string>
     <string name="widget_card_example_condition">구름 많음</string>
+    <string name="widget_date">날짜</string>
+    <string name="widget_lunar">음력 및 기념일</string>
 </resources>

@@ -6,7 +6,7 @@ The store provides Discover, Favorites and Installed tabs. Users can install, se
 
 Removing the active theme selects its next installed neighbor (or the previous neighbor at the end). Scoped typography, script fonts, palettes, transitions and second-hand motion are cleared. Pro Classic also clears its original face controls. Reinstallation appends the theme with default typography and rendering settings. Favorites are independent of installation. Calendar week-start, weekend highlighting and typography are scoped to the selected theme and cleared on removal. Existing shared week/weekend choices migrate once to the active calendar theme. Unconfigured calendar typography uses calendar defaults, independent of clock typography. Global background, weather, clock-language and calendar data remain shared.
 
-Second-hand motion now belongs to each clock theme. The previous shared value migrates to the existing theme catalog without overwriting any already-scoped value. Global settings reset resolves selection against the installed list and does not reinstall deleted themes. Widget renderer catalogs remain independent of the app gallery.
+Second-hand motion now belongs to each clock theme. The previous shared value migrates to the existing theme catalog without overwriting any already-scoped value. Global settings reset resolves selection against the installed list and does not reinstall deleted themes.
 
 ## Validation
 

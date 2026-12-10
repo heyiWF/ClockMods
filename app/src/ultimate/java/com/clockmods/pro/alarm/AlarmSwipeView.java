@@ -52,7 +52,7 @@ public final class AlarmSwipeView extends LinearLayout {
         strip = new FrameLayout(context);
         addView(strip, new LayoutParams(-1, dp(112)));
         snooze = icon(R.drawable.alarm_ic_snooze, R.string.alarm_snooze, false);
-        stop = icon(R.drawable.widget_config_close, R.string.alarm_dismiss, false);
+        stop = icon(R.drawable.ic_close, R.string.alarm_dismiss, false);
         handle = icon(R.drawable.ic_alarm_filled, R.string.alarm_ringing, true);
         addIcon(swapped ? stop : snooze, Gravity.START, 56);
         addIcon(handle, Gravity.CENTER_HORIZONTAL, 60);

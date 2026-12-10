@@ -1,10 +1,10 @@
 # Predictive Back coverage
 
-Predictive Back requires gesture navigation. Cross-activity and back-to-home previews are owned by Android; settings roots, font/calendar libraries, widget configuration and the first setup step must not install an always-enabled application Back callback. Android 15+ supplies those system animations. Older systems retain ordinary Back navigation.
+Predictive Back requires gesture navigation. Cross-activity and back-to-home previews are owned by Android; settings roots, font/calendar libraries and the first setup step must not install an always-enabled application Back callback. Android 15+ supplies those system animations. Older systems retain ordinary Back navigation.
 
 | Destination | Preview owner | Cancellation |
 | --- | --- | --- |
-| Settings root / font library / calendar library / widget configuration | Android window transition | Keep the current activity |
+| Settings root / font library / calendar library | Android window transition | Keep the current activity |
 | Settings detail | App-drawn page card over the settings window (Views) | Restore the page without restarting it |
 | Calendar import action menu | Menu progress | Restore the expanded actions |
 | Setup steps | Previous step beneath the outgoing page | Keep draft choices and current step |

@@ -65,7 +65,10 @@ final class WeatherCardAcceptance {
             int id, Style style) {
         WidgetUpdateCoordinator.updateOne(context, id);
         AppWidgetHostView hostView = verifyHostUpdate(test, context, info, host, id, style);
-        if (style == Style.CITY) verifyLanguageChange(test, context, hostView);
+        if (style == Style.CITY) {
+            verifyLanguageChange(test, context, hostView);
+            verifyTimeZoneChange(test, context, hostView);
+        }
         int rows = style == Style.CITY || style == Style.FORECAST ? 1 : 2;
         require(info.targetCellWidth == 4 && info.targetCellHeight == rows, style + " picker size");
         require(info.previewLayout == style.layout && info.initialLayout == style.layout, style + " picker layout");
@@ -145,6 +148,30 @@ final class WeatherCardAcceptance {
             SystemClock.sleep(50);
         } while (SystemClock.uptimeMillis() < deadline);
         throw new AssertionError(style + " host never received the rendered widget");
+    }
+
+    private static void verifyTimeZoneChange(Instrumentation test, Context context, View host) {
+        ClockPreferences preferences = new ClockPreferences(context);
+        String previous = preferences.getTimeZoneId();
+        try {
+            for (String zone : new String[]{"Pacific/Honolulu", "Asia/Tokyo", ""}) {
+                preferences.setTimeZoneId(zone);
+                String expected = zone.isEmpty() ? TimeZone.getDefault().getID() : zone;
+                AtomicReference<String> actual = new AtomicReference<>();
+                long deadline = SystemClock.uptimeMillis() + 5_000;
+                do {
+                    test.runOnMainSync(() -> {
+                        TextClock clock = host.findViewById(R.id.widget_time);
+                        if (clock != null) actual.set(clock.getTimeZone());
+                    });
+                    if (expected.equals(actual.get())) break;
+                    SystemClock.sleep(50);
+                } while (SystemClock.uptimeMillis() < deadline);
+                require(expected.equals(actual.get()), "hosted city clock follows zone " + expected);
+            }
+        } finally {
+            preferences.setTimeZoneId(previous);
+        }
     }
 
     private static void verifyLanguageChange(Instrumentation test, Context context, View host) {

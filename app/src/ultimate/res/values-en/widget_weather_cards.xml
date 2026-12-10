@@ -11,4 +11,6 @@
     <string name="widget_card_weather_unavailable">Weather unavailable</string>
     <string name="widget_card_example_location">Bao’an</string>
     <string name="widget_card_example_condition">Partly cloudy</string>
+    <string name="widget_date">Date</string>
+    <string name="widget_lunar">Lunar date and festivals</string>
 </resources>

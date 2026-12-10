@@ -1,5 +1,4 @@
 package com.clockmods.widget;
-import com.clockmods.widget.model.*;
 import com.clockmods.widget.render.*;
 import com.clockmods.widget.update.*;
 import org.junit.Test;

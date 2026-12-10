@@ -294,7 +294,7 @@ final class CountdownPage extends LinearLayout {
             context.getTheme().resolveAttribute(android.R.attr.selectableItemBackground, selectable, true);
             name.setBackgroundResource(selectable.resourceId);
             heading.addView(name, new LayoutParams(0, -2, 1));
-            heading.addView(iconButton(R.drawable.widget_config_close, R.string.countdown_delete,
+            heading.addView(iconButton(R.drawable.ic_close, R.string.countdown_delete,
                     () -> store.remove(timer.id)), new LayoutParams(dp(48), dp(48)));
             androidx.appcompat.widget.AppCompatTextView time = new androidx.appcompat.widget.AppCompatTextView(context);
             time.setSingleLine();

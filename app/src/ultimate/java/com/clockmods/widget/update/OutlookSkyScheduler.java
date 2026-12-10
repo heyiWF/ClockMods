@@ -9,8 +9,8 @@ import android.content.Intent;
 
 import com.clockmods.widget.provider.WeatherCardWidgetProvider;
 import com.clockmods.widget.render.OutlookSkyPalette;
+import com.clockmods.widget.render.WidgetTimeZone;
 
-import java.time.Instant;
 import java.time.ZonedDateTime;
 import java.util.concurrent.TimeUnit;
 
@@ -38,12 +38,8 @@ public final class OutlookSkyScheduler {
             manager.cancel(alarm);
             return;
         }
-        Instant now = Instant.now();
-        long next = Long.MAX_VALUE;
-        for (int id : ids) {
-            ZonedDateTime local = now.atZone(WidgetUpdateCoordinator.weatherCardZone(context, id).toZoneId());
-            next = Math.min(next, OutlookSkyPalette.nextChangeAfter(local).toInstant().toEpochMilli());
-        }
+        ZonedDateTime local = ZonedDateTime.now(WidgetTimeZone.from(context).toZoneId());
+        long next = OutlookSkyPalette.nextChangeAfter(local).toInstant().toEpochMilli();
         // A visual update can be batched and does not have to wake a sleeping device.
         manager.setWindow(AlarmManager.RTC, next, TimeUnit.MINUTES.toMillis(10), alarm);
     }
