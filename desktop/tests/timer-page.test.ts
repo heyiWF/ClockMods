@@ -56,13 +56,25 @@ describe('Pomodoro', () => {
     expect(document.getElementById('alarm-layer')!.hidden).toBe(false);
     dismissReminder('pomodoro');
   });
+  it('keeps the selected phase and keyboard focus together when moving a step', () => {
+    new PomodoroPage(root);
+    click('.sequence-chip');
+    const row = document.querySelectorAll('.sequence-step')[1];
+    const handle = row.querySelector<HTMLButtonElement>('[data-icon=drag]')!;
+    handle.focus();
+    handle.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true }));
+    expect(document.querySelector('.sequence-step')).toBe(row);
+    expect(document.activeElement).toBe(handle);
+    click('[data-dialog-confirm]', document);
+    expect(root.querySelector('.timer-display')!.textContent).toBe('05:00');
+  });
   it('only commits sequence changes on apply', () => {
     new PomodoroPage(root);
     click('.sequence-chip');
     const first = document.querySelectorAll<HTMLSelectElement>('.sequence-step select')[1];
     first.value = '42';
     first.dispatchEvent(new Event('change'));
-    click('.timer-dialog-actions .m3-button--filled', document);
+    click('[data-dialog-confirm]', document);
     expect(root.querySelector('.timer-display')!.textContent).toBe('42:00');
     new PomodoroPage(root);
     expect(root.querySelector('.timer-display')!.textContent).toBe('42:00');
@@ -87,6 +99,21 @@ describe('Countdown', () => {
       '00:05:00',
     ]);
     page.stop();
+  });
+  it('keeps the same countdown controls bound to the latest cross-tab state', () => {
+    new CountdownPage(root);
+    click('.timer-preset');
+    const toggle = root.querySelector<HTMLButtonElement>('[data-act=toggle]')!;
+    toggle.focus();
+    const key = 'pro_timers.countdowns';
+    const [timer] = JSON.parse(localStorage.getItem(key)!);
+    localStorage.setItem(key, JSON.stringify([{ ...timer, remaining: 4242, deadline: 0 }]));
+    window.dispatchEvent(new StorageEvent('storage', { key }));
+    expect(root.querySelector('[data-act=toggle]')).toBe(toggle);
+    expect(document.activeElement).toBe(toggle);
+    expect(root.querySelector<HTMLButtonElement>('.minute-chip')!.disabled).toBe(true);
+    toggle.click();
+    expect(JSON.parse(localStorage.getItem(key)!)[0].deadline).toBe(Date.now() + 4242);
   });
   it('restores an overdue legacy countdown and never resurrects a deleted card', () => {
     localStorage.setItem('pro_timers.countdown_duration', '10000');
@@ -141,7 +168,7 @@ describe('Countdown', () => {
     click('.custom-preset');
     click('.keypad-button', document);
     document.querySelector<HTMLInputElement>('.keypad-fields input')!.value = 'Tea';
-    click('.timer-dialog-actions .m3-button--filled', document);
+    click('[data-dialog-confirm]', document);
     page.stop();
     vi.advanceTimersByTime(1000);
     expect(document.getElementById('alarm-layer')!.textContent).toContain('Tea');

@@ -88,13 +88,13 @@ describe('settings sheet', () => {
     sheet.querySelector<HTMLButtonElement>('.settings-back')!.click();expect(sheet.classList.contains('is-detail')).toBe(false);
   });
 
-  it('does not touch preferences until 应用 is pressed', () => {
+  it('immediately saves a user weight change', () => {
     const { sheet } = open();
     const bold = sheet.querySelector<HTMLInputElement>('[data-category="0"] [aria-label="字重"]')!;
     bold.value = '1';
-    bold.dispatchEvent(new Event('change'));
+    bold.dispatchEvent(new Event('change',{bubbles:true}));
 
-    expect(prefs.isBoldText()).toBe(false);
+    expect(prefs.isBoldText()).toBe(true);
 
     sheet.querySelector<HTMLElement>('.settings-header .m3-button:not(.m3-button--text)')!.click();
     expect(prefs.isBoldText()).toBe(true);
@@ -175,7 +175,7 @@ describe('settings sheet', () => {
     custom.dispatchEvent(new Event('input'));
     expect(error.hidden).toBe(true);
 
-    apply(sheet);
+    sheet.querySelector<HTMLButtonElement>('[data-save-date]')!.click();
     expect(prefs.getDatePatternCn()).toBe('M月d日');
   });
 
@@ -212,20 +212,19 @@ describe('settings sheet', () => {
     expect(prefs.isWeatherConfigured()).toBe(true);
   });
 
-  it('restores defaults in the sheet without writing them', () => {
+  it('restores ordinary settings immediately', () => {
     prefs.setBoldText(true);
     const { sheet } = open();
     expect(sheet.querySelector<HTMLInputElement>('[data-category="0"] [aria-label="字重"]')!.value).toBe('1');
 
     sheet.querySelector<HTMLElement>('.settings-reset')!.click();
     expect(sheet.querySelector<HTMLInputElement>('[data-category="0"] [aria-label="字重"]')!.value).toBe('0');
-    // Still unwritten until 应用.
-    expect(prefs.isBoldText()).toBe(true);
+    expect(prefs.isBoldText()).toBe(false);
 
     apply(sheet);
     expect(prefs.isBoldText()).toBe(false);
   });
-  it('keeps separate theme drafts through switches, apply and reopening', () => {
+  it('persists independent theme selections through switching and reopening', () => {
     const {sheet}=open();
 
     const font=sheet.querySelector<HTMLSelectElement>('[aria-label="时钟字体"]')!;
@@ -234,7 +233,7 @@ describe('settings sheet', () => {
     change('ultimate.bubbles');font.value='lora';transition.value='scan';
     change('ultimate.blend');font.value='inter';transition.value='slide_right';
     change('ultimate.bubbles');expect(font.value).toBe('lora');expect(transition.value).toBe('scan');
-    expect(prefs.getFontFamily('ultimate.bubbles')).toBe('system');apply(sheet);
+    expect(prefs.getFontFamily('ultimate.bubbles')).toBe('lora');apply(sheet);
     expect(prefs.getFontFamily('ultimate.bubbles')).toBe('lora');expect(prefs.getFontFamily('ultimate.blend')).toBe('inter');
     expect(prefs.getTimeTransition('ultimate.blend')).toBe('slide_right');expect(prefs.getFontFamily('classic')).toBe('system');
     const reopened=open();expect(reopened.sheet.querySelector<HTMLSelectElement>('[aria-label="时钟字体"]')!.value).toBe('lora');
@@ -251,11 +250,11 @@ describe('settings sheet', () => {
     for(const label of ['滚动速度','滚动停顿','滚动间距'])expect(sheet.querySelector('[aria-label="'+label+'"]')).toBeNull();
     const reopened=open();for(const[label,value]of Object.entries(values))expect(reopened.sheet.querySelector<HTMLInputElement>('[aria-label="'+label+'"]')!.value).toBe(value);
   });
-  it('previews and saves explicit equal pixel sizes while retaining per-theme drafts',()=>{
+  it('previews and persists independent theme pixel sizes',()=>{
     const {sheet}=open();
     const choose=(id:string)=>{sheet.querySelector<HTMLButtonElement>('[data-clock-choice="'+id+'"]')!.click();};choose('ultimate.bubbles');
     const date=sheet.querySelector<HTMLInputElement>('[data-category="0"] [aria-label="日期字号"]')!,support=sheet.querySelector<HTMLInputElement>('[data-category="0"] [aria-label="辅助文字字号"]')!;
-    expect([date.min,date.max]).toEqual([support.min,support.max]);date.value=support.value='36';date.dispatchEvent(new Event('input'));support.dispatchEvent(new Event('input'));choose('ultimate.ribbon');expect(date.value).toBe('24');choose('ultimate.bubbles');expect(date.value).toBe('36');expect(support.value).toBe('36');expect(prefs.getDateFontSize('ultimate.bubbles')).toBe(0);apply(sheet);expect(prefs.getDateFontSize('ultimate.bubbles')).toBe(36);expect(prefs.getSupportingFontSize('ultimate.bubbles')).toBe(36);
+    expect([date.min,date.max]).toEqual([support.min,support.max]);date.value=support.value='36';date.dispatchEvent(new Event('input'));support.dispatchEvent(new Event('input'));choose('ultimate.ribbon');expect(date.value).toBe('24');choose('ultimate.bubbles');expect(date.value).toBe('36');expect(support.value).toBe('36');expect(prefs.getDateFontSize('ultimate.bubbles')).toBe(36);apply(sheet);expect(prefs.getDateFontSize('ultimate.bubbles')).toBe(36);expect(prefs.getSupportingFontSize('ultimate.bubbles')).toBe(36);
   });
   it('stores glass per theme with Ultimate defaults and preserves drafts',()=>{
     const {sheet}=open();
@@ -265,20 +264,23 @@ describe('settings sheet', () => {
     change('ultimate.bubbles');expect(sheet.querySelector<HTMLInputElement>('[aria-label="模糊强度"]')!.value).toBe('80');apply(sheet);
     expect(prefs.getThemeGlass('ultimate.bubbles')).toEqual({enabled:true,strength:80,brightness:50});expect(prefs.getThemeGlass('ultimate.blend')).toEqual({enabled:false,strength:50,brightness:25});
   });
-  it('cancel discards edits across categories, themes and an imported image', () => {
-    const {sheet}=open();const before=JSON.stringify(localStorage);
-    setSwitch(sheet,'半点报时',true);setSwitch(sheet,'防烧屏位移',true);
-    const file=sheet.querySelector<HTMLInputElement>('input[type=file]')!;
-    Object.defineProperty(file,'files',{value:[new File(['not-yet-decoded'],'image.png',{type:'image/png'})]});file.dispatchEvent(new Event('change'));
-    sheet.querySelector<HTMLButtonElement>('.settings-header .m3-button--text:not(.settings-back)')!.click();
-    expect(JSON.stringify(localStorage)).toBe(before);expect(document.querySelector('.settings-sheet')).toBeNull();
+  it('persists ordinary changes while keeping an unsaved world clock edit private',()=>{
+    const {sheet}=open();
+    const original=[...prefs.getUltimateOptions().worldZones];
+    sheet.querySelector<HTMLButtonElement>('[aria-label="下移 Asia/Shanghai"]')!.click();
+    const control=findSwitch(sheet,'半点报时');control.checked=true;control.dispatchEvent(new Event('change',{bubbles:true}));
+    expect(prefs.getUltimateOptions().halfHourChime).toBe(true);
+    expect(prefs.getUltimateOptions().worldZones).toEqual(original);
+    sheet.querySelector<HTMLButtonElement>('[data-cancel-world]')!.click();
+    sheet.querySelector<HTMLButtonElement>('[data-save-world]')!.click();
+    expect(prefs.getUltimateOptions().worldZones).toEqual(original);
   });
   it('preserves date drafts when switching interface language twice', () => {
     const {sheet}=open();const core=sheet.querySelector<HTMLSelectElement>('.settings-date-format select')!;
     core.value=String(core.options.length-1);core.dispatchEvent(new Event('change'));
     const custom=sheet.querySelector<HTMLInputElement>('.settings-date-format input')!;custom.value='M月d日';custom.dispatchEvent(new Event('input'));
     setSegment(sheet,'English');setSegment(sheet,'简体中文');
-    expect(sheet.querySelector<HTMLInputElement>('.settings-date-format input')!.value).toBe('M月d日');apply(sheet);expect(prefs.getDatePatternCn()).toBe('M月d日');
+    expect(sheet.querySelector<HTMLInputElement>('.settings-date-format input')!.value).toBe('M月d日');sheet.querySelector<HTMLButtonElement>('[data-save-date]')!.click();expect(prefs.getDatePatternCn()).toBe('M月d日');
   });
   it('keeps calendar typography separate from clock and other calendar themes', () => {
     const {sheet}=open();const font=sheet.querySelector<HTMLSelectElement>('[aria-label="日历字体"]')!;
@@ -289,18 +291,18 @@ describe('settings sheet', () => {
     const {sheet}=open();const initial=prefs.getUltimateOptions().worldZones;
     sheet.querySelector<HTMLButtonElement>('[aria-label="下移 Asia/Shanghai"]')!.click();
     sheet.querySelector<HTMLButtonElement>('[aria-label="删除 America/New_York"]')!.click();
-    expect(prefs.getUltimateOptions().worldZones).toEqual(initial);apply(sheet);
+    expect(prefs.getUltimateOptions().worldZones).toEqual(initial);sheet.querySelector<HTMLButtonElement>('[data-save-world]')!.click();
     expect(prefs.getUltimateOptions().worldZones).toEqual(['Europe/London','Asia/Shanghai']);
   });
   it('enables chime animation only while hourly or half-hour chime is active',()=>{
     prefs.setHourlyChimeEnabled(false);const {sheet}=open();const animation=sheet.querySelector<HTMLSelectElement>('[aria-label="报时动画"]')!;
     expect(animation.disabled).toBe(true);setSwitch(sheet,'半点报时',true);expect(animation.disabled).toBe(false);setSwitch(sheet,'半点报时',false);expect(animation.disabled).toBe(true);
   });
-  it('enables dependent controls and resets extras without writing until apply', () => {
+  it('enables dependent controls and persists reset extras', () => {
     prefs.setUltimateOptions({...prefs.getUltimateOptions(),burnIn:true,halfHourChime:true});
     const {sheet}=open();setSwitch(sheet,'防烧屏位移',false);
     expect(sheet.querySelector<HTMLInputElement>('[aria-label="移动幅度"]')!.disabled).toBe(true);
-    sheet.querySelector<HTMLButtonElement>('.settings-reset')!.click();expect(prefs.getUltimateOptions().halfHourChime).toBe(true);apply(sheet);
+    sheet.querySelector<HTMLButtonElement>('.settings-reset')!.click();expect(prefs.getUltimateOptions().halfHourChime).toBe(false);apply(sheet);
     expect(prefs.getUltimateOptions().halfHourChime).toBe(false);expect(prefs.getUltimateOptions().burnIn).toBe(false);
   });
 

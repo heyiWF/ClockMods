@@ -1,3 +1,5 @@
+import { animateRows, motionEnabled, rowPositions, toolEasing } from '../ui/tool-motion';
+import { materialIcon } from '../ui/material-icons';
 import { toolId } from '../core/tool-id';
 import type { Page } from '../app/router';
 import { t } from '../core/i18n';
@@ -59,6 +61,7 @@ export class CountdownPage implements Page {
   private header = element('div', 'countdown-presets');
   private list = element('div', 'countdown-list');
   private tick = 0;
+  private cards = new Map<string, ReturnType<CountdownPage['makeCard']>>();
   constructor(root: HTMLElement) {
     root.classList.add('timer-page');
     root.replaceChildren(this.layout);
@@ -176,89 +179,155 @@ export class CountdownPage implements Page {
       preset.append(element('strong', '', String(n)), element('span', '', t('timer_minutes_unit')));
       choices.append(preset);
     }
-    this.header.replaceChildren(
-      choices,
-      button(
-        '+ ' + t('timer_custom'),
-        () => this.custom(),
-        'm3-button m3-button--filled custom-preset',
-      ),
-    );
+    const custom = button(t('timer_custom'), () => this.custom(), 'm3-button m3-button--filled custom-preset');
+    custom.prepend(materialIcon('ultimate_ic_add'));
+    this.header.replaceChildren(choices, custom);
     this.render();
   }
+  // Keep the outgoing preset layout visible during the short Compose crossfade.
+  private capturePresets() {
+    const parent = this.layout.parentElement!;
+    parent.querySelector('.countdown-preset-exit')?.remove();
+    const header = this.header.getBoundingClientRect();
+    if (!header.height || !motionEnabled() || !this.header.animate) return;
+    const page = parent.getBoundingClientRect();
+    const exit = element('div', 'countdown-preset-exit');
+    exit.classList.toggle('empty', this.layout.classList.contains('empty'));
+    exit.inert = true;
+    exit.setAttribute('aria-hidden', 'true');
+    Object.assign(exit.style, {
+      left: header.left - page.left + 'px', top: header.top - page.top + 'px',
+      width: header.width + 'px', height: header.height + 'px',
+    });
+    exit.append(this.header.cloneNode(true));
+    parent.append(exit);
+    return exit;
+  }
   private render() {
-    this.layout.classList.toggle('empty', !this.timers.length);
-    this.list.replaceChildren(
-      ...this.timers.map((timer) => {
-        const card = element('article', 'countdown-card');
-        const head = element('div', 'countdown-head');
-        const rename = button(
-          this.label(timer),
-          () => {
-            const input = element('input');
-            input.value = timer.label;
-            const { body } = toolDialog(t('countdown_label'), t('apply'), () => {
-              timer.label = input.value.trim();
-              this.changed(timer);
-            });
-            body.append(field(t('countdown_label'), input));
-            input.focus();
-          },
-          'countdown-name',
-        );
-        const remove = iconButton(t('countdown_delete'), 'remove', () => {
-          dismissReminder(timer.id);
-          arm(timer.id, 0, () => {});
-          this.timers = this.timers.filter((item) => item !== timer);
+    const empty = this.timers.length === 0;
+    const layoutChanged = this.layout.classList.contains('empty') !== empty;
+    const exit = layoutChanged ? this.capturePresets() : undefined;
+    const headerY = this.header.getBoundingClientRect().top;
+    const before = rowPositions(this.list);
+    this.layout.classList.toggle('empty', empty);
+    const ids = new Set(this.timers.map(timer => timer.id));
+    for (const [id, card] of this.cards) {
+      if (!ids.has(id)) {
+        card.node.remove();
+        this.cards.delete(id);
+      }
+    }
+    this.timers.forEach((timer, index) => {
+      let card = this.cards.get(timer.id);
+      if (!card) {
+        card = this.makeCard(timer);
+        this.cards.set(timer.id, card);
+      }
+      card.update(timer);
+      if (this.list.children[index] !== card.node) this.list.insertBefore(card.node, this.list.children[index] ?? null);
+    });
+    animateRows(this.list, before);
+    if (exit) {
+      const delta = headerY - this.header.getBoundingClientRect().top;
+      const offset = (y: number) => ({ transform: 'translateY(' + y + 'px)' });
+      const position = { duration: 300, easing: toolEasing };
+      this.header.animate([offset(delta), offset(0)], position);
+      exit.animate([offset(0), offset(-delta)], position);
+      exit.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 140, easing: toolEasing })
+        .onfinish = () => exit.remove();
+      this.header.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: toolEasing });
+    }
+    this.refreshTimes();
+  }
+
+  private makeCard(timer: Timer) {
+    const card = element('article', 'countdown-card');
+    const head = element('div', 'countdown-head');
+    const rename = button(
+      this.label(timer),
+      () => {
+        const input = element('input');
+        input.value = timer.label;
+        const { body, save } = toolDialog(t('countdown_label'), t('apply'), () => {
+          timer.label = input.value.trim();
+          if (timer.deadline) this.arm(timer);
           this.save();
           this.render();
         });
-        head.append(rename, remove);
-        const display = element('div', 'timer-display');
-        const actions = element('div', 'card-actions');
-        const reset = iconButton(t('timer_reset'), 'reset', () => {
-          dismissReminder(timer.id);
-          timer.deadline = 0;
-          timer.remaining = timer.duration;
-          this.changed(timer);
-        });
-        reset.dataset.act = 'reset';
-        const ring = element('div', 'countdown-ring');
-        const play = iconButton(
-          t(timer.deadline ? 'timer_pause' : 'timer_start'),
-          timer.deadline ? 'pause' : 'play',
-          () => this.toggle(timer),
-        );
-        play.dataset.act = 'toggle';
-        ring.append(play);
-        actions.append(reset, ring);
-        if (timer.deadline)
-          actions.append(
-            button(
-              t('countdown_minute'),
-              () => {
-                if (timer.deadline <= Date.now()) return;
-                timer.duration += 60_000;
-                timer.deadline += 60_000;
-                this.changed(timer);
-              },
-              'minute-chip',
-            ),
-          );
-        card.append(head, display, actions);
-        return card;
-      }),
+        save.classList.replace('m3-button--filled', 'm3-button--text');
+        body.append(field(t('countdown_label'), input));
+        input.focus();
+      },
+      'countdown-name',
     );
-    this.refreshTimes();
+    const remove = iconButton(t('countdown_delete'), 'close', () => {
+      dismissReminder(timer.id);
+      arm(timer.id, 0, () => {});
+      this.timers = this.timers.filter((item) => item !== timer);
+      this.save();
+      this.render();
+    });
+    head.append(rename, remove);
+    const display = element('div', 'timer-display');
+    const actions = element('div', 'card-actions');
+    const reset = iconButton(t('timer_reset'), 'reset', () => {
+      dismissReminder(timer.id);
+      timer.deadline = 0;
+      timer.remaining = timer.duration;
+      this.changed(timer);
+    });
+    reset.dataset.act = 'reset';
+    const ring = element('div', 'countdown-ring');
+    const play = iconButton('', 'play', () => this.toggle(timer));
+    play.dataset.act = 'toggle';
+    play.append(materialIcon('tool_ic_pause'));
+    ring.append(play);
+    actions.append(reset, ring);
+    const minute = button(t('countdown_minute'), () => {
+      if (timer.deadline <= Date.now()) return;
+      timer.duration += 60_000;
+      timer.deadline += 60_000;
+      this.changed(timer);
+    }, 'minute-chip');
+    const minuteSlot = element('div', 'minute-slot');
+    const clip = element('div');
+    clip.append(minute);
+    minuteSlot.append(clip);
+    actions.append(minuteSlot);
+    card.append(head, display, actions);
+    return {
+      node: card,
+      update: (latest: Timer) => {
+        timer = latest;
+        const name = this.label(timer);
+        if (rename.textContent !== name) rename.textContent = name;
+        const running = !!timer.deadline;
+        play.dataset.icon = running ? 'pause' : 'play';
+        play.title = t(running ? 'timer_pause' : 'timer_start');
+        play.setAttribute('aria-label', play.title);
+        const minuteLabel = t('countdown_minute');
+        if (minute.textContent !== minuteLabel) minute.textContent = minuteLabel;
+        minute.disabled = !running;
+        minuteSlot.inert = !running;
+        minuteSlot.classList.toggle('is-visible', running);
+        for (const [control, key] of [[remove, 'countdown_delete'], [reset, 'timer_reset']] as const) {
+          control.title = t(key);
+          control.setAttribute('aria-label', control.title);
+        }
+      },
+    };
   }
   private refreshTimes() {
     Array.from(this.list.children).forEach((card, i) => {
       const timer = this.timers[i];
       const left = timer.deadline ? Math.max(0, timer.deadline - Date.now()) : timer.remaining;
       rollingTime(card.querySelector('.timer-display')!, time(left));
-      card
-        .querySelector<HTMLElement>('.countdown-ring')!
-        .style.setProperty('--progress', (360 * left) / timer.duration + 'deg');
+      const ring = card.querySelector<HTMLElement>('.countdown-ring')!;
+      const sample = [Math.ceil(left / 1000), !!timer.deadline, timer.duration].join('/');
+      if (ring.dataset.sample !== sample) {
+        ring.dataset.sample = sample;
+        ring.style.setProperty('--progress', 360 * Math.min(1, left / Math.max(1, timer.duration)) + 'deg');
+      }
     });
   }
   private custom() {
@@ -273,6 +342,7 @@ export class CountdownPage implements Page {
         input.value,
       );
     });
+    save.classList.add('countdown-start');
     function key(key: string) {
       digits = key === '⌫' ? digits.slice(0, -1) : (digits + key).replace(/^0+/, '').slice(0, 6);
       display.textContent = digits.padStart(6, '0').match(/../g)!.join(':');

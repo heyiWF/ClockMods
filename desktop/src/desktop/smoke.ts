@@ -72,6 +72,7 @@ export async function runSmoke(router: Router): Promise<void> {
       );
       checks.push(page);
     }
+    await (await import('./import-smoke')).checkImports(checks);
     const widget: WidgetConfig = {
       id: "widget-smoke",
       kind: "digital",

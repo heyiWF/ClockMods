@@ -1,5 +1,9 @@
+import { invoke } from '@tauri-apps/api/core';
+import { isDesktop } from '../desktop/bridge';
+import { importedFaces, resolveImported, collectionFace, familyFaces, importedFamilyKey } from '../desktop/font-library';
 /** Local Font Access is opt-in. Font bytes stay in memory and are never uploaded. */
 export interface LocalFace {
+  file?: string; index?: number; languages?: string[];
   family: string; fullName: string; postscriptName: string; style: string;
   weight: number; min: number; max: number; verified: boolean;
 }
@@ -9,8 +13,8 @@ const PREFIX = 'local-font:';
 let catalog: LocalFace[] = [];
 const sources = new Map<string, FontDataLike>();
 const documents = new WeakMap<Document, Map<string, Promise<void>>>();
-export const localFontsSupported = () => typeof window !== 'undefined' && typeof (window as FontWindow).queryLocalFonts === 'function';
-export const localFontCatalog = () => catalog;
+export const localFontsSupported = () => typeof window !== 'undefined' && (isDesktop() || typeof (window as FontWindow).queryLocalFonts === 'function');
+export const localFontCatalog = () => [...importedFaces(),...catalog];
 export const localFontId = (face: LocalFace) => PREFIX + encodeURIComponent(JSON.stringify(face));
 export function readLocalFont(id: string): LocalFace | null {
   if (!id.startsWith(PREFIX) || id.length > 16000) return null;
@@ -18,7 +22,7 @@ export function readLocalFont(id: string): LocalFace | null {
     const f = JSON.parse(decodeURIComponent(id.slice(PREFIX.length))) as LocalFace;
     if (!['family','fullName','postscriptName','style'].every(k => typeof f[k as keyof LocalFace] === 'string' && String(f[k as keyof LocalFace]).length < 1024) || !f.family || !f.postscriptName) return null;
     if (![f.weight,f.min,f.max].every(n => Number.isFinite(n) && n >= 1 && n <= 1000) || f.min > f.weight || f.weight > f.max) return null;
-    return f;
+    return resolveImported(f);
   } catch { return null; }
 }
 export function inferredWeight(style: string): number {
@@ -35,6 +39,7 @@ export function inferredWeight(style: string): number {
   return 400;
 }
 export async function requestLocalFonts(): Promise<LocalFace[]> {
+  if(isDesktop()){catalog=await invoke<LocalFace[]>('system_fonts');return catalog;}
   const query = (window as FontWindow).queryLocalFonts;
   if (!query) throw new DOMException('Local fonts unavailable', 'NotSupportedError');
   const result = await query.call(window);
@@ -105,9 +110,11 @@ export function fontWeightMetadata(buffer: ArrayBuffer, postscriptName?: string)
   if(!os || weight<1 || weight>1000) return null;
   return {weight,min:weight,max:weight};
 }
+const requestNativeSystemFace = (name:string)=>invoke<LocalFace>('system_face',{name});
 export async function prepareLocalFont(id: string): Promise<string> {
   const f=readLocalFont(id);
   if(!f || f.verified) return id;
+  if(isDesktop()){const face=await invoke<LocalFace>('system_face',{name:f.postscriptName});catalog=catalog.map(item=>item.postscriptName===f.postscriptName?face:item);return localFontId(face);}
   const source=sources.get(f.postscriptName);
   if(!source) throw new Error('Local font access required');
   const metadata=fontWeightMetadata(await (await source.blob()).arrayBuffer(),f.postscriptName);
@@ -119,20 +126,32 @@ export async function prepareLocalFont(id: string): Promise<string> {
 export function cssString(value: string): string {
   return '"' + value.replace(/["\\\x00-\x1f\x7f]/g, c => '\\' + c.charCodeAt(0).toString(16) + ' ') + '"';
 }
-export const localFontAlias = (f:LocalFace) => 'ClockModsLocal_' + Array.from(new TextEncoder().encode(f.postscriptName),b=>b.toString(16).padStart(2,'0')).join('');
+export const localFontAlias = (f:LocalFace) => 'ClockModsLocal_' + Array.from(new TextEncoder().encode(f.file ? importedFamilyKey(f) : f.postscriptName),b=>b.toString(16).padStart(2,'0')).join('');
 export async function loadLocalFont(id:string, doc:Document=document):Promise<void> {
-  const f=readLocalFont(id);
-  if(!f || !doc.fonts) return;
+  const selected=readLocalFont(id);
+  if(!selected || !doc.fonts)return;
+  await Promise.all(familyFaces(selected).map(face=>loadFace(face,doc)));
+}
+async function loadFace(f:LocalFace,doc:Document) {
   let loaded=documents.get(doc);
   if(!loaded) { loaded=new Map(); documents.set(doc,loaded); }
-  let task=loaded.get(id);
+  const resolved=localFontAlias(f)+'/'+localFontId(f);
+  let task=loaded.get(resolved);
   if(!task) {
     task=(async()=>{
       // Exact PostScript/full names avoid collisions with the bundled web fonts.
-      const face=new FontFace(localFontAlias(f), 'local('+cssString(f.postscriptName)+'), local('+cssString(f.fullName)+')', {weight:f.min===f.max?String(f.weight):f.min+' '+f.max,style:'normal'});
-      await face.load(); doc.fonts.add(face);
+      const source=f.file ? collectionFace(await invoke<ArrayBuffer>('font_bytes',{id:f.file}),f.index??0) : 'local('+cssString(f.postscriptName)+'), local('+cssString(f.fullName)+')';
+      const descriptors={weight:f.min===f.max?String(f.weight):f.min+' '+f.max,style:'normal'};
+      let face=new FontFace(localFontAlias(f),source,descriptors);
+      try {await face.load();} catch(error){
+        if(f.file || !isDesktop())throw error;
+        const details=await requestNativeSystemFace(f.postscriptName);
+        const bytes=await invoke<ArrayBuffer>('system_font_bytes',{name:f.postscriptName});
+        face=new FontFace(localFontAlias(f),collectionFace(bytes,details.index??0),descriptors);await face.load();
+      }
+      doc.fonts.add(face);
     })();
-    loaded.set(id,task);
+    loaded.set(resolved,task);
   }
-  try { await task; } catch { loaded.delete(id); /* Uninstalled/unavailable font falls back to defaults. */ }
+  try { await task; } catch { loaded.delete(resolved); /* Uninstalled/unavailable font falls back to defaults. */ }
 }

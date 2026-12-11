@@ -1,3 +1,5 @@
+mod audio;
+mod fonts;
 mod network;
 mod scheduler;
 use chrono::Local;
@@ -275,6 +277,9 @@ pub fn run() {
             timing_status,
             quit_application,
             smoke_result,
+            audio::has_ring_file, audio::save_ring_file, audio::clear_ring_file, audio::start_ring, audio::stop_ring,
+            fonts::system_font_bytes, fonts::system_fonts, fonts::system_face, fonts::imported_fonts, fonts::import_font, fonts::font_bytes, fonts::delete_font,
+            network::calendar_download,
             network::desktop_http
         ])
         .setup(|app| {
@@ -345,7 +350,12 @@ pub fn run() {
                 open_widget(app.handle(), widget).map_err(std::io::Error::other)?;
             }
             let handle = app.handle().clone();
+            let mut next_sync = std::time::SystemTime::now();
             std::thread::spawn(move || loop {
+                if std::time::SystemTime::now() >= next_sync {
+                    let _ = handle.emit_to("main", "calendar-sync-check", ());
+                    next_sync = std::time::SystemTime::now() + Duration::from_secs(300);
+                }
                 std::thread::sleep(Duration::from_millis(250));
                 let state = handle.state::<Runtime>();
                 let due = {
@@ -371,6 +381,7 @@ pub fn run() {
                     }
                 };
                 for alert in due {
+                    audio::begin(&handle,alert.id.clone(),&alert.kind,alert.text.as_ref().and_then(|t|t.ring.clone()).unwrap_or_default());
                     let title = match alert.kind.as_str() {
                         kind if kind == "alarm" || kind.starts_with("alarm-") => "ClockMods · Alarm / 闹钟",
                         "pomodoro" => "ClockMods · Pomodoro / 番茄钟",

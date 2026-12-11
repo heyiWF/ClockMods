@@ -1,3 +1,4 @@
+import { familyFaces } from '../desktop/font-library';
 import { readLocalFont, localFontAlias, cssString, loadLocalFont } from './local-fonts';
 /** Bundled and opt-in local fonts share glyph fallback and measurement paths. */
 
@@ -20,6 +21,17 @@ export interface FontOption {
 }
 
 export const FONT_SYSTEM = 'system';
+export const CHINESE_FONT_OPTIONS: readonly FontOption[] = [
+  { id: 'system', displayName: '系统字体', stack: CJK_FALLBACK, system: true, hasBoldFile: false },
+  { id: 'cjk_serif', displayName: '宋体', stack: '"Songti SC", "Songti TC", SimSun, "Noto Serif CJK SC", serif', system: true, hasBoldFile: false },
+];
+
+export function chineseFontStack(id: string): string {
+  return CHINESE_FONT_OPTIONS.find(option => option.id === id)?.stack ?? optionFor(id).stack;
+}
+export function normalizeChineseFont(id: string): string {
+  return readLocalFont(id) || CHINESE_FONT_OPTIONS.some(option => option.id === id) ? id : FONT_SYSTEM;
+}
 export const FONT_ROBOTO = 'roboto';
 export const FONT_GOOGLE_SANS_DISPLAY = 'google_sans_display';
 export const FONT_GOOGLE_SANS_TEXT = 'google_sans_text';
@@ -124,7 +136,7 @@ export async function ensureFontLoaded(id: string, bold: boolean | number, doc: 
 /** Only weights that the bundled files actually supply. System faces depend on the host OS. */
 export function availableWeights(family: string): number[] {
  const local=readLocalFont(family);
- if(local) return local.min===local.max?[local.weight]:Array.from({length:Math.floor(local.max)-Math.ceil(local.min)+1},(_,i)=>Math.ceil(local.min)+i);
+ if(local) return [...new Set(familyFaces(local).flatMap(f=>Array.from({length:Math.floor(f.max)-Math.ceil(f.min)+1},(_,i)=>Math.ceil(f.min)+i)))].sort((a,b)=>a-b);
  if(family==='google_sans_display'||family==='google_sans_text')return [400,500,700];
  if(family==='lato')return [100,300,400,700,900];
  if(family==='lora')return [400,500,600,700];

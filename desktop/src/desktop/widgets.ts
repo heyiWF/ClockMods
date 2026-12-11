@@ -171,6 +171,17 @@ export async function bootWidget(): Promise<void> {
   document.documentElement.classList.add("widget-document");
   document.body.replaceChildren();
   const card = document.createElement("main");
+  const applyFont=async()=>{
+    const {fontStack,ensureFontLoaded}=await import('../core/fonts');
+    const id=prefs.getFontFamily(),weight=prefs.getFontWeight();
+    await ensureFontLoaded(id,weight);
+    if(id===prefs.getFontFamily()){card.style.fontFamily=fontStack(id);card.style.fontWeight=String(weight);}
+  };
+  await applyFont();
+  window.addEventListener('storage',async event=>{
+    if(event.key==='clockmods.font-library.revision')await (await import('./font-library')).refreshFonts(false);
+    await applyFont();
+  });
   card.className = "desktop-widget";
   const drag = document.createElement("header");
   drag.textContent = "ClockMods";

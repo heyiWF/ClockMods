@@ -8,6 +8,7 @@
  * `imageOrientation: 'from-image'`.
  */
 
+import { invoke } from '@tauri-apps/api/core';
 const DB_NAME = 'clockmods';
 const DB_VERSION = 1;
 const STORE = 'background';
@@ -118,11 +119,18 @@ export async function readBackgroundBlob(): Promise<Blob | undefined> {
 }
 
 export async function saveAlarmTone(id: string, file: Blob) {
+  if('__TAURI_INTERNALS__' in window) await invoke('save_ring_file',await file.arrayBuffer(),{headers:{'x-alarm-id':id}});
   await withStore('readwrite', store => store.put(file, 'tone:' + id));
 }
 export async function readAlarmTone(id: string): Promise<Blob | undefined> {
   return withStore('readonly', store => store.get('tone:' + id));
 }
+export async function migrateAlarmTone(id:string) {
+  if(await invoke<boolean>('has_ring_file',{kind:id}))return;
+  const blob=await readAlarmTone(id);
+  if(blob)await invoke('save_ring_file',await blob.arrayBuffer(),{headers:{'x-alarm-id':id}});
+}
 export async function clearAlarmTone(id: string) {
+  if('__TAURI_INTERNALS__' in window) await invoke('clear_ring_file',{kind:id}).catch(console.error);
   try { await withStore('readwrite', store => store.delete('tone:' + id)); } catch { /* Storage unavailable. */ }
 }

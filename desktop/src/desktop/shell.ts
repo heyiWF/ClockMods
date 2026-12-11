@@ -40,7 +40,7 @@ export async function installDesktopShell(router: Router): Promise<void> {
       event.preventDefault();
       void win.isFullscreen().then((full) => win.setFullscreen(!full));
     }
-    if (event.key === "Escape")
+    if (event.key === "Escape" && !document.querySelector("dialog[open]"))
       void win.isFullscreen().then((full) => {
         if (full) void win.setFullscreen(false);
       });
@@ -87,7 +87,7 @@ export async function installDesktopShell(router: Router): Promise<void> {
     dialog.showModal();
   }
 }
-async function openDesktopSettings(): Promise<void> {
+export async function openDesktopSettings(): Promise<void> {
   const dialog = document.createElement("dialog");
   dialog.className = "desktop-dialog";
   const title = document.createElement("h2");
@@ -145,6 +145,11 @@ async function openDesktopSettings(): Promise<void> {
       },
     ),
   );
+  const startup=await import('@tauri-apps/plugin-autostart');
+  try {
+    toggle(desktopText('登录时启动','Start at login','登入時啟動'),await startup.isEnabled(),
+      enabled=>enabled?startup.enable():startup.disable());
+  } catch { dialog.append(document.createTextNode(desktopText('当前会话无法读取登录启动状态','Login startup status is unavailable'))); }
   const subtitle = document.createElement("h3");
   subtitle.textContent = desktopText(
     "桌面小组件",

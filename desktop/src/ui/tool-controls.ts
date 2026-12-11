@@ -1,3 +1,5 @@
+import { motionEnabled, toolEasing } from './tool-motion';
+import { materialIcon } from './material-icons';
 import { t } from '../core/i18n';
 import { setAlignedTime } from './clock-face';
 
@@ -15,15 +17,23 @@ export function element<K extends keyof HTMLElementTagNameMap>(
 export function button(label: string, action: () => void, style = 'm3-button m3-button--outlined') {
   const node = element('button', style, label);
   node.type = 'button';
+  if (!node.classList.contains('m3-button')) node.classList.add('m3-interactive');
   node.onclick = action;
   return node;
 }
 
-export function iconButton(label: string, icon: string, action: () => void) {
+const toolIcons = {
+  reset: 'tool_ic_reset', skip: 'tool_ic_skip', lap: 'tool_ic_flag',
+  play: 'tool_ic_play', pause: 'tool_ic_pause', remove: 'sequence_remove',
+  close: 'widget_config_close', drag: 'sequence_drag',
+} as const;
+
+export function iconButton(label: string, icon: keyof typeof toolIcons, action: () => void) {
   const node = button('', action, 'tool-icon');
   node.setAttribute('aria-label', label);
   node.title = label;
-  node.dataset.icon = icon;
+  node.dataset.icon = icon === 'close' ? 'remove' : icon;
+  node.append(materialIcon(toolIcons[icon]));
   return node;
 }
 
@@ -45,6 +55,7 @@ export function toolDialog(title: string, confirm: string, apply: () => boolean 
     },
     'm3-button m3-button--filled',
   );
+  save.dataset.dialogConfirm = '';
   const cancel = button(t('cancel'), () => dialog.close(), 'm3-button m3-button--text');
   const heading = element('h2', '', title);
   actions.append(cancel, save);
@@ -73,6 +84,9 @@ export function workspace(
   const actions = element('div', 'timer-actions');
   const resetButton = iconButton(t('timer_reset'), 'reset', reset);
   const play = button('', toggle, 'tool-toggle');
+  const playGlyph = materialIcon(toolIcons.play);
+  const playLabel = element('span');
+  play.append(playGlyph, playLabel);
   const extraButton = iconButton(t(extraKey), extraKey === 'timer_skip' ? 'skip' : 'lap', extra);
   resetButton.dataset.act = 'reset';
   play.dataset.act = 'toggle';
@@ -84,8 +98,12 @@ export function workspace(
   function update(running: boolean, secondary = true) {
     play.dataset.icon = running ? 'pause' : 'play';
     const label = t(running ? 'timer_pause' : 'timer_start');
-    if (play.textContent !== label) play.textContent = label;
+    if (playLabel.textContent !== label) {
+      playLabel.textContent = label;
+      playGlyph.querySelector('use')!.setAttribute('href', './icons/ultimate.svg#' + toolIcons[running ? 'pause' : 'play']);
+    }
     resetButton.hidden = extraButton.hidden = !secondary;
+    resetButton.inert = extraButton.inert = !secondary;
     for (const [control, label] of [
       [resetButton, 'timer_reset'],
       [extraButton, extraKey],
@@ -111,22 +129,18 @@ export function rollingTime(node: HTMLElement, value: string) {
     else {
       const incoming = element('span', '', digit);
       slot.replaceChildren(incoming);
-      if (previous && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
-        incoming.animate?.(
-          [
-            { transform: 'translateY(85%)', opacity: 0 },
-            { transform: 'none', opacity: 1 },
-          ],
-          240,
-        );
-        slot.dataset.old = previous[i] ?? '';
-        slot.animate?.(
-          [
-            { transform: 'none', opacity: 1 },
-            { transform: 'translateY(-85%)', opacity: 0 },
-          ],
-          { duration: 240, pseudoElement: '::after' },
-        );
+      if (previous?.length === value.length && motionEnabled() && incoming.animate) {
+        const old = element('span', 'outgoing-digit');
+        old.dataset.digit = previous[i];
+        old.setAttribute('aria-hidden', 'true');
+        slot.append(old);
+        const slide = { duration: 240, easing: toolEasing };
+        const fade = { duration: 160, easing: toolEasing };
+        incoming.animate([{ transform: 'translateY(100%)' }, { transform: 'none' }], slide);
+        incoming.animate([{ opacity: 0 }, { opacity: 1 }], fade);
+        old.animate([{ opacity: 1 }, { opacity: 0 }], fade);
+        old.animate([{ transform: 'none' }, { transform: 'translateY(-100%)' }], slide)
+          .onfinish = () => old.remove();
       }
     }
   });

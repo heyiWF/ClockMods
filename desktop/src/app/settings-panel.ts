@@ -1,7 +1,9 @@
+import { chineseFontControls } from '../ui/chinese-font-controls';
 import { alarmSettings } from '../ui/alarm-settings';
 import { automaticScaleRow } from '../ui/controls';
 import { materialIcon } from '../ui/material-icons';
 import { localizeUiTree } from '../core/ui-language';
+import { openImportManager } from '../desktop/import-managers';
 import {secondaryFontSize,secondarySizeValue,saveSecondarySize} from '../ui/secondary-font-size';
 import type { StylePreview, PreviewDraft } from '../ui/style-preview';
 import { fontWeightControl } from '../ui/font-weight';
@@ -145,6 +147,7 @@ class SettingsPanel {
     this.captureTypography(); this.activeTheme=id;
     const v=this.typography.get(id) ?? {font:this.resetThemes?'system':prefs.getFontFamily(id),bold:!this.resetThemes&&prefs.isBoldText(id),weight:this.resetThemes?400:prefs.getFontWeight(id),time:this.resetThemes ? 0:prefs.getFontScaleSetting('time',id),date:secondarySizeValue('date',id,this.resetThemes),transition:this.resetThemes?'fade':prefs.getTimeTransition(id),animate:this.resetThemes||prefs.isAnimateTimeChanges(id)};
     const c=this.controls;setFontSelection(c.fontFamily,v.font);c.boldText.input.checked=v.bold;c.fontWeight.set(v.font,v.weight);setSlider(c.timeSize,v.time);c.dateSize.setTheme(id,v.date);c.transition.value=v.transition;c.animate.input.checked=v.animate;
+    c.chinese.select(id, this.selectedLanguage);
     this.ultimate.changeTheme(id);
     for(const row of [c.blinkColon.row,c.portraitStacked.row,c.smallSeconds.row,c.dualLine.row]) row.hidden=id!=='classic';
     c.transition.disabled=id==='digital.grid'||!c.animate.input.checked;c.animate.row.hidden=id==='digital.grid';
@@ -153,12 +156,12 @@ class SettingsPanel {
   private readonly functionBoard = element('div', 'settings-board');
   private readonly dateFormatContainer = element('div', 'settings-date-format');
 
-  // Local edit state; nothing is written until 应用.
+  // Ordinary controls commit on change. Date and world-clock editors own their drafts.
   private backgroundMode = prefs.getBackgroundMode();
   private backgroundColor = prefs.getBackgroundColor();
   private timeColor = prefs.getTimeColor();
   private dateColor = prefs.getDateColor();
-  private readonly originalLanguage = prefs.getClockLanguage();
+  private originalLanguage = prefs.getClockLanguage();
   private selectedLanguage = prefs.getClockLanguage();
   private pendingPatternCn = prefs.getDatePatternCn();
   private pendingPatternEn = prefs.getDatePatternEn();
@@ -199,12 +202,18 @@ class SettingsPanel {
       this.preview.mount();
     }).catch(() => { if (this.dialog.open) this.previewHost.textContent = prefs.isClockUseEnglish() ? 'Preview unavailable' : '预览暂不可用'; });
     for (const event of ['input','change','click','reset-settings']) this.dialog.addEventListener(event, () => this.preview?.request());
-    this.dialog.addEventListener('close', () => { this.preview?.destroy(); this.dialog.remove(); });
+    const refreshFonts=()=>{
+      for(const input of this.dialog.querySelectorAll<HTMLSelectElement>('[data-font-select]'))setFontSelection(input,input.value);
+      this.preview?.request();
+    };
+    window.addEventListener('font-library-changed',refreshFonts);
+    this.dialog.addEventListener('close', () => { window.removeEventListener('font-library-changed',refreshFonts);this.preview?.destroy(); this.dialog.remove(); });
   }
 
   private previewDraft(): PreviewDraft {
     const c = this.controls, extra = this.ultimate.previewSettings();
     const typography: Partial<typeof prefs> = this.previewCategory === 1 || this.previewCategory === 5 ? extra : {
+      getChineseFont:c.chinese.getChineseFont, getChineseWeight:c.chinese.getChineseWeight,
       getFontFamily:()=>c.fontFamily.value,getFontWeight:()=>c.fontWeight.value(),hasFontWeight:()=>true,
       isBoldText:()=>c.fontWeight.value()>=700,getTimeFontScale:()=>+c.timeSize.input.value/100 || .88,getDateFontScale:()=>c.dateSize.value()/100 || .55,getDateFontSize:()=>c.dateSize.value(),
     };
@@ -273,6 +282,7 @@ class SettingsPanel {
       scheduleDim: switchRow(t('schedule_dim_background'), prefs.isScheduleDimBackground()),
       dimStart: timeButton(t('dim_start_time'), prefs.getDimStartMinutes()),
       dimEnd: timeButton(t('dim_end_time'), prefs.getDimEndMinutes()),
+      chinese: chineseFontControls(this.activeTheme),
       fontPicker: font.row,
       fontFamily: font.input,
       fontWeight: fontWeightControl(prefs.isClockUseEnglish()?'Font weight':'字重',prefs.getFontFamily(),prefs.getFontWeight()),
@@ -399,13 +409,11 @@ class SettingsPanel {
     // ---- Header ----
     const header = element('header', 'settings-header');
     header.appendChild(element('h2', 'settings-title', t('background_settings')));
-    const cancel = element('button', 'm3-button m3-button--text', t('cancel'));
-    cancel.type = 'button';
-    cancel.addEventListener('click', () => this.dialog.close());
     const apply = element('button', 'm3-button m3-button--filled', t('apply'));
     apply.type = 'button';
     apply.addEventListener('click', () => void this.applySelection());
-    header.append(cancel, apply);
+    apply.textContent=prefs.isClockUseEnglish()?'Done':'完成';
+    header.append(apply);
 
     // ---- Style board ----
     const colorControls = element('div', 'settings-group');
@@ -458,9 +466,10 @@ class SettingsPanel {
       card(t('background_settings_group'), c.modeGroup.row, colorControls, imageControls),
       card(
         t('font_settings_group'),
-        subLabel(t('font_family')),
+        subLabel(prefs.isClockUseEnglish() ? 'Western font' : '西文字体'),
         c.fontPicker,
         c.fontWeight.row,
+        c.chinese.row,
         subLabel(t('time_font_settings')),
         c.timeSize.row,
         subLabel(t('font_color')),
@@ -515,6 +524,8 @@ class SettingsPanel {
     c.language.onChange((language) => {
       this.captureDateSection();
       this.selectedLanguage = language;
+      c.chinese.select(this.activeTheme, language);
+      this.ultimate.setLanguage(language);
       this.dateSectionEnglish = language === LANGUAGE_ENGLISH;
       this.rebuildDateFormat();
     });
@@ -588,9 +599,9 @@ class SettingsPanel {
 
     // Ultimate's category home on phones, persistent navigation on wide screens.
     const en=prefs.isClockUseEnglish();
-    const names=en?['Clock style','Calendar style','Background & display','Time & date','Weather & message','Calendar','Chime','System']:['时钟样式','日历样式','背景与显示','时间与日期','天气与消息','日历','报时','系统'];
-    const descriptions=en?['Themes, colours and typography','Calendar composition and typography','Wallpaper and device status','Time source, time zone and date','Location, forecast and custom text','Week layout','Hourly and half-hour effects','Language and display protection']:['主题、配色与排版','主题、字体与滚动','壁纸、亮度与设备状态','时区、时间源与日期格式','天气、位置与自定义消息','每周起始日与周末','整点、半点与静默时段','语言、方向与显示保护'];
-    const icons=['palette','date_range','wallpaper','schedule','cloud','event','notifications','settings'];
+    const names=en?["Clock styles", "Calendar style", "Background & display", "Time & date", "Weather", "Calendar", "Alarms and chimes", "System & language"]:["时钟样式", "月历样式", "背景与显示", "时间与日期", "天气", "日历", "闹钟与报时", "系统与语言"];
+    const descriptions=en?["Complete themes, faces, digital layouts, and motion", "Layout and palette of the calendar page", "Background sources, nighttime dimming, and status icons", "Time format, synchronization, time zone, lunar date, and formatting", "Location, refresh interval, message, and icon appearance", "First day of the week and weekend highlighting", "Alarm actions, ringing and hourly chimes", "Screen orientation, clock language, and startup behavior"]:["完整主题、表盘、数字排版与动态效果", "月历页的版式与配色", "背景来源、夜间压暗与状态图标", "小时制、校时、时区、农历与日期格式", "位置、更新周期、留言与图标表现", "每周起始日与周末突出显示", "响铃操作、稍后提醒与整点报时", "屏幕方向、时钟语言与开机启动"];
+    const icons=['palette_24','calendar_month_24','image_24','schedule_24','cloud_24','today_24','alarm_24','tune_24'];
     const panes=names.map((name,i)=>{const pane=element('section','ultimate-settings-pane');pane.id='settings-category-'+i;pane.dataset.category=String(i);pane.setAttribute('aria-label',name);pane.append(element('h2','settings-page-title',name));return pane;});
     const styles=[...this.styleBoard.children];const functions=[...this.functionBoard.children];
     panes[0].append(styles[0],styles[2],this.ultimate.seconds,this.ultimate.world);
@@ -601,17 +612,48 @@ class SettingsPanel {
     panes[5].append(functions[8]);
     const quiet=quietRow(c);const syncQuiet=()=>setTreeEnabled(quiet,c.hourlyQuiet.input.checked);c.hourlyQuiet.input.addEventListener('change',syncQuiet);syncQuiet();
     panes[6].append(card(en?'Visual chime':'视觉报时',c.hourlyChime.row,c.hourlyQuiet.row,quiet),this.ultimate.chime, this.alarms.root);
-    panes[7].append(functions[0],functions[3],this.ultimate.system,reset);
+    const libraries = card(en?'System & language':'系统与语言');
+    for(const [kind,title] of [['calendars',en?'Calendar files':'日历文件'],['fonts',en?'Font library':'字体库']] as const){
+      const link=element('button','settings-library-row',title);link.type='button';
+      link.prepend(materialIcon(kind==='fonts'?'ultimate_ic_language':'calendar_month_24'));
+      link.append(materialIcon('ultimate_ic_chevron_right'));link.onclick=()=>openImportManager(kind);libraries.append(link);
+    }
+    if('__TAURI_INTERNALS__' in window){
+      const desktop=element('button','settings-library-row',en?'Desktop settings':'桌面设置');
+      desktop.type='button';desktop.prepend(materialIcon('tune_24'));desktop.onclick=()=>void import('../desktop/shell').then(m=>m.openDesktopSettings());libraries.append(desktop);
+    }
+    panes[7].append(functions[0],functions[3],this.ultimate.system,libraries,reset);
     const navigation=element('nav','ultimate-settings-nav');navigation.setAttribute('aria-label',en?'Settings categories':'设置分类');
-    const back=element('button','m3-button m3-button--text settings-back',en?'← Back':'← 返回');back.type='button';
+    const back=element('button','m3-button m3-button--text settings-back',en?'Back':'返回');back.type='button';back.prepend(materialIcon('ultimate_ic_arrow_back'));
     const workspace=element('div','ultimate-settings-workspace');
     const content=element('div','ultimate-settings-content');content.append(...panes);
     const editor=element('div','ultimate-settings-editor');
     editor.append(this.previewHost,content);
     const buttons: HTMLButtonElement[]=[];
     const show=(index:number,focus=false)=>{this.previewCategory=index;this.preview?.setCategory(index);panes.forEach((pane,i)=>{pane.hidden=i!==index;});buttons.forEach((button,i)=>button.setAttribute('aria-current',i===index?'page':'false'));this.dialog.classList.add('is-detail');content.scrollTop=0;if(focus)back.focus();};
-    names.forEach((name,i)=>{const button=element('button','settings-category');button.type='button';button.setAttribute('aria-controls',panes[i].id);button.append(materialIcon(icons[i]),element('span','settings-category-copy'));button.lastElementChild!.append(element('strong',undefined,name),element('small',undefined,descriptions[i]));button.append(element('span',undefined,'›'));button.addEventListener('click',()=>show(i,true));navigation.append(button);buttons.push(button);});
+    const groups=[element('div','settings-nav-group'),element('div','settings-nav-group')];navigation.append(...groups);
+    names.forEach((name,i)=>{const button=element('button','settings-category');button.type='button';button.setAttribute('aria-controls',panes[i].id);button.append(materialIcon(icons[i]),element('span','settings-category-copy'));button.lastElementChild!.append(element('strong',undefined,name),element('small',undefined,descriptions[i]));button.append(materialIcon('ultimate_ic_chevron_right'));button.addEventListener('click',()=>show(i,true));groups[i<3?0:1].append(button);buttons.push(button);});
     back.addEventListener('click',()=>{this.dialog.classList.remove('is-detail');buttons.find(button=>button.getAttribute('aria-current')==='page')?.focus();});
+    const returnToHome=()=>{
+      if(!window.matchMedia?.('(max-width:719px), (max-height:599px)').matches || !this.dialog.classList.contains('is-detail'))return false;
+      back.click();return true;
+    };
+    this.dialog.addEventListener('cancel',event=>{if(returnToHome())event.preventDefault();});
+    const backEvents=new AbortController();
+    const routeBack=(event:Event)=>{
+      const dialogs=document.querySelectorAll<HTMLDialogElement>('dialog[open]');
+      const current=dialogs[dialogs.length-1];
+      if(!current)return;
+      event.preventDefault();
+      if(current.dispatchEvent(new Event('cancel',{cancelable:true})))current.close();
+    };
+    window.addEventListener('pointerup',event=>{if(event.button===3)routeBack(event);},{signal:backEvents.signal});
+    window.addEventListener('auxclick',event=>{if(event.button===3)event.preventDefault();},{signal:backEvents.signal});
+    window.addEventListener('keydown',event=>{
+      if(event.key==='BrowserBack'||(event.altKey && event.key==='ArrowLeft'))routeBack(event);
+    },{signal:backEvents.signal});
+    this.dialog.addEventListener('close',()=>backEvents.abort(),{once:true});
+    for(const panel of [content,navigation])panel.addEventListener('scroll',()=>header.classList.toggle('collapsed',panel.scrollTop>24),{passive:true});
     header.prepend(back);header.querySelector('h2')!.textContent=en?'Settings':'设置';
     workspace.append(navigation,editor);this.dialog.classList.add('ultimate-settings');this.dialog.setAttribute('aria-label',en?'Settings':'设置');
     this.dialog.replaceChildren(header,workspace);show(0);this.dialog.classList.remove('is-detail');
@@ -622,6 +664,23 @@ class SettingsPanel {
     c.hourlyChime.input.addEventListener('change', syncChime);
     syncChime();
     this.dialog.addEventListener('reset-settings',()=>{syncChime();syncQuiet();syncWeatherState();syncDimState();syncSmallSeconds();syncNetworkState();syncThemeInk();});
+    const commit=(event:Event)=>{
+      const target=event.target;
+      if(!(target instanceof Element) || this.dateFormatContainer.contains(target) || this.ultimate.world.contains(target))return;
+      if(event.type==='click' && !target.closest('.settings-segment,.settings-swatch,.settings-reset,.color-swatch,.theme-restore,[data-clock-choice],[data-calendar-choice]'))return;
+      if(target.closest('input[type=search]'))return;
+      void this.applySelection(false);
+    };
+    let saveFrame=0;
+    this.dialog.addEventListener('input',event=>{
+      const target=event.target;
+      if(!(target instanceof Element) || !target.matches('.color-picker,input[type=range]') || !(event.bubbles && this.dialog.open))return;
+      clearTimeout(saveFrame);saveFrame=window.setTimeout(()=>{if(this.dialog.open)void this.applySelection(false);},120);
+    });
+    this.dialog.addEventListener('world-saved',()=>void this.onApplied(false));
+    this.ultimate.world.querySelector('input[type=checkbox]')?.addEventListener('change',()=>void this.applySelection(false));
+    this.dialog.addEventListener('change',e=>{clearTimeout(saveFrame);commit(e);});
+    this.dialog.addEventListener('click',commit);
     localizeUiTree(this.dialog,prefs.getClockLanguage());
   }
 
@@ -703,12 +762,21 @@ class SettingsPanel {
     comboSelect.addEventListener('change', update);
     customInput.addEventListener('input', update);
 
+    const save=element('button','m3-button m3-button--filled',t('apply'));
+    save.type='button';save.dataset.saveDate='';save.onclick=()=>{if(!error.hidden)return;this.persistDateState(english);void this.onApplied(false);};
+    const cancel=element('button','m3-button m3-button--text',t('cancel'));
+    cancel.type='button';cancel.onclick=()=>{
+      this.resetDateDefaults=false;this.initializedDates.delete(english);
+      if(english){this.pendingPatternEn=prefs.getDatePatternEn();this.customTextEn=prefs.getDateCustomText(true);}
+      else{this.pendingPatternCn=prefs.getDatePatternCn();this.customTextCn=prefs.getDateCustomText(false);}
+      this.rebuildDateFormat();
+    };
     this.dateFormatContainer.replaceChildren(
       subLabel(t('date_format_date_label')),
       coreSelect,
       comboRow,
       customRow,
-      previewLabel
+      previewLabel, cancel, save
     );
     update();
   }
@@ -832,17 +900,17 @@ class SettingsPanel {
 
   // ---- Apply / reset ----
 
-  private async applySelection(): Promise<void> {
+  private saveRevision=0;
+  private async applySelection(close = true): Promise<void> {
+    const revision=++this.saveRevision;
     const fonts = pendingFontSelections(this.dialog);
     if(fonts.length) { await Promise.all(fonts); if(!this.dialog.open) return; }
     const c = this.controls;
     const manual = c.locationMode.value === WEATHER_LOCATION_MANUAL;
-    if (c.weatherEnabled.input.checked && manual && !this.weatherLocation.id) {
-      toast(t('weather_location_not_selected'));
-      return;
-    }
-    if (this.backgroundMode === MODE_IMAGE && !this.pendingImage && !(await hasBackgroundImage())) {
-      toast(t('select_image_first'));
+    const locationReady=!c.weatherEnabled.input.checked || !manual || !!this.weatherLocation.id;
+    const backgroundReady=this.backgroundMode!==MODE_IMAGE || !!this.pendingImage || await hasBackgroundImage();
+    if(close && (!locationReady || !backgroundReady)){
+      toast(t(!locationReady?'weather_location_not_selected':'select_image_first'));
       return;
     }
 
@@ -850,12 +918,15 @@ class SettingsPanel {
       try { await saveBackgroundImage(this.pendingImage, Math.round(Math.max(screen.width,screen.height)*(devicePixelRatio||1))); }
       catch { toast(t('image_error')); return; }
     }
+    if(revision!==this.saveRevision || !this.dialog.open)return;
+    this.pendingImage=null;
     this.captureTypography();
     this.themes.apply();
     for(const[id,v]of this.typography){prefs.setFontFamily(v.font,id);prefs.setBoldText(v.weight>=700,id);prefs.setFontWeight(v.weight,id);prefs.setTimeFontScale(v.time,id);saveSecondarySize('date',id,v.date);prefs.setTimeTransition(v.transition,id);prefs.setAnimateTimeChanges(v.animate,id);}
+    c.chinese.apply();
     this.ultimate.apply();
     this.alarms.apply();
-    prefs.setBackgroundMode(this.backgroundMode);
+    if(backgroundReady)prefs.setBackgroundMode(this.backgroundMode);
     prefs.setBackgroundColor(this.backgroundColor);
     prefs.setDimBackground(c.dimBackground.input.checked);
     prefs.setScheduleDimBackground(c.scheduleDim.input.checked);
@@ -888,20 +959,21 @@ class SettingsPanel {
     prefs.setTimeSourceUrl(c.timeSourceUrl.value);
     prefs.setTimeZoneId(c.region.value);
     prefs.setClockLanguage(this.selectedLanguage);
-    this.persistDateState(false);
-    this.persistDateState(true);
+
     prefs.setCustomMessage(c.customMessage.value);
 
-    prefs.setWeatherEnabled(c.weatherEnabled.input.checked);
-    prefs.setWeatherLocationMode(c.locationMode.value);
-    prefs.setManualWeatherLocation(
+    if(locationReady){
+      prefs.setWeatherEnabled(c.weatherEnabled.input.checked);
+      prefs.setWeatherLocationMode(c.locationMode.value);
+      prefs.setManualWeatherLocation(
       this.weatherLocation.id,
       this.weatherLocation.province,
       this.weatherLocation.city,
       this.weatherLocation.district,
       this.weatherLocation.latitude,
       this.weatherLocation.longitude
-    );
+      );
+    }
     prefs.setWeatherIntervalMinutes(Number(c.weatherInterval.value));
     prefs.setWeatherDetailed(c.weatherDetailed.input.checked);
     prefs.setWeatherIconFill(c.iconFill.input.checked);
@@ -918,7 +990,8 @@ class SettingsPanel {
     prefs.setCalendarHighlightWeekends(c.highlightWeekends.input.checked);
 
     const languageChanged = this.selectedLanguage !== this.originalLanguage;
-    this.dialog.close();
+    this.originalLanguage=this.selectedLanguage;
+    if(close) this.dialog.close();
     await this.onApplied(languageChanged);
   }
 
@@ -963,6 +1036,7 @@ class SettingsPanel {
     c.scheduleDim.input.checked = DEFAULT_SCHEDULE_DIM_BACKGROUND;
     setTimeValue(c.dimStart, DEFAULT_DIM_START_MINUTES);
     setTimeValue(c.dimEnd, DEFAULT_DIM_END_MINUTES);
+    c.chinese.reset('classic', LANGUAGE_SIMPLIFIED);
     setFontSelection(c.fontFamily, 'system');
     c.boldText.input.checked = DEFAULT_BOLD_TEXT;c.fontWeight.set('system',400);
     setSlider(c.timeSize, 0);

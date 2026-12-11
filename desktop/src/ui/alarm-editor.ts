@@ -1,3 +1,4 @@
+import { materialIcon } from './material-icons';
 import { t, intlLocale } from '../core/i18n';
 import { type Alarm, dayKey, nextDate, nextAlarm, repeatKeys } from '../core/alarm-plan';
 import { saveAlarmTone } from '../core/background-store';
@@ -12,12 +13,18 @@ export function weekdayName(index: number) {
     new Date(2024, 0, index + 1),
   );
 }
-function check(label: string, checked: boolean, change: (v: boolean) => void) {
+function alarmField(label: string, control: HTMLElement, icon: string) {
+  const row = field(label, control);
+  row.firstElementChild?.prepend(materialIcon(icon));
+  return row;
+}
+
+function check(label: string, checked: boolean, change: (v: boolean) => void, icon?: string) {
   const input = element('input');
   input.type = 'checkbox';
   input.checked = checked;
   input.onchange = () => change(input.checked);
-  return field(label, input);
+  return icon ? alarmField(label, input, icon) : field(label, input);
 }
 function dateField(label: string, value: string, change: (v: string) => void) {
   const input = element('input');
@@ -27,7 +34,7 @@ function dateField(label: string, value: string, change: (v: string) => void) {
   input.onchange = () => {
     if (input.value) change(input.value);
   };
-  return field(t(label), input);
+  return alarmField(t(label), input, 'alarm_ic_calendar');
 }
 function days(label: string, mask: number, change: (v: number) => void) {
   const group = element('fieldset', 'weekday-picks');
@@ -53,9 +60,11 @@ function chooseDates(title: string, selected: string[], apply: (dates: string[])
       draw();
     };
     const nav = element('div', 'month-nav');
-    const prev = button('‹', () => move(-1));
+    const prev = button('', () => move(-1));
+    prev.append(materialIcon('alarm_ic_previous'));
     prev.setAttribute('aria-label', t('alarm_previous_month'));
-    const next = button('›', () => move(1));
+    const next = button('', () => move(1));
+    next.append(materialIcon('alarm_ic_next'));
     next.setAttribute('aria-label', t('alarm_next_month'));
     nav.append(
       prev,
@@ -88,14 +97,14 @@ function chooseDates(title: string, selected: string[], apply: (dates: string[])
       cursor.setDate(cursor.getDate() + 1);
     }
     const chips = element('div', 'date-chips');
-    [...draft].sort().forEach((key) =>
-      chips.append(
-        button(key + ' ×', () => {
-          draft.delete(key);
-          draw();
-        }),
-      ),
-    );
+    for (const key of [...draft].sort()) {
+      const chip = button(key, () => {
+        draft.delete(key);
+        draw();
+      });
+      chip.append(materialIcon('widget_config_close'));
+      chips.append(chip);
+    }
     body.replaceChildren(
       element('p', 'dates-count', t('alarm_date_count', draft.size)),
       nav,
@@ -154,9 +163,9 @@ export function editAlarm(
   );
   dialog.classList.add('alarm-editor');
   const header = element('header', 'alarm-editor-header');
-  cancel.className = 'alarm-editor-back';
+  cancel.className = 'alarm-editor-back m3-interactive';
   cancel.setAttribute('aria-label', cancel.textContent!);
-  cancel.textContent = '';
+  cancel.replaceChildren(materialIcon('import_ic_back'));
   header.append(cancel, heading);
   dialog.prepend(header);
   const time = button(
@@ -164,12 +173,13 @@ export function editAlarm(
     () =>
       openTimePicker(a.minutes, t('alarm_choose_time'), (value) => {
         a.minutes = value;
-        time.textContent = alarmTime(value);
+        time.replaceChildren(alarmTime(value), materialIcon('alarm_ic_edit'));
         if (a.repeat === 'alarm_once') a.once = nextDate(a.minutes, now());
         renderRule();
       }),
     'alarm-editor-time',
   );
+  time.append(materialIcon('alarm_ic_edit'));
   const repeat = element('select');
   repeatKeys.forEach((key) => repeat.add(new Option(t(key), key)));
   repeat.value = a.repeat;
@@ -226,7 +236,7 @@ export function editAlarm(
         dateField('alarm_cycle_start', a.cycleStart, (v) => {
           a.cycleStart = v;
         }),
-        field(t('alarm_cycle_length'), length),
+        alarmField(t('alarm_cycle_length'), length, 'alarm_ic_repeat'),
       );
       a.cycle.forEach((v, i) => {
         const row = element('div', 'shift-day');
@@ -250,7 +260,7 @@ export function editAlarm(
       });
     }
   }
-  body.append(time, field(t('alarm_repeat'), repeat), rule);
+  body.append(time, alarmField(t('alarm_repeat'), repeat, 'alarm_ic_repeat'), rule);
   renderRule();
   for (const [key, label] of [
     ['extra', 'alarm_extra_dates'],
@@ -262,7 +272,7 @@ export function editAlarm(
         control.textContent = t('alarm_date_count', dates.length);
       }),
     );
-    body.append(field(t(label), control));
+    body.append(alarmField(t(label), control, 'alarm_ic_calendar'));
   }
   const name = element('input');
   name.value = a.label;
@@ -295,13 +305,13 @@ export function editAlarm(
     file.required = !file.hidden && original.tone !== 'file';
   };
   body.append(
-    field(t('alarm_label'), name),
-    field(t('alarm_ringtone'), tone),
+    alarmField(t('alarm_label'), name, 'alarm_ic_label'),
+    alarmField(t('alarm_ringtone'), tone, 'alarm_ic_sound'),
     file,
     check(t('alarm_vibrate'), a.vibrate, (v) => {
       a.vibrate = v;
-    }),
-    field(t('alarm_snooze'), snooze),
+    }, 'alarm_ic_vibrate'),
+    alarmField(t('alarm_snooze'), snooze, 'alarm_ic_snooze'),
     error,
   );
   if (!isNew)
@@ -317,4 +327,5 @@ export function editAlarm(
         'm3-button m3-button--text danger',
       ),
     );
+  body.querySelector('.danger')?.prepend(materialIcon('alarm_ic_delete'));
 }

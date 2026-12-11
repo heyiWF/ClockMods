@@ -15,7 +15,7 @@
 | 5 calendar styles, lunar/almanac, holidays, month/week navigation | `src/pages/calendar.ts`, `src/lunar/`, `src/core/calendar-themes.ts` |
 | Six world clocks, ordering and timezone selection | Existing world-clock settings and timezone catalog |
 | Weather, forecast, cached data and custom message carousel | Existing weather UI; bounded HTTPS requests use Rust to avoid browser CORS constraints |
-| Pomodoro, countdown, daily alarm | UI state plus persisted Rust scheduler; native notifications and WebView audio/overlays |
+| Pomodoro, countdown, daily alarm | UI state plus persisted Rust scheduler; native notifications and system-device audio, with WebView overlays |
 | Stopwatch and laps | Existing monotonic stopwatch implementation |
 | Hourly/half-hour chime and quiet periods | Existing visual chime controller while UI runs |
 | Android RemoteViews widgets | Four kinds of independent, draggable native windows; six themes; per-widget timezone, clock format, seconds, opacity and scale |
@@ -26,6 +26,14 @@
 | Android dynamic color, vibration, cellular signal | Desktop palette and available system capabilities; no fabricated vibration or cellular hardware |
 
 Android lock-screen permissions, exact alarms after process termination, and home-screen widget APIs do not exist as one portable desktop API. A desktop process cannot promise reminders while the computer is off or the app has exited. Native reminders catch up once after sleep/restart and do not replay a daily backlog. Notifications can be muted by the OS. Auto-location depends on the WebView/OS location provider; manual city selection is always available. Network clock calibration currently uses a validated HTTPS Date header, not Android's UDP SNTP, so sub-second NTP accuracy is not claimed.
+
+## Desktop settings and imports
+
+The six main pages follow the Web renderer at `87b72f7`. Settings navigation, file managers and desktop adaptations use Ultimate `62a871e` as their reference. Ordinary controls save on change. Date formats and world-clock lists have their own save and cancel actions.
+
+In System & Language, the font library enumerates installed fonts and imports TTF, OTF, TTC and OTC files into private application storage. The calendar manager imports UTF-8 ICS files and HTTPS or webcal links. Enabled subscriptions refresh while the application is running, including in the tray. A failed refresh retains the last valid copy. Imported appointments are read-only and coexist with separately editable manual entries.
+
+The Rust scheduler sends notifications and plays reminders through the default audio output. Quitting the process stops playback and background work. Building on Linux also requires the ALSA development package (`libasound2-dev` on Debian or Ubuntu).
 
 ## Platforms
 
@@ -71,6 +79,12 @@ For a real native WebView smoke test, build the executable with the production a
 On Linux, use a working graphical session or Xvfb and a session D-Bus. On each target platform also manually test notifications with OS permissions, sound, login start/stop, tray restore/quit, sleep/wake, high DPI, transparency, multiple monitors, timezone/DST changes, file selection, fonts, weather and geolocation. Passing unit tests does not prove these OS integrations.
 
 Current evidence and remaining limitations must be recorded after running the commands; the existence of a workflow is not a successful CI run.
+
+### Windows validation for the Web and Ultimate alignment
+
+On Windows x64, the frontend production build and all 373 frontend tests passed with the 317-event Tyme fixture. The 14 Rust tests passed, including a zero-volume playback check on the default system output. Run the hardware-dependent audio test with `cargo test --manifest-path src-tauri/Cargo.toml -- --include-ignored` on a host with an output device.
+
+The isolated WebView2 restart run passed 28 checks, including installed fonts, variable weights, font collections, duplicate detection, deletion fallback, imported and manual appointments, a separate widget window and a hidden window restored by a native countdown. A separate two-process check reopened an existing widget and verified that its stored system font loaded in the widget document after restart. The isolated smoke process suppresses notification banners and audible ringing. System sleep and wake were covered by scheduler tests. Physical suspend/resume, audible output, notification banners, Linux and macOS still need platform acceptance for this revision.
 
 ### Cloud validation on 2026-10-15
 

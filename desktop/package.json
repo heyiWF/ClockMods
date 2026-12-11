@@ -21,11 +21,13 @@
     "@tauri-apps/api": "2.12.4",
     "@tauri-apps/plugin-autostart": "2.7.0",
     "@tauri-apps/plugin-notification": "2.7.0",
+    "ical.js": "^2.2.1",
     "tyme4ts": "^1.5.2"
   },
   "devDependencies": {
     "@tauri-apps/cli": "2.12.3",
     "@types/node": "^26.2.0",
+    "fake-indexeddb": "^6.2.4",
     "jsdom": "^26.1.0",
     "typescript": "^5.9.3",
     "vite": "^7.1.7",

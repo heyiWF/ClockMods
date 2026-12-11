@@ -1,3 +1,5 @@
+import { applyChineseFont, chineseFont } from '../ui/theme-font';
+import { setScriptText } from '../format/script-text';
 import { cityName } from '../core/cities';
 import { WeatherAttribution, renderWeatherAttribution } from '../ui/weather-attribution';
 import { setAlignedTime } from '../ui/clock-face';
@@ -154,7 +156,10 @@ export class ClockPage implements Page {
 
   /** Re-reads every setting; called after the settings panel applies changes. */
   async refreshSettings(): Promise<void> {
-    await ensureFontLoaded(this.settings.getFontFamily(), this.settings.getFontWeight(), this.root.ownerDocument);
+    await Promise.all([
+      ensureFontLoaded(this.settings.getFontFamily(), this.settings.getFontWeight(), this.root.ownerDocument),
+      applyChineseFont(this.root, this.settings, this.settings.getClockTheme()),
+    ]);
     invalidateMeasurements();
     this.ultimateFace?.destroy();
     this.ultimateFace = null;
@@ -205,8 +210,8 @@ export class ClockPage implements Page {
     style.setProperty('--theme-ink', readableInk(palette.panel));
     style.setProperty('--theme-on-accent', this.settings.isThemeAutoInk() ? readableInk(palette.accent) : cssColor(this.settings.getTimeColor()));
     style.setProperty('--supporting-scale', String(this.settings.getSupportingScale()));
-    style.setProperty('--clock-font', fontStack(this.settings.getFontFamily()));
-    style.setProperty('--clock-weight', String(this.settings.getFontWeight()));
+    this.root.style.setProperty('--clock-font', fontStack(this.settings.getFontFamily()));
+    this.root.style.setProperty('--clock-weight', String(this.settings.getFontWeight()));
     style.setProperty('--time-color', theme !== 'classic' && this.settings.isThemeAutoInk() ? readableInk(palette.panel) : cssColor(this.settings.getTimeColor()));
     style.setProperty('--date-color', theme !== 'classic' && this.settings.isThemeAutoInk() ? readableInk(palette.panel) : cssColor(this.settings.getDateColor()));
     style.setProperty('--supporting-tracking', `${SUPPORTING_LETTER_SPACING}em`);
@@ -270,13 +275,11 @@ export class ClockPage implements Page {
       use24Hour,
       english
     );
-    const dateText = formatDate(
-      english ? this.settings.getDatePatternEn() : this.settings.getDatePatternCn(),
-      fields,
-      // Read the language from preferences rather than the i18n module's cached
-      // value, so the date never renders half-translated if the two drift.
-      dateLang(this.settings.getClockLanguage())
-    );
+    const lang = dateLang(this.settings.getClockLanguage());
+    const pattern = english ? this.settings.getDatePatternEn() : this.settings.getDatePatternCn();
+    const orbit = this.settings.getClockTheme() === 'orbit.neon';
+    const weekday = orbit ? formatDate('EEEE', fields, lang) : undefined;
+    const dateText = formatDate(orbit ? orbitDatePattern(pattern) : pattern, fields, lang);
     const lunarText = this.settings.isShowLunar()
       ? localizedAlmanac(fields.year, fields.month0, fields.day, this.settings.getClockLanguage()).bracketed
       : '';
@@ -311,21 +314,21 @@ export class ClockPage implements Page {
     const singleDateLine = !lunarText || (!themed && !this.isPortrait() && !this.settings.isDateLunarDualLine());
     if (!lunarText) {
       renderSupportingText(this.dateRow, dateText);
-      this.dateRow.hidden = false;
+      this.dateRow.hidden = !dateText;
       this.lunarRow.hidden = true;
     } else if (singleDateLine) {
       renderSupportingText(this.dateRow, `${dateText} ${lunarText}`);
-      this.dateRow.hidden = false;
+      this.dateRow.hidden = !dateText;
       this.lunarRow.hidden = true;
     } else {
       renderSupportingText(this.dateRow, dateText);
       renderSupportingText(this.lunarRow, lunarText);
-      this.dateRow.hidden = false;
+      this.dateRow.hidden = !dateText;
       this.lunarRow.hidden = false;
     }
 
     if (themed) {
-      this.ultimateFace!.render(this.settings.getClockTheme(), this.stage.clientWidth, this.stage.clientHeight, { ...fields, fraction: (now % 1000) / 1000, showSeconds, use24Hour, options });
+      this.ultimateFace!.render(this.settings.getClockTheme(), this.stage.clientWidth, this.stage.clientHeight, { ...fields, weekday, fraction: (now % 1000) / 1000, showSeconds, use24Hour, options });
       return;
     }
 
@@ -349,7 +352,7 @@ export class ClockPage implements Page {
     strip.hidden=false;
     strip.style.setProperty('--world-count',String(options.worldZones.length));
     strip.style.setProperty('--world-portrait-count',String(Math.min(3,options.worldZones.length)));
-    const key=this.settings.getClockLanguage()+'|'+options.worldZones.join('|');if(strip.dataset.zones!==key){strip.dataset.zones=key;strip.replaceChildren(...options.worldZones.map(zone=>{const city=document.createElement('div');city.className='world-clock-city';const name=document.createElement('span');name.textContent=cityName(zone,this.settings.getClockLanguage());const time=document.createElement('strong');city.append(name,time);return city;}));}
+    const key=this.settings.getClockLanguage()+'|'+options.worldZones.join('|');if(strip.dataset.zones!==key){strip.dataset.zones=key;strip.replaceChildren(...options.worldZones.map(zone=>{const city=document.createElement('div');city.className='world-clock-city';const name=document.createElement('span');setScriptText(name, cityName(zone,this.settings.getClockLanguage()));const time=document.createElement('strong');city.append(name,time);return city;}));}
     options.worldZones.forEach((zone,i)=>{setAlignedTime(strip!.children[i].querySelector('strong')!,new Intl.DateTimeFormat(this.settings.isClockUseEnglish()?'en-GB':'zh-CN',{timeZone:zone,hour:'2-digit',minute:'2-digit',hour12:!this.settings.isUse24Hour()}).format(now),fontStack(this.settings.getFontFamily()),this.settings.getFontWeight());});
     this.stage.style.bottom = (strip.offsetHeight + parseFloat(getComputedStyle(strip).bottom) + 8) + 'px';
     if(this.root.classList.contains('has-glass')){const parent=this.root.getBoundingClientRect();for(const item of strip.children){const city=item as HTMLElement,rect=city.getBoundingClientRect();city.style.setProperty('--glass-left',-(rect.x-parent.x)+'px');city.style.setProperty('--glass-top',-(rect.y-parent.y)+'px');}}
@@ -484,7 +487,7 @@ export class ClockPage implements Page {
   }
 
   private font(): FontSpec {
-    return { family: fontStack(this.settings.getFontFamily()), weight: this.settings.getFontWeight() };
+    return { family: fontStack(this.settings.getFontFamily()), weight: this.settings.getFontWeight(), chinese: chineseFont(this.settings, this.settings.getClockTheme()) };
   }
 
   /**
@@ -658,3 +661,8 @@ export class ClockPage implements Page {
 
 const pad = (value: number): string => String(value).padStart(2, '0');
 const longerOf = (a: string, b: string): string => (a.length >= b.length ? a : b);
+
+/** Orbit prints the weekday on a dedicated row, including for custom date patterns. */
+function orbitDatePattern(pattern: string): string {
+  return pattern.replace(/[（(\[]\s*E+\s*[）)\]]|E+/g, '').replace(/^[\s,，·|–-]+|[\s,，·|–-]+$/g, '');
+}

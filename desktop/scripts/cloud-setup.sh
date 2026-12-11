@@ -21,7 +21,7 @@ APT::Sandbox::User "agent";
 APT
 export APT_CONFIG="$setup_root/apt/apt.conf"
 apt-get update
-apt-get --download-only --no-install-recommends -y install libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf xvfb xauth dbus-x11
+apt-get --download-only --no-install-recommends -y install libasound2-dev libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf xvfb xauth dbus-x11
 for package in "$setup_root/apt/archives/"*.deb; do dpkg-deb -x "$package" "$setup_root/sysroot"; done
 python3 - <<'PY'
 from pathlib import Path

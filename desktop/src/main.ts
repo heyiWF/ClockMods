@@ -43,6 +43,7 @@ import { toast } from './ui/toast';
 import { installRipples } from './ui/ripple';
 
 async function boot(): Promise<void> {
+  if(isDesktop()) await import('./desktop/font-library').then(m=>m.refreshFonts()).catch(console.error);
   if (isDesktop() && new URLSearchParams(location.search).has('widget')) {
     await (await import('./desktop/widgets')).bootWidget(); return;
   }
@@ -77,11 +78,12 @@ async function boot(): Promise<void> {
       const orientationApplied = await applyScreenOrientation();
       if (languageChanged) { refreshLanguage(); refreshShellLanguage(); }
       await router.refreshAll();
-      toast(t(orientationApplied ? 'settings_applied' : 'orientation_lock_unsupported'));
+      if(!orientationApplied || !document.querySelector('.settings-sheet[open]'))toast(t(orientationApplied ? 'settings_applied' : 'orientation_lock_unsupported'));
     });
   };
 
   const clock = new ClockPage(page('clock'), showSettings);
+  if(globalThis.indexedDB) void import('./desktop/calendar-library').then(m=>m.startCalendarSync());
   const calendar = new CalendarPage(page('calendar'), showSettings);
   const pomodoro = new PomodoroPage(page('pomodoro'));
   const alarm = new AlarmPage(page('alarm'));
@@ -96,6 +98,7 @@ async function boot(): Promise<void> {
   router.register(alarm);
   router.register(countdown);
   router.register(stopwatch);
+  window.addEventListener('font-library-changed',()=>void router.refreshAll());
 
   await router.refreshAll();
   router.navigate(prefs.getLastPage() || 'clock');

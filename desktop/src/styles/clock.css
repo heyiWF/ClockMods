@@ -397,3 +397,5 @@
 .clock-time, .clock-date, .clock-lunar, .clock-weather, .ultimate-face { font-synthesis:none; }
 
 .supporting-row { font-synthesis:none; }
+
+.world-clock-strip { font-family:var(--clock-font); font-weight:var(--clock-weight); }

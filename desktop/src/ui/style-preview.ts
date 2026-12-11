@@ -48,7 +48,7 @@ export class StylePreview {
       button.addEventListener('click', () => { this.portrait = portrait; this.orientationButtons.forEach((b,i) => b.setAttribute('aria-pressed', String(Boolean(i) === portrait))); this.fit(); this.request(); });
       this.orientationButtons.push(button); toolbar.append(button);
     }
-    this.frame.title = this.en ? 'Unsaved style preview' : '未保存的样式预览';
+    this.frame.title = this.en ? 'Style preview' : '样式预览';
     this.frame.tabIndex = -1;
     this.viewport.append(this.frame);
     this.element.append(toolbar, this.viewport, this.note);
@@ -105,13 +105,16 @@ export class StylePreview {
         const id = isCalendar ? settings.getUltimateOptions().calendarTheme : settings.getClockTheme();
         const font = settings.getFontFamily(id), weight = settings.getFontWeight(id);
         // Each document owns its font set; load both before the real renderer measures text.
-        await Promise.all([ensureFontLoaded(font,weight), ensureFontLoaded(font,weight,doc)]);
+        await Promise.all([
+          ensureFontLoaded(font, weight), ensureFontLoaded(font, weight, doc),
+          ensureFontLoaded(settings.getChineseFont(id), settings.getChineseWeight(id)),
+        ]);
         if (this.disposed) break;
         for (const name of ['clock','calendar']) doc.querySelector('[data-page="' + name + '"]')!.classList.toggle('is-active', (name === 'calendar') === isCalendar);
         if (isCalendar) this.calendar!.refreshSettings(); else await this.clock!.refreshSettings();
         this.note.textContent = !isCalendar && settings.getThemeGlass().enabled && settings.getBackgroundMode() !== 'image'
           ? (this.en ? 'Choose an image background to preview glass.' : '选择图片背景后可预览卡片模糊')
-          : (this.en ? 'Draft · saved only when applied' : '草稿效果 · 点击应用后保存');
+          : '';
         localizeUiTree(this.element,settings.getClockLanguage());
         this.element.dataset.previewTheme = id;
         this.element.dataset.previewRevision = String(Number(this.element.dataset.previewRevision ?? 0) + 1);

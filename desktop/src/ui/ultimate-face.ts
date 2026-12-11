@@ -1,3 +1,5 @@
+import { chineseFont } from './theme-font';
+import { setScriptText } from '../format/script-text';
 import {traditional} from '../core/ui-language';
 import { prefs, cssColor, DEFAULT_TIME_FONT_SCALE } from '../core/prefs';
 import { mixColor, readableInk } from '../core/clock-themes';
@@ -9,7 +11,7 @@ type Box = [number, number, number, number];
 type Rows = { date: HTMLElement; lunar: HTMLElement; weather: HTMLElement; detail: HTMLElement };
 export interface FaceState {
   hour: number; minute: number; second: number; fraction?: number; month0: number; day: number;
-  showSeconds: boolean; use24Hour: boolean; options: LineOptions;
+  weekday?: string; showSeconds: boolean; use24Hour: boolean; options: LineOptions;
 }
 const pad = (value: number) => String(value).padStart(2, '0');
 const scallop = 'polygon(' + Array.from({ length: 96 }, (_, i) => {
@@ -32,6 +34,7 @@ export class UltimateFace {
   private landscape = true;
   private state!: FaceState;
   private family = '';
+  private scriptFont?: ReturnType<typeof chineseFont>;
   private glassOffsetX = 0; private glassOffsetY = 0;
   private background = ''; private panel = ''; private accent = ''; private alt = ''; private badge = '';
   private ink = ''; private onPanel = ''; private onAccent = '';
@@ -54,6 +57,7 @@ export class UltimateFace {
     this.landscape = width >= height; this.state = state; this.used.clear();
     this.element.dataset.face = id;
     this.family = fontStack(this.settings.getFontFamily());
+    this.scriptFont = chineseFont(this.settings, id);
     this.element.style.fontFamily = this.family;
     const palette = this.settings.getThemePalette();
     const glassRoot = this.host.closest<HTMLElement>('.has-glass');
@@ -134,22 +138,32 @@ export class UltimateFace {
   }
   private label(key: string, text: string, box: Box, color: string, align = 'left'): void {
     const part = this.get(key, 'face-label');
-    this.box(part, box); part.textContent = text;
+    this.box(part, box);
+    if (part.textContent !== text) setScriptText(part, text);
     const requested = this.settings.getSupportingFontSize() || this.u*.032;
-    const size = Math.min(box[3]*.85, requested,box[2]/Math.max(.1,measureSupportingText(text,{family:this.family,weight:this.weight()},.025)));
+    const size = Math.min(box[3]*.85, requested,box[2]/Math.max(.1,measureSupportingText(text,{family:this.family,weight:this.weight(),chinese:this.scriptFont},.025)));
     Object.assign(part.style, { color, fontWeight: String(this.weight()), fontSize: size + 'px', textAlign: align });
   }
-  private date(x: number, y: number, width: number, color: string, align = 'left', _base = .032, maxHeight = this.h * .10): void {
-    const desired = this.settings.getDateFontSize() || this.u*.048;
-    const rows = [this.rows.date, this.rows.lunar].filter(row => !row.hidden);
-    let top = y;
+  private date(x: number, y: number, width: number, color: string, align = 'left', base = .032,
+               maxHeight = this.h * .10, bottomAligned = false, weekday?: HTMLElement): number {
+    const rows = [this.rows.date, weekday, this.rows.lunar].filter((row): row is HTMLElement => !!row && !row.hidden);
+    if (!rows.length) return y;
+    const font = { family: this.family, weight: this.weight(), chinese: this.scriptFont };
+    const longest = Math.max(.1, ...rows.map(row => measureSupportingText(row.dataset.text ?? row.textContent ?? '', font, .025)));
+    // Mixed fallback faces can extend above and below the Western font's line box.
+    const lineHeight = 1.55;
+    const gap = .35;
+    const blockHeight = rows.length * lineHeight + (rows.length - 1) * gap;
+    const size = Math.max(1, Math.min(this.settings.getDateFontSize() || this.u * base * 1.5,
+      width / longest, maxHeight / blockHeight));
+    const height = size * blockHeight;
+    let top = bottomAligned ? y - height : y;
     for (const row of rows) {
-      const measured = measureSupportingText(row.dataset.text ?? row.textContent ?? '', { family: this.family, weight: this.weight() }, .025);
-      const size = Math.min(desired, width / Math.max(.1,measured), maxHeight / Math.max(1,rows.length * 1.4));
-      this.box(row, [x, top, width, size * 1.35]);
+      this.box(row, [x, top, width, size * lineHeight]);
       Object.assign(row.style, { fontSize: size + 'px', color: this.settings.isThemeAutoInk() ? color : cssColor(this.settings.getDateColor()), textAlign: align, fontWeight: String(this.weight()) });
-      top += size * 1.4;
+      top += size * (lineHeight + gap);
     }
+    return top - size * gap;
   }
   private context(x: number, y: number, width: number, color: string, align = 'left', maxHeight = this.h * .985 - y): void {
     const count = Number(!this.rows.weather.hidden) + Number(!this.rows.detail.hidden);
@@ -285,17 +299,22 @@ export class UltimateFace {
     this.dial('instrument-dial', cx, cy, r, id);
     const x = w * (l ? glass ? .075 : paper ? .59 : .62 : glass ? .10 : paper ? .13 : .10);
     const width = w * (l ? glass ? .33 : paper ? .32 : .305 : paper ? .74 : .80);
-    const titleY = h * (l ? .14 : glass ? .06 : .59);
-    this.label('title', glass ? 'ATELIER / 01' : paper ? `PAPER / ${pad(this.state.month0 + 1)}.${pad(this.state.day)}` : 'INSTRUMENT / 24',
-      [x, titleY, width, u * .034], this.accent);
-    const ty = h * (l ? glass ? .38 : paper ? .43 : .29 : glass ? .70 : paper ? .74 : .65);
-    this.number('time', this.time(), [x, ty, width, u * .16], u * (l ? .14 : .12), this.ink, 'left');
-    const dateY = h * (l ? glass || paper ? .25 : .46 : glass ? .62 : paper ? .655 : .765);
-    const dateBottom = paper ? h * (l ? .35 : .72) : glass ? ty : dateY + h * .10;
-    this.date(x, dateY, width, this.ink, 'left', .030, dateBottom - dateY - u * .012);
-    const contextY=h*(l?.59:glass?.83:paper?.87:.855);
-    this.context(x,contextY,width,this.ink,'left',l&&!paper&&!glass?h*.13:h*.985-contextY);
-    if (paper) this.shape('paper-rule', [x, h * (l ? .35 : .72), width, 1], this.accent);
+    const gap = Math.max(8, u * .025);
+    const ruleY = h * (l ? .35 : .72);
+    const dateY = h * (l ? glass ? .25 : .46 : glass ? .60 : .765);
+    let timeY = h * (l ? glass ? .38 : paper ? .43 : .29 : glass ? .70 : paper ? .74 : .65);
+    if (glass) {
+      const bottom = this.date(x, dateY, width, this.ink, 'left', .034, h * .14);
+      timeY = Math.max(timeY, bottom + gap);
+    } else if (paper) {
+      this.date(x, ruleY - gap, width, this.ink, 'left', .032, h * .17, true);
+      this.shape('paper-rule', [x, ruleY, width, 1], this.accent);
+    } else {
+      this.date(x, dateY, width, this.ink);
+    }
+    this.number('time', this.time(), [x, timeY, width, u * .16], u * (l ? .14 : .12), this.ink, 'left');
+    const contextY = Math.max(h * (l ? .59 : glass ? .83 : paper ? .87 : .855), timeY + u * .16 + gap);
+    this.context(x, contextY, width, this.ink, 'left', l && !paper && !glass ? h * .13 : h * .985 - contextY);
     if (!paper && !glass) {
       this.shape('instrument-rule', l ? [w * .56, h * .10, 1, h * .76] : [w * .09, h * .56, w * .82, 1], mixColor(this.background, this.ink, .2));
       if (l && this.handVisible()) {
@@ -326,9 +345,13 @@ export class UltimateFace {
     this.number('time', this.time(), [cx - r * .38, cy - r * .14, r * .76, r * .28], u * .105, this.ink, 'center', 400);
     if (this.state.showSeconds) this.number('seconds', pad(this.state.second), [cx - r * .15, cy + r * .12, r * .30, r * .15], u * .023, colors[2]);
     const x = w * (l ? .65 : .10), width = w * (l ? .27 : .8);
-    this.label('title', 'ORBIT / LIVE', [x, h * (l ? .14 : .06), width, u * .03], this.accent);
-    this.date(x, h * (l ? .26 : .63), width, this.ink);
-    this.context(x, h * (l ? .41 : .755), width, this.ink);
+    const weekday = this.get('weekday', 'supporting-row');
+    const value = this.state.weekday ?? '';
+    if (weekday.textContent !== value) setScriptText(weekday, value);
+    weekday.hidden = !value;
+    const bottom = this.date(x, h * (l ? .27 : .64), width, this.ink, 'left', .031, h * (l ? .18 : .13), false, weekday);
+    const contextY = Math.max(bottom + u * .018, h * (l ? .41 : .755));
+    this.context(x, contextY, width, this.ink, 'left', h * (l ? .60 : .88) - contextY);
     const v = [pad(this.hour()), pad(this.state.minute), this.state.showSeconds ? pad(this.state.second) : '--'];
     v.forEach((text, i) => this.label('value-' + i, ['H', 'M', 'S'][i] + '  ' + text,
       l ? [x, h * (.61 + i * .095), width, u * .035] : [w * (.1 + i * .3), h * .89, w * .2, u * .04], colors[i], l ? 'left' : 'center'));
@@ -339,7 +362,6 @@ export class UltimateFace {
     this.shape('type-rule', l ? [w * .36, 0, u * .008, h] : [0, h * .48, w, u * .008], this.accent);
     this.number('hours', pad(this.hour()), l ? [w * .04, h * .24, w * .28, h * .46] : [w * .12, h * .14, w * .76, h * .26], u * .34, this.onPanel);
     this.number('minutes', pad(this.state.minute), l ? [w * .45, h * .24, w * .46, h * .46] : [w * .12, h * .51, w * .76, h * .26], u * .34, this.ink);
-    this.label('title', 'TYPE / 06', [w * .07, h * .075, w * .24, u * .03], this.onPanel);
     if (this.state.showSeconds) this.number('seconds', pad(this.state.second), [w * .81, h * .10, w * .12, u * .10], u * .065, this.accent, 'right');
     this.label('sec-label', 'SEC', [w * .81, h * .10 + u * .10, w * .12, u * .03], l ? this.ink : this.onPanel, 'right');
     const x = w * (l ? .43 : .10), width = w * (l ? .495 : .8), y = h * (l ? .64 : .755);
@@ -350,7 +372,6 @@ export class UltimateFace {
   }
   private digital(): void {
     const { w, h, u } = this, l = w >= h * 1.2;
-    this.label('title', 'DIGITAL GRID', [w * .07, h * .065, w * .6, u * .045], this.accent);
     const top = h * (l ? .23 : .19), height = h * (l ? .39 : .29);
     const left = w * .075, right = w * (l ? .79 : .925), gap = w * .012, colon = w * .05;
     const dw = (right - left - gap * 2 - colon) / 4;

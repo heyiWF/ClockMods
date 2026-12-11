@@ -69,20 +69,51 @@ pub async fn desktop_http(
 }
 
 async fn read_response(response: reqwest::Response) -> Result<HttpReply, String> {
+    read_limited(response, MAX_RESPONSE_BYTES).await
+}
+
+#[tauri::command]
+pub async fn calendar_download(url: String) -> Result<String, String> {
+    let mut current = validate_url(&url, false)?;
+    let client = http_client_builder().build().map_err(|_| "network")?;
+    for _ in 0..=5 {
+        let response = client
+            .get(current.clone())
+            .send()
+            .await
+            .map_err(|_| "network")?;
+        if response.status().is_redirection() {
+            let next = response
+                .headers()
+                .get(reqwest::header::LOCATION)
+                .and_then(|v| v.to_str().ok())
+                .ok_or("network")?;
+            current = validate_url(current.join(next).map_err(|_| "url")?.as_str(), false)?;
+            continue;
+        }
+        if response.status() != reqwest::StatusCode::OK {
+            return Err("network".into());
+        }
+        return Ok(read_limited(response, 8 * 1024 * 1024).await?.body);
+    }
+    Err("network".into())
+}
+
+async fn read_limited(response: reqwest::Response, limit: usize) -> Result<HttpReply, String> {
     let status = response.status().as_u16();
     let date = response
         .headers()
         .get("date")
         .and_then(|v| v.to_str().ok())
         .map(String::from);
-    if response.content_length().unwrap_or(0) > MAX_RESPONSE_BYTES as u64 {
+    if response.content_length().unwrap_or(0) > limit as u64 {
         return Err("Response too large".into());
     }
     let mut stream = response.bytes_stream();
     let mut bytes = Vec::new();
     while let Some(chunk) = stream.next().await {
         let chunk = chunk.map_err(|_| "Failed to read response")?;
-        if bytes.len() + chunk.len() > MAX_RESPONSE_BYTES {
+        if bytes.len() + chunk.len() > limit {
             return Err("Response too large".into());
         }
         bytes.extend_from_slice(&chunk);

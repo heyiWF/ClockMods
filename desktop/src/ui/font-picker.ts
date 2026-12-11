@@ -1,6 +1,7 @@
+import { isDesktop } from '../desktop/bridge';
 import { traditional } from '../core/ui-language';
 import { prefs } from '../core/prefs';
-import { FONT_OPTIONS, optionFor } from '../core/fonts';
+import { CHINESE_FONT_OPTIONS, FONT_OPTIONS, optionFor } from '../core/fonts';
 import { localFontsSupported, localFontCatalog, localFontId, readLocalFont, requestLocalFonts, prepareLocalFont } from '../core/local-fonts';
 import { element, select, textField, summaryLabel } from './controls';
 const setters=new WeakMap<HTMLSelectElement,(id:string)=>void>();
@@ -8,7 +9,7 @@ const pending=new WeakMap<HTMLSelectElement,Promise<void>>();
 export function setFontSelection(select:HTMLSelectElement,id:string):void { setters.get(select)?.(id); }
 export function pendingFontSelections(root:HTMLElement):Promise<void>[] { return [...root.querySelectorAll<HTMLSelectElement>('[data-font-select]')].flatMap(s=>pending.has(s)?[pending.get(s)!]:[]); }
 /** Every installed face is selectable, including italic/condensed and uncommon weights. */
-export function fontPicker(selected:string,en:boolean) {
+export function fontPicker(selected:string,en:boolean,chinese=false) {
   const copy=(value:string)=>prefs.getClockLanguage()==='zh-Hant'?traditional(value):value;
   const row=element('div','settings-font-picker');
   const input=select([],selected); input.dataset.fontSelect='';
@@ -19,16 +20,18 @@ export function fontPicker(selected:string,en:boolean) {
   const note=summaryLabel(en?'Choose an installed weight/style from the list. Variable fonts allow any supported weight. Missing Chinese glyphs use the default font.':'列表包含字体的各个字重与样式；可变字体可调节连续字重。缺失的中文字形使用默认字体。');
   let revision=0, accepted=selected;
   function render(id:string) {
+    if(id.startsWith('local-font:')){const resolved=readLocalFont(id);id=resolved?localFontId(resolved):'system';}
     const query=search.value.trim().toLocaleLowerCase(), fragment=document.createDocumentFragment();
     const builtins=element('optgroup'); builtins.label=en?'Built-in fonts':'内置字体';
-    for(const f of FONT_OPTIONS) if(f.id===id || !query || f.displayName.toLocaleLowerCase().includes(query)) {
-      const option=element('option',undefined,f.id==='system'?(en?'System font':'系统字体'):f.displayName); option.value=f.id; builtins.append(option);
+    for(const f of chinese ? CHINESE_FONT_OPTIONS : FONT_OPTIONS) if(f.id===id || !query || f.displayName.toLocaleLowerCase().includes(query)) {
+      const option=element('option',undefined,f.id==='system'?(en?'System font':'系统字体'):(f.id==='cjk_serif' && en ? 'Chinese serif' : copy(f.displayName))); option.value=f.id; builtins.append(option);
     }
     if(builtins.children.length) fragment.append(builtins);
     const faces=[...localFontCatalog()], saved=readLocalFont(id);
-    if(saved) { const index=faces.findIndex(f=>f.postscriptName===saved.postscriptName); if(index<0) faces.push(saved); else faces[index]=saved; }
+    if(saved) { const index=faces.findIndex(f=>f.postscriptName===saved.postscriptName && f.file===saved.file); if(index<0) faces.push(saved); else faces[index]=saved; }
     const groups=new Map<string,HTMLOptGroupElement>();
     for(const f of faces) {
+      if(f.file && f.languages && !f.languages.includes(chinese ? (prefs.getClockLanguage()==='zh-Hant'?'zh-Hant':'zh-Hans') : 'en')) continue;
       const value=localFontId(f);
       if(value!==id && query && !(f.family+' '+f.fullName+' '+f.style+' '+f.weight).toLocaleLowerCase().includes(query)) continue;
       let group=groups.get(f.family);
@@ -66,7 +69,7 @@ export function fontPicker(selected:string,en:boolean) {
     button.disabled=true;
     status.textContent=copy(en?'Full local font access requires a supported desktop browser (Chrome/Edge) and HTTPS or localhost.':'完整本机字体列表需要支持此功能的桌面浏览器（Chrome / Edge），并通过 HTTPS 或 localhost 打开。');
   } else {
-    status.textContent=copy(en?'Allow local font access when prompted. Fonts stay on this device.':'点击读取并允许浏览器访问本机字体；字体文件不会上传。');
+    status.textContent=copy(en?'Read fonts installed on this device.':'点击读取此设备上安装的字体。');
   }
   button.addEventListener('click',async()=>{
     button.disabled=true; status.textContent=copy(en?'Reading installed fonts…':'正在读取本机字体…');
@@ -80,6 +83,7 @@ export function fontPicker(selected:string,en:boolean) {
         : (en?'Could not read local fonts. Please retry.':'读取本机字体失败，请重试。'));
     } finally {button.disabled=false;}
   });
+  if(isDesktop())button.hidden=true;
   row.append(button,status,search,input,note);
   return {row,input};
 }

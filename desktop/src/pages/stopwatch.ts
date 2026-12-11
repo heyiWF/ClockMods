@@ -1,3 +1,4 @@
+import { motionEnabled, toolEasing } from '../ui/tool-motion';
 import type { Page } from '../app/router';
 import { t } from '../core/i18n';
 import { twoDigits } from '../format/time-formatter';
@@ -102,19 +103,21 @@ export class StopwatchPage implements Page {
     const animate =
       this.laps.length > 0 &&
       this.list.scrollTop === 0 &&
-      !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      motionEnabled();
     this.laps.push(elapsed);
     this.list.prepend(this.row(this.laps.length - 1));
     this.render();
     if (animate) {
+      this.list.firstElementChild?.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: 140, easing: toolEasing });
       const height = this.list.firstElementChild?.getBoundingClientRect().height ?? 0;
       for (const row of Array.from(this.list.children).slice(1)) {
         if ((row as HTMLElement).offsetTop > this.list.offsetTop + this.list.clientHeight + height)
           break;
-        row.animate?.([{ transform: 'translateY(-' + height + 'px)' }, { transform: 'none' }], 200);
+        row.animate?.([{ transform: 'translateY(-' + height + 'px)' }, { transform: 'none' }], { duration: 200, easing: toolEasing });
       }
     }
-    this.list.scrollTo?.({ top: 0, behavior: animate ? 'instant' : 'smooth' });
+    const smooth = this.list.scrollTop > 0 && motionEnabled();
+    this.list.scrollTo?.({ top: 0, behavior: smooth ? 'smooth' : 'instant' });
     this.persist();
   }
   private row(index: number) {
@@ -133,7 +136,8 @@ export class StopwatchPage implements Page {
   private render() {
     this.renderTime();
     this.ui.update(this.running, this.running || this.accumulated > 0);
-    this.ui.details.hidden = !this.laps.length;
+    this.ui.details.classList.toggle('is-expanded', this.laps.length > 0);
+    this.ui.details.inert = !this.laps.length;
   }
   start() {
     this.stop();

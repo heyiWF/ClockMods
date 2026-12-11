@@ -30,6 +30,10 @@ chrono = { version = "0.4", features = ["serde"] }
 reqwest = { version = "0.12", default-features = false, features = ["rustls-tls-native-roots", "json", "stream", "gzip"] }
 futures-util = "0.3"
 keepawake = "0.6"
+fontdb = "0.23"
+ttf-parser = "0.25"
+sha2 = "0.10"
+rodio = { version = "0.20", features = ["symphonia-all"] }
 
 [dev-dependencies]
 flate2 = "1"

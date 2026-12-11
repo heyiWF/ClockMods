@@ -12,6 +12,8 @@ use std::{
 pub struct ReminderText {
     pub title: String,
     pub body: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ring: Option<crate::audio::RingOptions>,
 }
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
 pub struct Alert {

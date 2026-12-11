@@ -1,10 +1,12 @@
 import { isDesktop, syncAlarm } from '../desktop/bridge';
+import { materialIcon } from '../ui/material-icons';
 import { t, intlLocale } from '../core/i18n';
 import { prefs } from '../core/prefs';
 import { newAlarm, nextDate, nextAlarm, type Alarm } from '../core/alarm-plan';
 import { timeSource } from '../core/time-source';
 import { alarmTime, editAlarm, weekdayName } from '../ui/alarm-editor';
-import { clearAlarmTone } from '../core/background-store';
+import { alarmControls } from '../ui/alarm-settings';
+import { clearAlarmTone, migrateAlarmTone } from '../core/background-store';
 import { button, element, readStored, writeStored } from '../ui/tool-controls';
 import { arm, remind, dismissReminder, enableReminders } from '../ui/tool-reminders';
 import { setAlignedTime } from '../ui/clock-face';
@@ -50,6 +52,7 @@ export class AlarmPage implements Page {
     }
     if (!saved && isDesktop()) void syncAlarm(0, 0, false);
     for (const a of this.alarms) {
+      if(isDesktop() && a.tone==='file')void migrateAlarmTone(a.id).catch(console.error);
       // Keep overdue occurrences for delivery. Re-evaluate future wall times after a time zone change.
       if (a.deadline > now() || (!a.deadline && a.enabled)) a.deadline = nextAlarm(a, now());
       this.schedule(a);
@@ -76,13 +79,14 @@ export class AlarmPage implements Page {
     writeStored(key, this.alarms);
   }
   private schedule(a: Alarm, confirm = false) {
+    const settings = alarmControls();
     arm(
       a.id,
       a.deadline,
       () => this.fire(a),
       now,
       confirm ? (deadline) => confirmAlarm(deadline - now()) : undefined,
-      { title: a.label || t('alarm_ringing'), body: alarmTime(a.minutes) },
+      { title: a.label || t('alarm_ringing'), body: alarmTime(a.minutes), ring:{tone:a.tone,low:settings.ramp?settings.low/100:1,high:settings.ramp?settings.high/100:1} },
     );
   }
   private fire(a: Alarm) {
@@ -104,6 +108,7 @@ export class AlarmPage implements Page {
       detail: alarmTime(new Date(fired).getHours() * 60 + new Date(fired).getMinutes()),
       tone: a.tone,
       vibrate: a.vibrate,
+      snoozeMinutes: a.snooze,
       actionLabel: t('alarm_snooze') + ' · ' + t('timer_minutes', a.snooze),
       action: () => this.snooze(a.id),
     });
@@ -154,7 +159,7 @@ export class AlarmPage implements Page {
         const repeat = a.repeat === 'alarm_weekdays' ? days.join(' · ') : t(a.repeat);
         const time = element('span', 'alarm-time');
         setAlignedTime(time, alarmTime(a.minutes));
-        const next = a.deadline
+        const nextText = () => a.deadline
           ? t(
               'alarm_next_trigger',
               new Intl.DateTimeFormat(intlLocale(), {
@@ -164,10 +169,11 @@ export class AlarmPage implements Page {
               }).format(a.deadline),
             )
           : t(a.enabled ? 'alarm_no_next' : 'alarm_disabled');
+        const next = element('span', 'alarm-next', nextText());
         edit.append(
           element('span', '', a.label || repeat),
           time,
-          element('span', 'alarm-next', next),
+          next,
         );
         const toggle = element('input', 'alarm-switch');
         toggle.type = 'checkbox';
@@ -193,7 +199,8 @@ export class AlarmPage implements Page {
           if (a.deadline) enableReminders();
           this.store();
           this.schedule(a, true);
-          this.render();
+          toggle.checked = a.enabled || !!a.snoozeAt;
+          next.textContent = nextText();
         };
         const switchRow = element('label', 'settings-switch alarm-switch-row');
         switchRow.append(toggle);
@@ -223,7 +230,7 @@ export class AlarmPage implements Page {
   }
   stop() {}
   refreshSettings() {
-    this.add.textContent = '+ ' + t('alarm_add');
+    this.add.replaceChildren(materialIcon('import_ic_add'), t('alarm_add'));
     this.render();
   }
 }

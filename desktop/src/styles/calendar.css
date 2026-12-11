@@ -414,7 +414,7 @@
   display: flex;
   flex-direction: column;
   height: 100%;
-  transition: transform 200ms cubic-bezier(0.4, 0, 0.2, 1);
+  transition: transform 200ms linear;
   will-change: transform;
 }
 
@@ -521,7 +521,8 @@
 .page[data-calendar-theme='calendar.poster'] .cal-day-label,.page[data-calendar-theme='calendar.poster'] .cal-footer,.page[data-calendar-theme='calendar.poster'] .cal-day-badge {display:none;}
 .page[data-calendar-theme='calendar.poster'] .cal-header {border-bottom:1px solid #9aa0a652;padding-bottom:14px;}
 .page[data-calendar-theme='calendar.poster'] .cal-title {font-size:clamp(24px,7vw,84px);font-weight:800;letter-spacing:-.05em;}
-.page[data-calendar-theme='calendar.poster'] .cal-day.is-selected {outline:0;border-radius:clamp(8px,1.2vw,20px);background:color-mix(in srgb,var(--cal-day) 10%,transparent);}
+.page[data-calendar-theme='calendar.poster'] .cal-day.is-selected {outline:0;background:transparent;}
+.page[data-calendar-theme='calendar.poster'] .cal-day.is-selected .cal-day-number {text-decoration:underline;text-underline-offset:.14em;}
 .page[data-calendar-theme='calendar.poster'] .cal-day.is-today::after {content:'';width:5px;height:5px;border-radius:50%;background:var(--green);}
 .page[data-calendar-theme='calendar.poster'] .cal-day.is-other-month {opacity:.18;}
 
@@ -684,12 +685,12 @@
 .cal-schedule-header {display:flex;align-items:center;justify-content:space-between;gap:8px;}
 .cal-schedule-header h3 {font:inherit;color:var(--secondary);margin:0;}
 .cal-schedule-add {font:inherit;color:var(--accent);min-height:44px;}
-.cal-schedule-list {flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;}
+.cal-schedule-list {display:flex;flex-direction:column;gap:6px;flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;}
 .cal-schedule-empty {text-align:center;color:var(--secondary);margin:2em 0;}
-.cal-schedule-row {display:flex;align-items:center;width:100%;min-height:48px;gap:12px;padding:8px 0;border:0;background:transparent;font:inherit;color:var(--text);text-align:left;cursor:pointer;border-radius:8px;}
+.cal-schedule-row {display:flex;flex-direction:column;align-items:stretch;justify-content:center;width:100%;min-height:64px;flex-shrink:0;gap:4px;padding:8px 12px;border:0;background:color-mix(in srgb,var(--accent) 12%,transparent);font:inherit;color:var(--text);text-align:left;cursor:pointer;border-radius:12px;}
 .cal-schedule-row:hover,.cal-schedule-row:focus-visible {background:color-mix(in srgb,var(--accent) 8%,transparent);}
-.cal-schedule-time {flex:0 0 4em;color:var(--accent);font-size:.92em;}
-.cal-schedule-item-title {min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.cal-schedule-time {color:var(--accent);font-size:.92em;}
+.cal-schedule-item-title {min-width:0;overflow-wrap:anywhere;}
 .schedule-dialog {max-height:calc(100dvh - 24px);overflow:auto;}
 .schedule-dialog .timer-dialog-field input {width:100%;min-width:0;box-sizing:border-box;}
 .schedule-time-row {display:flex;gap:8px;flex-wrap:wrap;margin-block:16px;}

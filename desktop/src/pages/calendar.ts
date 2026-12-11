@@ -1,4 +1,8 @@
+import { schedulesFor } from '../core/schedule-store';
+import { applyChineseFont } from '../ui/theme-font';
+import { setScriptText } from '../format/script-text';
 import { setTemperature } from '../ui/temperature';
+import { calendarRows, loadCalendarMonth } from '../desktop/calendar-library';
 import { agendaSchedule } from '../ui/agenda-schedule';
 import { WeatherAttribution, renderWeatherAttribution } from '../ui/weather-attribution';
 import { applyCalendarTheme } from '../core/calendar-themes';
@@ -24,7 +28,7 @@ import { holidayOn } from '../lunar/holidays';
 import { createCalendarMonth, isWeekend } from '../lunar/calendar-month';
 import type { CalendarDay } from '../lunar/calendar-month';
 import { measureColonShift } from '../ui/clock-face';
-import { LabelCarousel } from '../ui/label-carousel';
+import { CalendarLabelTimeline, LabelCarousel } from '../ui/label-carousel';
 import type { LabelItem } from '../ui/label-carousel';
 import { createWeatherIcon, loadWeatherIcons } from '../weather/icons';
 import { DailyForecastController, WeatherController } from '../weather/controller';
@@ -39,7 +43,8 @@ const DRAG_THRESHOLD_PX = 40;
 export class CalendarPage implements Page {
   readonly name = 'calendar';
   private typographyObserver?: ResizeObserver;
-  dispose(): void { this.stop(); this.typographyObserver?.disconnect(); this.footer.destroy(); this.cellCarousels.forEach(carousel=>carousel.destroy()); this.agendaCarousels.forEach(carousel=>carousel.destroy()); }
+  private refreshImports = () => { if(this.visibleYear) this.renderMonth(); };
+  dispose(): void { window.removeEventListener('calendar-library-changed',this.refreshImports); window.removeEventListener('calendar-month-loaded',this.refreshImports); this.stop(); this.typographyObserver?.disconnect(); this.footer.destroy(); this.cellCarousels.forEach(carousel=>carousel.destroy()); this.agendaCarousels.forEach(carousel=>carousel.destroy()); }
   readonly immersive = true;
 
   private readonly root: HTMLElement;
@@ -65,6 +70,7 @@ export class CalendarPage implements Page {
 
   private readonly weatherController: WeatherController;
   private readonly forecastController: DailyForecastController;
+  private readonly timeline = new CalendarLabelTimeline();
   private readonly cellCarousels: LabelCarousel[] = [];
 
   private visibleYear = 0;
@@ -81,6 +87,8 @@ export class CalendarPage implements Page {
 
   constructor(root: HTMLElement, private readonly onOpenSettings: () => void, private readonly settings: typeof prefs = prefs) {
     this.root = root;
+    window.addEventListener('calendar-library-changed',this.refreshImports);
+    window.addEventListener('calendar-month-loaded',this.refreshImports);
     this.timeView = root.querySelector('#cal-time')!;
     this.secondsView = root.querySelector('#cal-seconds')!;
     this.periodView = root.querySelector('#cal-period')!;
@@ -191,8 +199,8 @@ export class CalendarPage implements Page {
     this.running = true;
     this.attributionPopup.setEnabled(this.settings.isWeatherEnabled());
     this.attributionPopup.start();
-    this.footer.setActive(true);
-    for (const carousel of [...this.cellCarousels,...this.agendaCarousels]) carousel.setActive(true);
+    this.root.ownerDocument.addEventListener('visibilitychange', this.syncMotion);
+    this.syncMotion();
     this.tick();
     this.startWeatherIfEnabled();
   }
@@ -204,11 +212,22 @@ export class CalendarPage implements Page {
       clearTimeout(this.tickHandle);
       this.tickHandle = null;
     }
-    this.footer.setActive(false);
-    for (const carousel of [...this.cellCarousels,...this.agendaCarousels]) carousel.setActive(false);
+    this.root.ownerDocument.removeEventListener('visibilitychange', this.syncMotion);
+    this.syncMotion();
     this.weatherController.stop();
     this.forecastController.stop();
   }
+
+  private get motionActive(): boolean {
+    return this.running && !this.root.ownerDocument.hidden;
+  }
+
+  private readonly syncMotion = () => {
+    const theme = this.settings.getUltimateOptions().calendarTheme;
+    this.footer.setActive(this.motionActive && theme !== 'calendar.agenda' && theme !== 'calendar.poster');
+    for (const carousel of this.cellCarousels) carousel.setActive(this.motionActive);
+    for (const carousel of this.agendaCarousels) carousel.setActive(this.motionActive);
+  };
 
   onEnter(fromAnotherPage: boolean): void {
     if (fromAnotherPage) this.resetToToday();
@@ -227,7 +246,11 @@ export class CalendarPage implements Page {
     style.setProperty('--cal-font', fontStack(this.settings.getFontFamily(this.settings.getUltimateOptions().calendarTheme)));
     this.applyColonShift();
     // A family that is still loading would measure as the fallback face.
-    void ensureFontLoaded(this.settings.getFontFamily(this.settings.getUltimateOptions().calendarTheme), this.settings.getFontWeight(this.settings.getUltimateOptions().calendarTheme), this.root.ownerDocument).then(() => { this.applyColonShift(); this.fitSecondaryTypography(); });
+    const theme = this.settings.getUltimateOptions().calendarTheme;
+    void Promise.all([
+      ensureFontLoaded(this.settings.getFontFamily(theme), this.settings.getFontWeight(theme), this.root.ownerDocument),
+      applyChineseFont(this.root, this.settings, theme),
+    ]).then(() => { this.applyColonShift(); this.fitSecondaryTypography(); });
     style.setProperty('--cal-time-color', ['calendar.graphite','calendar.carbon'].includes(this.settings.getUltimateOptions().calendarTheme) ? cssColor(this.settings.getTimeColor()) : 'var(--text)');
     style.setProperty(
       '--cal-weather-icon-color',
@@ -240,8 +263,8 @@ export class CalendarPage implements Page {
     const attributionText = t('weather_attribution');
     renderWeatherAttribution(this.attribution, attributionText);
     this.attributionPopup.setEnabled(weatherEnabled);
-    this.feelsLabel.textContent = t('calendar_feels_like');
-    this.root.querySelector('#cal-today')!.textContent = t('calendar_today');
+    setScriptText(this.feelsLabel, t('calendar_feels_like'));
+    setScriptText(this.root.querySelector('#cal-today')!, t('calendar_today'));
     this.root.querySelector('#cal-prev')!.setAttribute('aria-label',t('calendar_previous_month'));
     this.root.querySelector('#cal-next')!.setAttribute('aria-label',t('calendar_next_month'));
     this.populateWeekdays();
@@ -312,7 +335,7 @@ export class CalendarPage implements Page {
     this.renderTime(this.secondsView, `:${twoDigits(fields.second)}`);
     this.periodView.hidden = use24Hour;
     if (!use24Hour) {
-      this.periodView.textContent = periodTextFor(fields.hour, this.settings.isClockUseEnglish());
+      setScriptText(this.periodView, periodTextFor(fields.hour, this.settings.isClockUseEnglish()));
     }
   }
 
@@ -323,7 +346,7 @@ export class CalendarPage implements Page {
     this.weatherIcon.hidden = !state.data;
     if (!state.data) {
       setTemperature(this.temperature, temperature('--',this.settings.getTemperatureUnit()), ['calendar.graphite', 'calendar.carbon'].includes(this.settings.getUltimateOptions().calendarTheme));setTemperature(this.feels, temperature('--',this.settings.getTemperatureUnit()), ['calendar.graphite', 'calendar.carbon'].includes(this.settings.getUltimateOptions().calendarTheme));
-      this.summary.textContent = pangu(state.message ?? t('calendar_forecast_loading'));
+      setScriptText(this.summary, pangu(state.message ?? t('calendar_forecast_loading')));
       this.fitWeatherTypography();
       return;
     }
@@ -344,7 +367,7 @@ export class CalendarPage implements Page {
       if (wind) parts.push(wind);
       if (data.detail.humidity) parts.push(t('weather_humidity_format', data.detail.humidity));
     }
-    this.summary.textContent = pangu(parts.filter(Boolean).join(' · '));
+    setScriptText(this.summary, pangu(parts.filter(Boolean).join(' · ')));
     this.fitWeatherTypography();
   }
 
@@ -405,7 +428,7 @@ export class CalendarPage implements Page {
       const cell = document.createElement('div');
       cell.className = 'cal-weekday';
       if (highlight && isWeekend(dayOfWeek)) cell.classList.add('is-weekend');
-      cell.textContent = names[dayOfWeek - 1] ?? '';
+      setScriptText(cell, names[dayOfWeek - 1] ?? '');
       cells.push(cell);
     }
     this.weekdays.replaceChildren(...cells);
@@ -413,11 +436,11 @@ export class CalendarPage implements Page {
 
   private renderMonth(): void {
     const english = this.settings.isClockUseEnglish();
-    this.title.textContent = formatDate(
+    setScriptText(this.title, formatDate(
       english ? 'MMMM yyyy' : 'yyyy年M月',
       { ...this.today(), year: this.visibleYear, month0: this.visibleMonth0, day: 1 },
       dateLang(this.settings.getClockLanguage())
-    );
+    ));
     if(this.settings.getUltimateOptions().calendarTheme==='calendar.poster') {
       const date=new Date(Date.UTC(this.visibleYear,this.visibleMonth0,1));
       this.title.replaceChildren(text('cal-poster-month',new Intl.DateTimeFormat(intlLocale(this.settings.getClockLanguage()),{month:'long',timeZone:'UTC'}).format(date).toLocaleUpperCase()),text('cal-poster-year',String(this.visibleYear)));
@@ -428,6 +451,7 @@ export class CalendarPage implements Page {
       this.today(),
       this.settings.getCalendarWeekStart()
     );
+    for(const m of new Set(this.visibleDays(month.days).map(d=>dateKey(d.year,d.month0,d.dayOfMonth).slice(0,7)))) loadCalendarMonth(m);
     for (const carousel of this.cellCarousels) carousel.destroy();
     this.cellCarousels.length = 0;
     this.grid.replaceChildren(...this.visibleDays(month.days).map((day) => this.createDayCell(day, true)));
@@ -573,7 +597,7 @@ export class CalendarPage implements Page {
     if (status) {
       const badge = document.createElement('span');
       badge.className = `cal-day-badge ${status.offDay ? 'is-off' : 'is-work'}`;
-      badge.textContent = status.offDay ? t('calendar_day_status_off') : t('calendar_day_status_work');
+      setScriptText(badge, status.offDay ? t('calendar_day_status_off') : t('calendar_day_status_work'));
       number.appendChild(badge);
     }
     if(this.settings.getUltimateOptions().calendarTheme==='calendar.agenda') cell.append(text('cal-agenda-weekday',ta('calendar_weekday_names')[day.dayOfWeek-1]??''));
@@ -584,11 +608,19 @@ export class CalendarPage implements Page {
     labelHost.className = 'cal-day-label';
     if (almanac.festivals.length > 0) labelHost.classList.add('has-festival');
     cell.appendChild(labelHost);
-    const carousel = new LabelCarousel(labelHost);
-    carousel.setItems([almanac.shortLabel, ...almanac.festivals].map((text) => ({ text })));
+    const theme = this.settings.getUltimateOptions().calendarTheme;
+    if (theme !== 'calendar.poster') {
+      const labels = theme === 'calendar.agenda' && almanac.festivals.length
+        ? [...almanac.festivals] : [almanac.shortLabel, ...almanac.festivals];
+      labels.push(...schedulesFor(cell.dataset.date).map(item => item.title), ...calendarRows(cell.dataset.date).map(item=>item.title));
+      const carousel = new LabelCarousel(labelHost, interactive ? this.timeline : undefined);
+      carousel.setItems([...new Set(labels.filter(Boolean))].map(text => ({ text })));
+      if (interactive) {
+        carousel.setActive(this.motionActive);
+        this.cellCarousels.push(carousel);
+      }
+    }
     if (interactive) {
-      carousel.setActive(this.running);
-      this.cellCarousels.push(carousel);
       cell.addEventListener('click', (event) => {
         event.stopPropagation();
         this.selectDay(day);
@@ -626,7 +658,6 @@ export class CalendarPage implements Page {
 
   private updateFooter(): void {
     const almanac = localizedAlmanac(this.selected.year, this.selected.month0, this.selected.day, this.settings.getClockLanguage());
-    this.renderAgendaDetail(almanac);
     const pattern = this.settings.isClockUseEnglish() ? this.settings.getDatePatternEn() : this.settings.getDatePatternCn();
     const formatted = formatDate(
       pattern,
@@ -641,6 +672,7 @@ export class CalendarPage implements Page {
       },
       dateLang(this.settings.getClockLanguage())
     );
+    this.renderAgendaDetail(almanac, formatted);
     const items: LabelItem[] = [
       { text: t('calendar_selected_date', formatted, almanac.natural), color: 'var(--text)' },
     ];
@@ -661,25 +693,24 @@ export class CalendarPage implements Page {
       });
     }
     this.footer.setItems(items);
-    this.footer.setActive(this.running);
+    this.syncMotion();
   }
 
-  private renderAgendaDetail(almanac:ReturnType<typeof localizedAlmanac>):void {
+  private renderAgendaDetail(almanac: ReturnType<typeof localizedAlmanac>, formattedDate: string): void {
     this.agendaCarousels.splice(0).forEach(c=>c.destroy());
     let detail=this.root.querySelector<HTMLElement>('.cal-agenda-detail');
     if(!detail){detail=document.createElement('article');detail.className='cal-agenda-detail';this.viewport.after(detail);}
     detail.hidden=this.settings.getUltimateOptions().calendarTheme!=='calendar.agenda';
     if(detail.hidden)return;
-    const date=new Date(Date.UTC(this.selected.year,this.selected.month0,this.selected.day));
-    const heading=text('cal-agenda-heading',new Intl.DateTimeFormat(intlLocale(this.settings.getClockLanguage()),{month:'long',day:'numeric',weekday:'long',timeZone:'UTC'}).format(date));
+    const heading = text('cal-agenda-heading', formattedDate);
     const lunar=text('cal-agenda-lunar',almanac.natural);
     const festival=text('cal-agenda-festivals',almanac.festivals.join(' · '));festival.hidden=!almanac.festivals.length;
     const weather=document.createElement('div');weather.className='cal-agenda-weather';
     detail.replaceChildren(heading,lunar,festival,weather);
     for(const [prefix,values,kind] of [[t('calendar_suitable_prefix'),almanac.suitable,'suitable'],[t('calendar_avoid_prefix'),almanac.avoid,'avoid']] as const){
-      const line=text('cal-agenda-almanac '+kind,'');line.hidden=!values.length;detail.append(line);const carousel=new LabelCarousel(line);carousel.setItems([{text:prefix+values.join(' · '),pinnedPrefix:prefix,continuous:true}]);carousel.setActive(this.running);this.agendaCarousels.push(carousel);
+      const line=text('cal-agenda-almanac '+kind,'');line.hidden=!values.length;detail.append(line);const carousel=new LabelCarousel(line);carousel.setItems([{text:prefix+values.join(' · '),pinnedPrefix:prefix,continuous:true}]);carousel.setActive(this.motionActive);this.agendaCarousels.push(carousel);
     }
-    detail.append(agendaSchedule(dateKey(this.selected.year,this.selected.month0,this.selected.day), this.settings !== prefs));
+    detail.append(agendaSchedule(dateKey(this.selected.year,this.selected.month0,this.selected.day), this.settings !== prefs, () => this.renderMonth()));
     this.renderAgendaWeather();
   }
 
@@ -871,6 +902,6 @@ export class CalendarPage implements Page {
 function text(className: string, value: string): HTMLElement {
   const element = document.createElement('div');
   element.className = className;
-  element.textContent = pangu(value);
+  setScriptText(element, pangu(value));
   return element;
 }
