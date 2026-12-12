@@ -173,7 +173,9 @@
     <string name="ultimate_schedule_dialog_time">시간(선택 사항)</string>
     <string name="ultimate_schedule_dialog_delete">삭제</string>
     <string name="ultimate_schedule_save">저장</string>
-    <string name="ultimate_schedule_limit_reached">하루에 최대 %1$d개의 일정을 등록할 수 있습니다</string>
+    <plurals name="ultimate_schedule_limit_reached">
+        <item quantity="other">하루에 최대 %1$d개의 일정을 등록할 수 있습니다</item>
+    </plurals>
     <string name="alarm_exact_access_required">정시에 울리도록 정확한 알람을 허용하세요</string>
     <string name="alarm_full_screen_access_required">잠금 화면에 알람을 표시하도록 전체 화면 알림을 허용하세요</string>
     <string name="alarm_notification_access_required">알림이 꺼져 있어 울리는 알람에 중지 버튼을 표시할 수 없습니다.</string>
@@ -223,11 +225,15 @@
     <string name="ultimate_world_clock_section">세계 시계</string>
     <string name="ultimate_world_clock_enabled">세계 시계 표시</string>
     <string name="ultimate_world_clock_summary">지원하는 시계 테마에 도시별 시간 표시</string>
-    <string name="ultimate_world_clock_count">도시 %1$d개 선택됨</string>
+    <plurals name="ultimate_world_clock_count">
+        <item quantity="other">도시 %1$d개 선택됨</item>
+    </plurals>
     <string name="ultimate_world_clock_title">세계 시계</string>
     <string name="ultimate_world_clock_counter">%1$d / 6</string>
     <string name="ultimate_world_clock_search_hint">도시, 국가 또는 시간대 검색</string>
-    <string name="ultimate_world_clock_selected">도시 %1$d개 선택됨</string>
+    <plurals name="ultimate_world_clock_selected">
+        <item quantity="other">도시 %1$d개 선택됨</item>
+    </plurals>
     <string name="ultimate_world_clock_results">선택 가능한 도시</string>
     <string name="ultimate_world_clock_add">도시 추가</string>
     <string name="ultimate_world_clock_remove">도시 삭제</string>

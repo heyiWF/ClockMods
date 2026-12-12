@@ -12,7 +12,9 @@
     <string name="alarm_shift">교대 근무</string>
     <string name="alarm_cycle_length">주기 길이</string>
     <string name="alarm_cycle_start">주기 시작일</string>
-    <string name="alarm_days">%1$d일</string>
+    <plurals name="alarm_days">
+        <item quantity="other">%1$d일</item>
+    </plurals>
     <string name="alarm_cycle_day">%1$d일차</string>
     <string name="alarm_today">오늘</string>
     <string name="alarm_rest_day">휴무일 · 알람 없음</string>
@@ -21,7 +23,9 @@
     <string name="alarm_extra_dates">추가 알람 날짜</string>
     <string name="alarm_excluded_dates">일시적으로 제외할 날짜</string>
     <string name="alarm_dates_help">여러 달에서 날짜를 선택할 수 있습니다. 추가 날짜에는 알람이 울리며, 제외 날짜가 항상 우선합니다. 적용하면 저장됩니다.</string>
-    <string name="alarm_date_count">%1$d개 날짜 선택됨</string>
+    <plurals name="alarm_date_count">
+        <item quantity="other">%1$d개 날짜 선택됨</item>
+    </plurals>
     <string name="alarm_previous_month">이전 달</string>
     <string name="alarm_next_month">다음 달</string>
     <string name="alarm_selected">선택됨</string>
@@ -40,5 +44,7 @@
     <string name="alarm_choose_days">하루 이상 선택하세요</string>
     <string name="alarm_no_next">예정된 알람 날짜가 없습니다. 반복 규칙과 선택한 날짜를 확인하세요.</string>
     <string name="alarm_holiday_coverage">법정 공휴일과 조정 근무일은 공표된 2025~2027년 일정을 사용합니다. 미공표 연도는 추정하지 않습니다.</string>
-    <string name="alarm_queue_count">알람 %1$d개 대기 중</string>
+    <plurals name="alarm_queue_count">
+        <item quantity="other">알람 %1$d개 대기 중</item>
+    </plurals>
 </resources>

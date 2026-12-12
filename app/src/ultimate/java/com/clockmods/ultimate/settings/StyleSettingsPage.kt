@@ -51,6 +51,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
@@ -393,7 +394,7 @@ internal fun StyleSettingsPage(modifier: Modifier, settingsGeneration: Int) {
                 AssistChip(
                     onClick = { showWorldEditor = true },
                     label = {
-                        Text(stringResource(R.string.ultimate_world_clock_count, selectedCities.size))
+                        Text(pluralStringResource(R.plurals.ultimate_world_clock_count, selectedCities.size, selectedCities.size))
                     },
                 )
             }
@@ -719,7 +720,7 @@ private fun WorldClockDialog(
                     color = MaterialTheme.colorScheme.primary,
                 )
                 LazyColumn(Modifier.fillMaxSize()) {
-                    item { Text(stringResource(R.string.ultimate_world_clock_selected, selected.size),
+                    item { Text(pluralStringResource(R.plurals.ultimate_world_clock_selected, selected.size, selected.size),
                         style = MaterialTheme.typography.titleSmall) }
                     items(selected, key = { "selected:${it.getId()}" }) { entry ->
                         val index = selected.indexOf(entry)

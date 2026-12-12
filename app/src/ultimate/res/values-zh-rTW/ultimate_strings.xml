@@ -182,7 +182,9 @@
     <string name="ultimate_schedule_dialog_time">時間（可留空）</string>
     <string name="ultimate_schedule_dialog_delete">刪除</string>
     <string name="ultimate_schedule_save">儲存</string>
-    <string name="ultimate_schedule_limit_reached">每天最多可新增 %1$d 則日程</string>
+    <plurals name="ultimate_schedule_limit_reached">
+        <item quantity="other">每天最多可新增 %1$d 則日程</item>
+    </plurals>
     <string name="alarm_exact_access_required">允許精確鬧鐘，以便準時響鈴</string>
     <string name="alarm_full_screen_access_required">允許全螢幕提醒，以顯示鎖定畫面鬧鐘</string>
     <string name="alarm_notification_access_required">通知權限已關閉；鬧鐘響鈴時將無法顯示停止入口。</string>
@@ -235,11 +237,15 @@
     <string name="ultimate_world_clock_section">世界時鐘</string>
     <string name="ultimate_world_clock_enabled">顯示世界時鐘</string>
     <string name="ultimate_world_clock_summary">在遷移主題底部顯示城市時間</string>
-    <string name="ultimate_world_clock_count">已選擇 %1$d 個城市</string>
+    <plurals name="ultimate_world_clock_count">
+        <item quantity="other">已選擇 %1$d 個城市</item>
+    </plurals>
     <string name="ultimate_world_clock_title">世界時鐘</string>
     <string name="ultimate_world_clock_counter">%1$d / 6</string>
     <string name="ultimate_world_clock_search_hint">搜尋城市、國家或時區</string>
-    <string name="ultimate_world_clock_selected">已選擇 %1$d 個城市</string>
+    <plurals name="ultimate_world_clock_selected">
+        <item quantity="other">已選擇 %1$d 個城市</item>
+    </plurals>
     <string name="ultimate_world_clock_results">可加入城市</string>
     <string name="ultimate_world_clock_add">加入城市</string>
     <string name="ultimate_world_clock_remove">移除城市</string>

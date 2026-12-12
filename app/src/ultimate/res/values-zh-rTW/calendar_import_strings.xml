@@ -17,7 +17,9 @@
     <string name="calendar_import_delete_confirm">刪除「%1$s」及其所有匯入行程？手動新增的行程會保留。</string>
     <string name="calendar_import_deleted">已刪除日曆檔案及其行程。</string>
     <string name="calendar_import_delete_failed">刪除失敗，請重試。</string>
-    <string name="calendar_import_count">%1$d 個行程 · %2$s</string>
+    <plurals name="calendar_import_count">
+        <item quantity="other">%1$d 個行程 · %2$s</item>
+    </plurals>
     <string name="calendar_import_source">來源：%1$s</string>
     <string name="calendar_import_untitled">未命名行程</string>
     <string name="calendar_import_query_error">部分日期的行程無法展開。請檢查重複規則或重新匯入。</string>

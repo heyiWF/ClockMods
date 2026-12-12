@@ -15,6 +15,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -45,7 +46,7 @@ class AlarmShiftActivity : AlarmUi() {
             Box(Modifier.fillMaxSize().padding(insets), contentAlignment = Alignment.TopCenter) {
                 LazyColumn(Modifier.widthIn(max = 640.dp).fillMaxWidth(), contentPadding = PaddingValues(24.dp, 8.dp, 24.dp, 24.dp)) {
                     item {
-                        AlarmRow(Icons.Outlined.Repeat, stringResource(R.string.alarm_cycle_length), stringResource(R.string.alarm_days, alarm.cycleLength), { dialog = "length" })
+                        AlarmRow(Icons.Outlined.Repeat, stringResource(R.string.alarm_cycle_length), pluralStringResource(R.plurals.alarm_days, alarm.cycleLength, alarm.cycleLength), { dialog = "length" })
                         AlarmRow(Icons.Outlined.CalendarMonth, stringResource(R.string.alarm_cycle_start), alarmDate(alarm.cycleStart), { dialog = "start" })
                         Text(stringResource(R.string.alarm_shift_help), Modifier.padding(vertical = 20.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }

@@ -17,6 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -41,7 +42,7 @@ class AlarmDatesActivity : AlarmUi() {
         fun change(date: LocalDate) = edit { val selected = if (exclusions) it.excludedDates else it.extraDates; if (!selected.remove(date)) selected.add(date) }
         AlarmScaffold(stringResource(if (exclusions) R.string.alarm_excluded_dates else R.string.alarm_extra_dates), ::finish, ::returnDraft) { insets ->
             AlarmColumn(insets) {
-                Text(stringResource(R.string.alarm_date_count, dates.size), style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(vertical = 12.dp))
+                Text(pluralStringResource(R.plurals.alarm_date_count, dates.size, dates.size), style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(vertical = 12.dp))
                 Spacer(Modifier.height(12.dp))
                 Surface(shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
                     Column(Modifier.fillMaxWidth().padding(12.dp)) {

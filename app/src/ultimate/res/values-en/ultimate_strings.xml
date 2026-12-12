@@ -182,7 +182,10 @@
     <string name="ultimate_schedule_dialog_time">Time (optional)</string>
     <string name="ultimate_schedule_dialog_delete">Delete</string>
     <string name="ultimate_schedule_save">Save</string>
-    <string name="ultimate_schedule_limit_reached">A day can contain up to %1$d schedule items</string>
+    <plurals name="ultimate_schedule_limit_reached">
+        <item quantity="one">A day can contain up to %1$d schedule item</item>
+        <item quantity="other">A day can contain up to %1$d schedule items</item>
+    </plurals>
     <string name="alarm_exact_access_required">Allow exact alarms for on-time alerts</string>
     <string name="alarm_full_screen_access_required">Allow full-screen alerts to show alarms on the lock screen</string>
     <string name="alarm_notification_access_required">Notifications are disabled, so the ringing alarm cannot show a stop button.</string>
@@ -235,11 +238,17 @@
     <string name="ultimate_world_clock_section">World clocks</string>
     <string name="ultimate_world_clock_enabled">Show world clocks</string>
     <string name="ultimate_world_clock_summary">Show city times on migrated clock themes</string>
-    <string name="ultimate_world_clock_count">%1$d cities selected</string>
+    <plurals name="ultimate_world_clock_count">
+        <item quantity="one">%1$d city selected</item>
+        <item quantity="other">%1$d cities selected</item>
+    </plurals>
     <string name="ultimate_world_clock_title">World clocks</string>
     <string name="ultimate_world_clock_counter">%1$d / 6</string>
     <string name="ultimate_world_clock_search_hint">Search cities, countries, or time zones</string>
-    <string name="ultimate_world_clock_selected">%1$d cities selected</string>
+    <plurals name="ultimate_world_clock_selected">
+        <item quantity="one">%1$d city selected</item>
+        <item quantity="other">%1$d cities selected</item>
+    </plurals>
     <string name="ultimate_world_clock_results">Available cities</string>
     <string name="ultimate_world_clock_add">Add city</string>
     <string name="ultimate_world_clock_remove">Remove city</string>

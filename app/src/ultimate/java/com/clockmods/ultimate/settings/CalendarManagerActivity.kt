@@ -43,6 +43,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.dp
@@ -217,7 +218,7 @@ private fun CalendarLibrary(revision: Int, model: CalendarImportModel, onBack: (
                                 model.setEnabled(file.id, it)
                             }
                             Text(file.name, style = MaterialTheme.typography.bodyLarge)
-                            Text(stringResource(R.string.calendar_import_count, file.eventCount,
+                            Text(pluralStringResource(R.plurals.calendar_import_count, file.eventCount, file.eventCount,
                                 android.text.format.Formatter.formatShortFileSize(context, file.bytes)),
                                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             if (queryError) Text(stringResource(R.string.calendar_import_query_error),

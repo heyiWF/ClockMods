@@ -20,6 +20,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.clockmods.R
@@ -104,12 +105,12 @@ class AlarmEditorActivity : AlarmUi() {
                     AlarmWeekdays(alarm.smallWeekDays) { value -> edit { it.smallWeekDays = value } }
                 }
                 if (alarm.repeat == AlarmSpec.Repeat.ONCE) AlarmRow(Icons.Outlined.CalendarMonth, stringResource(R.string.alarm_once_date), alarmDate(alarm.onceDate), { dialog = "date" })
-                if (alarm.repeat == AlarmSpec.Repeat.SHIFT) AlarmRow(Icons.Outlined.WorkOutline, stringResource(R.string.alarm_shift), stringResource(R.string.alarm_days, alarm.cycleLength), { openChild("shift") })
+                if (alarm.repeat == AlarmSpec.Repeat.SHIFT) AlarmRow(Icons.Outlined.WorkOutline, stringResource(R.string.alarm_shift), pluralStringResource(R.plurals.alarm_days, alarm.cycleLength, alarm.cycleLength), { openChild("shift") })
                 if (alarm.repeat == AlarmSpec.Repeat.HOLIDAYS || alarm.repeat == AlarmSpec.Repeat.WORKDAYS)
                     Text(stringResource(R.string.alarm_holiday_coverage), Modifier.padding(12.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.height(12.dp))
-                AlarmRow(Icons.Outlined.EventAvailable, stringResource(R.string.alarm_extra_dates), stringResource(R.string.alarm_date_count, alarm.extraDates.size), { openChild("extra") })
-                AlarmRow(Icons.Outlined.EventBusy, stringResource(R.string.alarm_excluded_dates), stringResource(R.string.alarm_date_count, alarm.excludedDates.size), { openChild("excluded") })
+                AlarmRow(Icons.Outlined.EventAvailable, stringResource(R.string.alarm_extra_dates), pluralStringResource(R.plurals.alarm_date_count, alarm.extraDates.size, alarm.extraDates.size), { openChild("extra") })
+                AlarmRow(Icons.Outlined.EventBusy, stringResource(R.string.alarm_excluded_dates), pluralStringResource(R.plurals.alarm_date_count, alarm.excludedDates.size, alarm.excludedDates.size), { openChild("excluded") })
                 Spacer(Modifier.height(12.dp))
                 AlarmRow(Icons.Outlined.Label, stringResource(R.string.alarm_label), alarm.label, { label = alarm.label; dialog = "label" })
                 AlarmRow(Icons.Outlined.NotificationsNone, stringResource(R.string.alarm_ringtone), AlarmLabels.ringtone(this@AlarmEditorActivity, alarm), ::chooseRingtone)

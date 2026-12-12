@@ -173,7 +173,9 @@
     <string name="ultimate_schedule_dialog_time">時刻（任意）</string>
     <string name="ultimate_schedule_dialog_delete">削除</string>
     <string name="ultimate_schedule_save">保存</string>
-    <string name="ultimate_schedule_limit_reached">1日に%1$d件まで予定を登録できます</string>
+    <plurals name="ultimate_schedule_limit_reached">
+        <item quantity="other">1日に%1$d件まで予定を登録できます</item>
+    </plurals>
     <string name="alarm_exact_access_required">時刻どおりに鳴らすため、正確なアラームを許可してください</string>
     <string name="alarm_full_screen_access_required">ロック画面に表示するため、全画面通知を許可してください</string>
     <string name="alarm_notification_access_required">通知が無効のため、鳴動中のアラームに停止ボタンを表示できません。</string>
@@ -223,11 +225,15 @@
     <string name="ultimate_world_clock_section">世界時計</string>
     <string name="ultimate_world_clock_enabled">世界時計を表示</string>
     <string name="ultimate_world_clock_summary">対応する時計テーマに都市の時刻を表示</string>
-    <string name="ultimate_world_clock_count">%1$d都市を選択中</string>
+    <plurals name="ultimate_world_clock_count">
+        <item quantity="other">%1$d都市を選択中</item>
+    </plurals>
     <string name="ultimate_world_clock_title">世界時計</string>
     <string name="ultimate_world_clock_counter">%1$d / 6</string>
     <string name="ultimate_world_clock_search_hint">都市、国、タイムゾーンを検索</string>
-    <string name="ultimate_world_clock_selected">%1$d都市を選択中</string>
+    <plurals name="ultimate_world_clock_selected">
+        <item quantity="other">%1$d都市を選択中</item>
+    </plurals>
     <string name="ultimate_world_clock_results">選択できる都市</string>
     <string name="ultimate_world_clock_add">都市を追加</string>
     <string name="ultimate_world_clock_remove">都市を削除</string>

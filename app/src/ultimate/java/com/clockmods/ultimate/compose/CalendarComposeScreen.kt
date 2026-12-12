@@ -49,6 +49,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringArrayResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.TextStyle
@@ -630,9 +631,9 @@ private fun ScheduleEditorDialog(
                 )
                 if (saveRejected) {
                     Text(
-                        stringResource(
-                            R.string.ultimate_schedule_limit_reached,
-                            ScheduleStore.MAX_ITEMS_PER_DAY,
+                        pluralStringResource(
+                            R.plurals.ultimate_schedule_limit_reached,
+                            ScheduleStore.MAX_ITEMS_PER_DAY, ScheduleStore.MAX_ITEMS_PER_DAY,
                         ),
                         color = MaterialTheme.colorScheme.error,
                         style = MaterialTheme.typography.bodySmall,

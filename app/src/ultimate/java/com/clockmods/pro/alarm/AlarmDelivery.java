@@ -58,7 +58,7 @@ public final class AlarmDelivery {
                         .putExtra(AlarmScheduler.EXTRA_ID, id).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP),
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE, activityOptions());
         String message = timer ? localized.getString(alarm.countdown ? R.string.countdown_ringing_hint : R.string.pomodoro_ringing_hint)
-                : queued > 1 ? localized.getString(R.string.alarm_queue_count, queued) : localized.getString(R.string.alarm_open_to_dismiss);
+                : queued > 1 ? localized.getResources().getQuantityString(R.plurals.alarm_queue_count, queued, queued) : localized.getString(R.string.alarm_open_to_dismiss);
         NotificationCompat.Builder builder = new NotificationCompat.Builder(context, channelId)
                 .setSmallIcon(R.drawable.ic_notification_clock)
                 .setContentTitle(title(localized, alarm))
