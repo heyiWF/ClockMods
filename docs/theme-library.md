@@ -1,4 +1,6 @@
-# Theme libraries and built-in theme store
+# Theme libraries and theme store
+
+[Versioned catalog, hot updates and publishing](theme-sync.md)
 
 Clock and calendar themes have separate installed lists. Existing users initially keep all built-ins. The gallery follows the installed order and ends with a plus card opening the store. The gallery has no edit button: a long press reveals the deletion badge.
 

@@ -1,5 +1,6 @@
 package com.clockmods.pro;
 
+import com.clockmods.ultimate.themes.StoreThemes;
 import android.graphics.drawable.GradientDrawable;
 
 import com.clockmods.R;
@@ -131,6 +132,34 @@ public final class CalendarTheme {
             if (PRESETS.get(index).id.equals(themeId)) return PRESETS.get(index);
         }
         return PRESETS.get(0);
+    }
+
+    public CalendarTheme variant(StoreThemes.Variant v) {
+        Builder b = new Builder(v.id, nameRes, summaryRes);
+        b.sideColumn = sideColumn;
+        b.followsUserTimeColor = followsUserTimeColor;
+        b.cornerRadiusDp = v.option("cornerRadiusDp", (int) cornerRadiusDp);
+        b.backgroundStart = v.option("backgroundStart", backgroundStart);
+        b.backgroundEnd = v.option("backgroundEnd", backgroundEnd);
+        b.panel = v.option("panel", panel);
+        b.panelStroke = v.option("panelStroke", panelStroke);
+        b.text = v.option("text", text);
+        b.secondary = v.option("secondary", secondary);
+        b.day = v.option("day", day);
+        b.weekday = v.option("weekday", weekday);
+        b.accent = v.option("accent", accent);
+        b.weatherIcon = v.option("weatherIcon", weatherIcon);
+        b.forecastIcon = v.option("forecastIcon", forecastIcon);
+        b.today = v.option("today", today);
+        b.todayFill = v.option("todayFill", todayFill);
+        b.restBadge = v.option("restBadge", restBadge);
+        b.workBadge = v.option("workBadge", workBadge);
+        b.weekend = v.option("weekend", weekend);
+        b.suitable = v.option("suitable", suitable);
+        b.avoid = v.option("avoid", avoid);
+        b.selectionFill = v.option("selectionFill", selectionFill);
+        b.selectionStroke = v.option("selectionStroke", selectionStroke);
+        return b.build();
     }
 
     private static final class Builder {

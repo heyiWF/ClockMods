@@ -1,5 +1,6 @@
 package com.clockmods.ultimate.clock;
 
+import com.clockmods.ultimate.themes.StoreThemes;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
@@ -237,7 +238,7 @@ public class UltimateClockView extends FrameLayout {
         if (worldClockRepository == null) {
             worldClockRepository = new WorldClockRepository(getContext());
         }
-        ClockStyle resolved = styleRegistry.resolveForApi(styleId, Build.VERSION.SDK_INT);
+        ClockStyle resolved = styleRegistry.resolveForApi(StoreThemes.renderer(styleId), Build.VERSION.SDK_INT);
         worldClocks = worldClockRepository.isEnabled()
                 && resolved.getMetadata().getCapabilities().supports(
                 ClockStyleCapabilities.Capability.WORLD_CLOCK)
@@ -263,7 +264,7 @@ public class UltimateClockView extends FrameLayout {
                 / ClockPreferences.DEFAULT_TIME_FONT_SCALE;
         dateScale = repository.getDateFontScale(styleId);
         supportingScale = repository.getSupportingFontScale(styleId);
-        ClockThemeTokens base = styleRegistry.resolveForApi(styleId, Build.VERSION.SDK_INT).getThemeTokens();
+        ClockThemeTokens base = styleRegistry.resolveForApi(StoreThemes.renderer(styleId), Build.VERSION.SDK_INT).getThemeTokens();
         paletteTokens = ClockPalette.supports(styleId)
                 ? preferences.getPalette(styleId).applyTo(base) : base;
         typography.invalidate();
@@ -605,7 +606,7 @@ public class UltimateClockView extends FrameLayout {
         super.onDraw(canvas);
         if (getWidth() <= 0 || getHeight() <= 0) return;
         long now = currentTimeMillis();
-        ClockStyle style = styleRegistry.resolveForApi(styleId, Build.VERSION.SDK_INT);
+        ClockStyle style = styleRegistry.resolveForApi(StoreThemes.renderer(styleId), Build.VERSION.SDK_INT);
         ClockState.SecondHandMotion motion = resolveSecondHandMotion(
                 style, showSeconds, secondHandMotion);
         boolean supportsDigitTransition = style.getMetadata().getCapabilities().supports(
@@ -847,7 +848,7 @@ public class UltimateClockView extends FrameLayout {
             return;
         }
         long delay;
-        ClockStyle style = styleRegistry.resolveForApi(styleId, Build.VERSION.SDK_INT);
+        ClockStyle style = styleRegistry.resolveForApi(StoreThemes.renderer(styleId), Build.VERSION.SDK_INT);
         ClockState.SecondHandMotion motion = resolveSecondHandMotion(
                 style, showSeconds, secondHandMotion);
         if (motion == ClockState.SecondHandMotion.SWEEP) {

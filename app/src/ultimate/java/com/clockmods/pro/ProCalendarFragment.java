@@ -229,8 +229,7 @@ public final class ProCalendarFragment extends Fragment implements CalendarLayou
 
     /** Swaps in the composition for {@code styleId}, or leaves the current one alone if unchanged. */
     private void installStyle(String styleId) {
-        CalendarStyle resolved = UltimateCalendarStyles.sharedRegistry()
-                .resolveForApi(styleId, Build.VERSION.SDK_INT);
+        CalendarStyle resolved = UltimateCalendarStyles.resolve(styleId);
         if (layout != null && resolved.getMetadata().equals(style.getMetadata())) return;
         // An in-flight page animation must not settle onto the composition that replaces it. Bump
         // the epoch rather than calling abortMonthAnimation(), which would reset pages through the

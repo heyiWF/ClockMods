@@ -1,5 +1,6 @@
 package com.clockmods.ultimate.clock;
 
+import com.clockmods.ultimate.themes.StoreThemes;
 import com.clockmods.sdk.clock.ClockThemeTokens;
 
 /** Three editable surfaces, with foregrounds derived from the surface they actually sit on. */
@@ -68,6 +69,7 @@ public final class ClockPalette {
     }
 
     public static boolean supports(String id) {
+        id = StoreThemes.renderer(id);
         return UltimateClockStyles.STYLE_DUAL_BLOCKS.equals(id)
                 || UltimateClockStyles.STYLE_ORBIT.equals(id)
                 || UltimateClockStyles.STYLE_BUBBLES.equals(id)

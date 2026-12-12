@@ -16,4 +16,9 @@
     <string name="theme_no_favorites">收藏喜歡的主題，在這裡輕鬆找到</string>
     <string name="theme_done">完成</string>
     <string name="theme_library_hint">長按主題卡片可刪除主題</string>
+    <string name="theme_sync">同步</string>
+    <string name="theme_sync_busy">同步中…</string>
+    <string name="theme_sync_current">主題已是最新</string>
+    <string name="theme_sync_updated">主題已更新</string>
+    <string name="theme_sync_failed">同步失敗，已保留本機主題</string>
 </resources>

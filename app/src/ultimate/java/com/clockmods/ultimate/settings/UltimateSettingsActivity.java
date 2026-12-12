@@ -1,5 +1,6 @@
 package com.clockmods.ultimate.settings;
 
+import com.clockmods.ultimate.themes.StoreThemes;
 import android.annotation.SuppressLint;
 import android.content.Context;
 import android.content.Intent;
@@ -927,13 +928,15 @@ public class UltimateSettingsActivity extends AppCompatActivity {
     }
 
     private String themeName(boolean calendar, String id) {
-        return getString(calendar ? UltimateCalendarStyles.sharedRegistry().resolve(id).getMetadata().getNameRes()
+        StoreThemes.Variant variant = StoreThemes.find(id);
+        if (variant != null) return variant.title;
+        return getString(calendar ? UltimateCalendarStyles.resolve(id).getMetadata().getNameRes()
                 : styleNameResource(id));
     }
 
     private View themePreview(boolean calendar, String id) {
-        return calendar ? new CalendarThemePreviewView(this, UltimateCalendarStyles.sharedRegistry().resolve(id))
-                : new UltimateThemePreviewView(this, styleRegistry.resolveForApi(id, android.os.Build.VERSION.SDK_INT));
+        return calendar ? new CalendarThemePreviewView(this, UltimateCalendarStyles.resolve(id))
+                : new UltimateThemePreviewView(this, StoreThemes.clock(styleRegistry, id, android.os.Build.VERSION.SDK_INT));
     }
 
     private void themeLibraryChanged(boolean calendar) {
@@ -1025,6 +1028,33 @@ public class UltimateSettingsActivity extends AppCompatActivity {
     private boolean themeStoreCalendar;
     private int themeStoreTab;
 
+    private boolean syncingThemes;
+
+    private void syncThemes(LinearLayout root, boolean calendar, boolean manual) {
+        if (syncingThemes) return;
+        syncingThemes = true;
+        populateThemeStore(root, calendar, themeStoreTab, 0);
+        imageExecutor.execute(() -> {
+            int message;
+            try {
+                message = StoreThemes.refresh() ? R.string.theme_sync_updated : R.string.theme_sync_current;
+            } catch (Exception failure) {
+                message = R.string.theme_sync_failed;
+            }
+            final int result = message;
+            runOnUiThread(() -> {
+                if (isDestroyed() || isFinishing()) return;
+                syncingThemes = false;
+                if (result == R.string.theme_sync_updated) themeLibraryChanged(calendar);
+                if (themeStoreDialog == null || !themeStoreDialog.isShowing()) return;
+                if (manual || result == R.string.theme_sync_failed)
+                    android.widget.Toast.makeText(this, result, android.widget.Toast.LENGTH_SHORT).show();
+                if (root.isAttachedToWindow()) populateThemeStore(root, calendar, themeStoreTab, 0);
+                else showThemeStore(themeStoreCalendar, themeStoreTab);
+            });
+        });
+    }
+
     private void showThemeStore(boolean calendar, int tab) {
         themeStoreCalendar = calendar;
         themeStoreTab = tab;
@@ -1052,10 +1082,12 @@ public class UltimateSettingsActivity extends AppCompatActivity {
                 return insets;
             });
         }
-        populateThemeStore(root, calendar, tab, 0);
+        if (!com.clockmods.BuildConfig.THEME_ORIGIN.isEmpty() && !syncingThemes)
+            syncThemes(root, calendar, false);
+        else populateThemeStore(root, calendar, tab, 0);
     }
 
-    private void populateThemeStore(LinearLayout root, boolean calendar, int tab, int scrollY) {
+    private void populateThemeStore(LinearLayout root, boolean calendar, int tab, int firstPosition) {
         themeStoreTab = tab;
         root.removeAllViews();
         com.clockmods.background.ThemeLibrary library = themeLibrary(calendar);
@@ -1069,6 +1101,14 @@ public class UltimateSettingsActivity extends AppCompatActivity {
         back.setOnClickListener(v -> themeStoreDialog.dismiss());
         header.addView(back, new LinearLayout.LayoutParams(dp(56), dp(56)));
         header.addView(label(R.string.theme_store, 22, false), wrapParams());
+        if (!com.clockmods.BuildConfig.THEME_ORIGIN.isEmpty()) {
+            header.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1f));
+            MaterialButton sync = new MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle);
+            sync.setText(syncingThemes ? R.string.theme_sync_busy : R.string.theme_sync);
+            sync.setEnabled(!syncingThemes);
+            sync.setOnClickListener(view -> syncThemes(root, calendar, true));
+            header.addView(sync);
+        }
         root.addView(header);
         com.google.android.material.tabs.TabLayout tabs = new com.google.android.material.tabs.TabLayout(this);
         tabs.setTabMode(com.google.android.material.tabs.TabLayout.MODE_FIXED);
@@ -1086,78 +1126,93 @@ public class UltimateSettingsActivity extends AppCompatActivity {
             @Override public void onTabReselected(com.google.android.material.tabs.TabLayout.Tab ignored) { }
         });
         root.addView(tabs);
-        ScrollView scroll = new ScrollView(this);
-        root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1f));
-        android.widget.GridLayout grid = new android.widget.GridLayout(this);
-        int columns = 3;
-        grid.setColumnCount(columns);
-        grid.setPadding(dp(10), dp(16), dp(10), dp(16));
-        scroll.addView(grid);
         List<String> installed = library.installed();
-        List<String> ids = tab == 2 ? installed : library.catalog();
-        int count = 0;
-        Runnable refresh = () -> populateThemeStore(root, calendar, tab, scroll.getScrollY());
-        for (String id : ids) {
-            if (tab == 1 && !library.isFavorite(id)) continue;
-            LinearLayout content = new LinearLayout(this);
-            content.setOrientation(LinearLayout.VERTICAL);
-            content.setGravity(Gravity.CENTER_HORIZONTAL);
-            float previewRatio = (float) getResources().getDisplayMetrics().widthPixels
-                    / Math.max(1, getResources().getDisplayMetrics().heightPixels);
-            FrameLayout preview = new FrameLayout(this) {
-                @Override protected void onMeasure(int widthSpec, int heightSpec) {
-                    int height = Math.round(View.MeasureSpec.getSize(widthSpec) / previewRatio);
-                    super.onMeasure(widthSpec, View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY));
-                }
-            };
-            preview.setBackground(roundedRectangle(surfaceContainerColor(), dp(14)));
-            preview.setClipToOutline(true);
-            preview.addView(themePreview(calendar, id), new FrameLayout.LayoutParams(-1, -1));
-            boolean favoriteSelected = library.isFavorite(id);
-            android.widget.ImageButton favorite = new android.widget.ImageButton(this);
-            favorite.setImageResource(favoriteSelected ? R.drawable.theme_favorite_filled : R.drawable.theme_favorite_outline);
-            favorite.setImageTintList(ColorStateList.valueOf(favoriteSelected ? primaryColor() : onSurfaceColor()));
-            favorite.setBackground(new android.graphics.drawable.InsetDrawable(
-                    roundedRectangle(favoriteSelected ? primaryContainerColor() : surfaceColor(), dp(24)), dp(7)));
-            favorite.setPadding(dp(13), dp(13), dp(13), dp(13));
-            favorite.setContentDescription(getString(favoriteSelected ? R.string.theme_unfavorite : R.string.theme_favorite));
-            favorite.setOnClickListener(v -> { library.favorite(id); refresh.run(); });
-            preview.addView(favorite, new FrameLayout.LayoutParams(dp(48), dp(48), Gravity.TOP | Gravity.END));
-            content.addView(preview, new LinearLayout.LayoutParams(-1, -2));
-            TextView title = label(themeName(calendar, id), 14, true);
-            title.setMaxLines(1);
-            title.setGravity(Gravity.CENTER);
-            title.setEllipsize(android.text.TextUtils.TruncateAt.END);
-            content.addView(title, topMargin(wrapParams(), dp(10)));
-            boolean present = installed.contains(id);
-            MaterialButton action = present
-                    ? new MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle)
-                    : new MaterialButton(this);
-            action.setText(!present ? R.string.theme_install : tab != 2 ? R.string.theme_installed
-                    : library.selected().equals(id) ? R.string.theme_in_use : R.string.theme_use);
-            action.setTextSize(12);
-            action.setMaxLines(1);
-            action.setMinWidth(0);
-            action.setMinimumWidth(0);
-            action.setPadding(dp(6), 0, dp(6), 0);
-            action.setCornerRadius(dp(24));
-            action.setEnabled(tab != 2 || !library.selected().equals(id));
-            action.setOnClickListener(v -> {
-                if (tab != 2 && present) { confirmThemeDelete(calendar, id, refresh); return; }
-                if (present) library.select(id); else library.install(id);
-                themeLibraryChanged(calendar);
-                refresh.run();
-            });
-            content.addView(action, topMargin(new LinearLayout.LayoutParams(-1, dp(48)), dp(4)));
-            android.widget.GridLayout.LayoutParams params = new android.widget.GridLayout.LayoutParams(
-                    android.widget.GridLayout.spec(count / columns), android.widget.GridLayout.spec(count % columns));
-            params.width = dp(Math.max(48, (getResources().getConfiguration().screenWidthDp - 56) / columns));
-            params.setMargins(dp(6), 0, dp(6), dp(20));
-            grid.addView(content, params);
-            count++;
+        List<String> ids = new ArrayList<>(tab == 2 ? installed : library.catalog());
+        if (tab == 1) ids.removeIf(id -> !library.isFavorite(id));
+        if (ids.isEmpty()) {
+            root.addView(label(R.string.theme_no_favorites, 16, false));
+            return;
         }
-        if (count == 0) grid.addView(label(R.string.theme_no_favorites, 16, false));
-        scroll.post(() -> scroll.scrollTo(0, scrollY));
+        androidx.recyclerview.widget.RecyclerView grid = new androidx.recyclerview.widget.RecyclerView(this);
+        androidx.recyclerview.widget.GridLayoutManager manager =
+                new androidx.recyclerview.widget.GridLayoutManager(this, 3);
+        grid.setLayoutManager(manager);
+        grid.setPadding(dp(10), dp(16), dp(10), dp(16));
+        grid.setClipToPadding(false);
+        Runnable refresh = () -> populateThemeStore(root, calendar, tab,
+                Math.max(0, manager.findFirstVisibleItemPosition()));
+        grid.setAdapter(new androidx.recyclerview.widget.RecyclerView.Adapter<ThemeHolder>() {
+            @Override public int getItemCount() { return ids.size(); }
+            @Override public ThemeHolder onCreateViewHolder(ViewGroup parent, int type) {
+                LinearLayout card = new LinearLayout(parent.getContext());
+                card.setLayoutParams(new androidx.recyclerview.widget.RecyclerView.LayoutParams(-1, -2));
+                card.setPadding(dp(6), 0, dp(6), dp(20));
+                return new ThemeHolder(card);
+            }
+            @Override public void onBindViewHolder(ThemeHolder holder, int index) {
+                bindThemeCard((LinearLayout) holder.itemView, ids.get(index), calendar, tab, library, installed, refresh);
+            }
+        });
+        root.addView(grid, new LinearLayout.LayoutParams(-1, 0, 1f));
+        manager.scrollToPositionWithOffset(Math.min(firstPosition, ids.size() - 1), 0);
+    }
+
+    private static final class ThemeHolder extends androidx.recyclerview.widget.RecyclerView.ViewHolder {
+        ThemeHolder(View view) { super(view); }
+    }
+
+    private void bindThemeCard(LinearLayout content, String id, boolean calendar, int tab,
+            com.clockmods.background.ThemeLibrary library, List<String> installed, Runnable refresh) {
+        content.removeAllViews();
+        content.setOrientation(LinearLayout.VERTICAL);
+        content.setGravity(Gravity.CENTER_HORIZONTAL);
+        float previewRatio = (float) getResources().getDisplayMetrics().widthPixels
+                / Math.max(1, getResources().getDisplayMetrics().heightPixels);
+        FrameLayout preview = new FrameLayout(this) {
+            @Override protected void onMeasure(int widthSpec, int heightSpec) {
+                int height = Math.round(View.MeasureSpec.getSize(widthSpec) / previewRatio);
+                super.onMeasure(widthSpec, View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY));
+            }
+        };
+        preview.setBackground(roundedRectangle(surfaceContainerColor(), dp(14)));
+        preview.setClipToOutline(true);
+        preview.addView(themePreview(calendar, id), new FrameLayout.LayoutParams(-1, -1));
+        boolean favoriteSelected = library.isFavorite(id);
+        android.widget.ImageButton favorite = new android.widget.ImageButton(this);
+        favorite.setImageResource(favoriteSelected ? R.drawable.theme_favorite_filled : R.drawable.theme_favorite_outline);
+        favorite.setImageTintList(ColorStateList.valueOf(favoriteSelected ? primaryColor() : onSurfaceColor()));
+        favorite.setBackground(new android.graphics.drawable.InsetDrawable(
+                roundedRectangle(favoriteSelected ? primaryContainerColor() : surfaceColor(), dp(24)), dp(7)));
+        favorite.setPadding(dp(13), dp(13), dp(13), dp(13));
+        favorite.setContentDescription(getString(favoriteSelected ? R.string.theme_unfavorite : R.string.theme_favorite));
+        favorite.setOnClickListener(v -> { library.favorite(id); refresh.run(); });
+        preview.addView(favorite, new FrameLayout.LayoutParams(dp(48), dp(48), Gravity.TOP | Gravity.END));
+        content.addView(preview, new LinearLayout.LayoutParams(-1, -2));
+        TextView title = label(themeName(calendar, id), 14, true);
+        title.setMaxLines(1);
+        title.setGravity(Gravity.CENTER);
+        title.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        content.addView(title, topMargin(wrapParams(), dp(10)));
+        boolean present = installed.contains(id);
+        MaterialButton action = present
+                ? new MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle)
+                : new MaterialButton(this);
+        action.setText(!present ? R.string.theme_install : tab != 2 ? R.string.theme_installed
+                : library.selected().equals(id) ? R.string.theme_in_use : R.string.theme_use);
+        action.setTextSize(12);
+        action.setMaxLines(1);
+        action.setMinWidth(0);
+        action.setMinimumWidth(0);
+        action.setPadding(dp(6), 0, dp(6), 0);
+        action.setCornerRadius(dp(24));
+        action.setEnabled(tab != 2 || !library.selected().equals(id));
+        action.setOnClickListener(v -> {
+            if (tab != 2 && present) { confirmThemeDelete(calendar, id, refresh); return; }
+            if (present) library.select(id); else library.install(id);
+            themeLibraryChanged(calendar);
+            refresh.run();
+        });
+        content.addView(action, topMargin(new LinearLayout.LayoutParams(-1, dp(48)), dp(4)));
     }
 
     private View stylePage(int previousGalleryScrollX) {
@@ -1172,7 +1227,7 @@ public class UltimateSettingsActivity extends AppCompatActivity {
         gallery.setPaddingRelative(0, dp(4), dp(20), dp(8));
         buildStyleSpecs();
         final String selectedId = selectedStyleId();
-        final ClockStyle selectedStyle = styleRegistry.resolveForApi(
+        final ClockStyle selectedStyle = StoreThemes.clock(styleRegistry,
                 selectedId, android.os.Build.VERSION.SDK_INT);
         final ClockStyleCapabilities capabilities =
                 selectedStyle.getMetadata().getCapabilities();
@@ -2315,7 +2370,9 @@ public class UltimateSettingsActivity extends AppCompatActivity {
             name.setMaxLines(1);
             name.setEllipsize(android.text.TextUtils.TruncateAt.END);
             content.addView(name, topMargin(wrapParams(), dp(6)));
-            TextView summary = label(UltimateCalendarStyles.sharedRegistry().resolve(id).getMetadata().getSummaryRes(), 12, false);
+            StoreThemes.Variant variant = StoreThemes.find(id);
+            TextView summary = label(variant == null ? getString(UltimateCalendarStyles.resolve(id)
+                    .getMetadata().getSummaryRes()) : variant.author + " · v" + variant.version, 12, false);
             summary.setMaxLines(1);
             summary.setEllipsize(android.text.TextUtils.TruncateAt.END);
             content.addView(summary);
@@ -2343,8 +2400,7 @@ public class UltimateSettingsActivity extends AppCompatActivity {
             card.setStrokeColor(selected ? primaryColor() : withAlpha(onSurfaceVariantColor(), 0.55f));
             card.setCardBackgroundColor(surfaceContainerColor());
             card.setStateDescription(selected ? getString(R.string.ultimate_style_selected,
-                    getString(UltimateCalendarStyles.sharedRegistry()
-                            .resolve(selectedId).getMetadata().getNameRes())) : null);
+                    themeName(true, selectedId)) : null);
         }
     }
 
@@ -3359,7 +3415,7 @@ public class UltimateSettingsActivity extends AppCompatActivity {
                 window.setLayout(width, height);
             }
             dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(view -> {
-                draft[0] = ClockPalette.DEFAULT;
+                draft[0] = StoreThemes.defaults(id);
                 if (blurSwitch != null) blurSwitch.setChecked(false);
                 strengthSlider.setValue(draft[0].blurStrength);
                 brightnessSlider.setValue(draft[0].blurBrightness);
@@ -3760,7 +3816,7 @@ public class UltimateSettingsActivity extends AppCompatActivity {
     private void buildStyleSpecs() {
         styleSpecs.clear();
         for (String installedId : themeLibrary(false).installed()) {
-            ClockStyle style = styleRegistry.resolveForApi(installedId, android.os.Build.VERSION.SDK_INT);
+            ClockStyle style = StoreThemes.clock(styleRegistry, installedId, android.os.Build.VERSION.SDK_INT);
             if (!style.getMetadata().supportsApi(android.os.Build.VERSION.SDK_INT)) continue;
             String id = style.getMetadata().getId();
             int nameRes = styleNameResource(id);
@@ -3768,13 +3824,15 @@ public class UltimateSettingsActivity extends AppCompatActivity {
             String name = nameRes == 0 ? style.getMetadata().getName() : getString(nameRes);
             String summary = summaryRes == 0
                     ? style.getMetadata().getDescription() : getString(summaryRes);
+            StoreThemes.Variant variant = StoreThemes.find(id);
+            if (variant != null) summary = variant.author + " · v" + variant.version;
             styleSpecs.add(new StyleSpec(style, name, summary));
         }
     }
 
     private String selectedStyleId() {
         String value = ultimatePreferences.getStyleId();
-        return styleRegistry.resolveForApi(value, android.os.Build.VERSION.SDK_INT)
+        return StoreThemes.clock(styleRegistry, value, android.os.Build.VERSION.SDK_INT)
                 .getMetadata().getId();
     }
 
@@ -4109,7 +4167,7 @@ public class UltimateSettingsActivity extends AppCompatActivity {
         UltimateThemePreviewView(Context context, ClockStyle style) {
             super(context);
             this.style = style;
-            detailPreviews.add(this);
+            if (!detailPreviewsReady) detailPreviews.add(this);
             this.scopeId = style.getMetadata().getId();
             Rect bounds = WindowMetricsCalculator.getOrCreate()
                     .computeMaximumWindowMetrics(UltimateSettingsActivity.this).getBounds();
@@ -4266,7 +4324,7 @@ public class UltimateSettingsActivity extends AppCompatActivity {
 
         CalendarThemePreviewView(Context context, CalendarStyle style) {
             super(context);
-            detailPreviews.add(this);
+            if (!detailPreviewsReady) detailPreviews.add(this);
             preferences = new ClockPreferences(context);
             painter = new CalendarPreviewPainter(style,
                     context.getResources().getDisplayMetrics().density);

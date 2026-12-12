@@ -1,5 +1,6 @@
 package com.clockmods.ultimate.clock;
 
+import com.clockmods.ultimate.themes.StoreThemes;
 import android.content.Context;
 import android.content.SharedPreferences;
 
@@ -132,19 +133,23 @@ public final class UltimateClockPreferences {
     }
 
     public ClockPalette getPalette(String styleId) {
-        ClockPalette defaults = ClockPalette.DEFAULT;
+        ClockPalette defaults = StoreThemes.defaults(styleId);
         if (!ClockPalette.supports(styleId)) return defaults;
         return new ClockPalette(preferences.getInt("palette_background__" + styleId, defaults.background),
                 preferences.getInt("palette_panel__" + styleId, defaults.panel),
                 preferences.getInt("palette_accent__" + styleId, defaults.accent),
-                preferences.getBoolean("palette_blur__" + styleId, false),
+                preferences.getBoolean("palette_blur__" + styleId, defaults.gaussianBlur),
                 preferences.getInt("palette_blur_strength__" + styleId, defaults.blurStrength),
                 preferences.getInt("palette_blur_brightness__" + styleId, defaults.blurBrightness))
-                .withCardShadow(preferences.getBoolean("palette_card_shadow__" + styleId, true));
+                .withCardShadow(preferences.getBoolean("palette_card_shadow__" + styleId, defaults.cardShadow));
     }
 
     public void setPalette(String styleId, ClockPalette palette) {
         if (!ClockPalette.supports(styleId) || palette == null) return;
+        if (StoreThemes.find(styleId) != null) {
+            StoreThemes.saveOverrides(preferences, styleId, palette);
+            return;
+        }
         preferences.edit().putInt("palette_background__" + styleId, palette.background)
                 .putInt("palette_panel__" + styleId, palette.panel)
                 .putInt("palette_accent__" + styleId, palette.accent)

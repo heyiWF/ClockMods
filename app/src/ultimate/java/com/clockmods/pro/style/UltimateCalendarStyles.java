@@ -1,5 +1,6 @@
 package com.clockmods.pro.style;
 
+import com.clockmods.ultimate.themes.StoreThemes;
 import com.clockmods.pro.CalendarTheme;
 import com.clockmods.pro.style.CalendarLayoutCapabilities.Capability;
 import com.clockmods.pro.style.CalendarStyleMetadata.Kind;
@@ -71,6 +72,14 @@ public final class UltimateCalendarStyles {
         return SHARED_REGISTRY;
     }
 
+    public static CalendarStyle resolve(String id) {
+        StoreThemes.Variant v = StoreThemes.find(id);
+        if (v == null || !v.calendar) return SHARED_REGISTRY.resolveForApi(id, android.os.Build.VERSION.SDK_INT);
+        CalendarStyle base = SHARED_REGISTRY.resolve(v.renderer);
+        CalendarStyleMetadata metadata = base.getMetadata();
+        return new PresetStyle(base.getTheme().variant(v), metadata.getKind(), metadata.getCapabilities(), v.version);
+    }
+
     private static List<CalendarStyle> builtIns() {
         return new ArrayList<>(Arrays.asList(
                 new PresetStyle(CalendarTheme.ID_GRAPHITE, Kind.DASHBOARD, DASHBOARD_CAPABILITIES),
@@ -94,6 +103,11 @@ public final class UltimateCalendarStyles {
             }
             metadata = new CalendarStyleMetadata(id, theme.nameRes, theme.summaryRes, kind,
                     capabilities, 1, 31);
+        }
+
+        PresetStyle(CalendarTheme variant, Kind kind, CalendarLayoutCapabilities capabilities, int version) {
+            theme = variant;
+            metadata = new CalendarStyleMetadata(theme.id, theme.nameRes, theme.summaryRes, kind, capabilities, version, 31);
         }
 
         @Override public CalendarStyleMetadata getMetadata() { return metadata; }

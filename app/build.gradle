@@ -23,7 +23,12 @@ android {
     }
     buildToolsVersion = '36.1.0'
 
+    def themeOrigin = providers.gradleProperty("themes.baseUrl").getOrElse("")
+    if (themeOrigin && !(themeOrigin ==~ /https:\/\/[A-Za-z0-9.-]+(:[0-9]+)?(\/[A-Za-z0-9._-]+)*/)) {
+        throw new GradleException("themes.baseUrl must be an HTTPS base URL without a trailing slash")
+    }
     defaultConfig {
+        buildConfigField 'String', 'THEME_ORIGIN', '"' + themeOrigin + '"'
         applicationId providers.gradleProperty('clockmods.auditApplicationId').getOrElse('com.clockmods')
         minSdk = 31
         targetSdk = 36

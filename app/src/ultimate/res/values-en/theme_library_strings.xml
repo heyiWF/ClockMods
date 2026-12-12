@@ -16,4 +16,9 @@
     <string name="theme_no_favorites">Your favorite themes will appear here</string>
     <string name="theme_done">Done</string>
     <string name="theme_library_hint">Touch and hold a theme to delete it</string>
+    <string name="theme_sync">Sync</string>
+    <string name="theme_sync_busy">Syncing…</string>
+    <string name="theme_sync_current">Themes are up to date</string>
+    <string name="theme_sync_updated">Themes updated</string>
+    <string name="theme_sync_failed">Sync failed. Local themes are unchanged.</string>
 </resources>

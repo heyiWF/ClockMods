@@ -1,5 +1,6 @@
 package com.clockmods.ultimate.clock;
 
+import com.clockmods.ultimate.themes.StoreThemes;
 import android.graphics.Canvas;
 import android.graphics.Bitmap;
 import android.graphics.Color;
@@ -116,6 +117,7 @@ public final class UltimateClockStyles {
     /** Match the left edge of the face's background panel, with a modest inset on bare faces. */
     static float worldClockContentInset(String styleId, float width, float faceHeight,
             float density) {
+        styleId = StoreThemes.renderer(styleId);
         boolean portrait = faceHeight > width;
         if (STYLE_DUAL_BLOCKS.equals(styleId)) return width * (portrait ? .055f : .029f);
         if (STYLE_BUBBLES.equals(styleId)) return width * (portrait ? .09f : .029f);
@@ -159,6 +161,7 @@ public final class UltimateClockStyles {
      */
     public static float[] statusCapsuleBounds(String styleId, float width, float height,
             float density, float marginX, float marginY, float capsuleWidth, float capsuleHeight) {
+        styleId = StoreThemes.renderer(styleId);
         if (STYLE_DUAL_BLOCKS.equals(styleId)) {
             // Landscape: the minutes panel is the right half, from h*.037 to the bottom margin.
             // Portrait: the panels stack, so the corner belongs to the hours panel on top.
