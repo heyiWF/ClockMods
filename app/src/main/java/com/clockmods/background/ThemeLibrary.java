@@ -1,5 +1,6 @@
 package com.clockmods.background;
 
+import com.clockmods.ultimate.themes.StoreThemes;
 import android.content.Context;
 import android.content.SharedPreferences;
 import java.util.ArrayList;
@@ -17,7 +18,7 @@ public final class ThemeLibrary {
     private final SharedPreferences store;
     private final SharedPreferences typography;
     private final boolean calendar;
-    private final List<String> catalog;
+    private final List<String> bundled;
 
     public ThemeLibrary(Context context, boolean calendar, List<String> catalog) {
         this(context.getSharedPreferences(calendar ? "clock_prefs" : "clockmods_ultimate_style", 0),
@@ -31,7 +32,7 @@ public final class ThemeLibrary {
         this.store = store;
         this.typography = typography;
         this.calendar = calendar;
-        this.catalog = Collections.unmodifiableList(new ArrayList<>(catalog));
+        this.bundled = Collections.unmodifiableList(new ArrayList<>(catalog));
         if (calendar) migrateCalendarLayout(store);
         if (!calendar && store.contains("second_motion")) {
             SharedPreferences.Editor editor = store.edit();
@@ -54,14 +55,23 @@ public final class ThemeLibrary {
         }
     }
 
-    public List<String> catalog() { return catalog; }
+    public List<String> catalog() {
+        List<String> result = new ArrayList<>(bundled);
+        result.addAll(StoreThemes.ids(calendar, true));
+        return Collections.unmodifiableList(result);
+    }
+
+    private boolean known(String id) {
+        StoreThemes.Variant variant = StoreThemes.find(id);
+        return bundled.contains(id) || (variant != null && variant.calendar == calendar);
+    }
 
     public List<String> installed() {
-        if (!store.contains(ORDER)) return new ArrayList<>(catalog);
+        if (!store.contains(ORDER)) return new ArrayList<>(bundled);
         List<String> result = new ArrayList<>();
         for (String id : decode(store.getString(ORDER, "")))
-            if (catalog.contains(id) && !result.contains(id)) result.add(id);
-        if (result.isEmpty()) result.add(catalog.get(0));
+            if (known(id)) result.add(id);
+        if (result.isEmpty()) result.add(bundled.get(0));
         return result;
     }
 
@@ -90,6 +100,7 @@ public final class ThemeLibrary {
 
     public void install(String id) {
         requireKnown(id);
+        if (!catalog().contains(id)) return;
         List<String> ids = installed();
         if (ids.contains(id)) return;
         clearTypography(id);
@@ -97,7 +108,7 @@ public final class ThemeLibrary {
         clearStyle(editor, id);
         String scope = calendar ? "calendar:" + id : id;
         boolean bold = Arrays.asList("ultimate.dual_blocks", "ultimate.orbit", "ultimate.bubbles",
-                "ultimate.blend", "ultimate.ribbon").contains(id);
+                "ultimate.blend", "ultimate.ribbon").contains(StoreThemes.renderer(id));
         typography.edit().putString("font_family__" + scope, ClockPreferences.FONT_SYSTEM)
                 .putInt("font_weight__" + scope, bold ? 700 : 400)
                 .putFloat("time_font_scale__" + scope, 0f)
@@ -165,7 +176,7 @@ public final class ThemeLibrary {
     }
 
     private void requireKnown(String id) {
-        if (!catalog.contains(id)) throw new IllegalArgumentException("Unknown theme");
+        if (!known(id)) throw new IllegalArgumentException("Unknown theme");
     }
     private static List<String> decode(String value) {
         return value == null || value.isEmpty() ? new ArrayList<>()

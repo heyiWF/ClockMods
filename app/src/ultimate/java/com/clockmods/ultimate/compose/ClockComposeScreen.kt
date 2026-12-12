@@ -1,5 +1,6 @@
 package com.clockmods.ultimate.compose
 
+import com.clockmods.ultimate.themes.StoreThemes
 import androidx.compose.runtime.saveable.rememberSaveable
 
 import android.Manifest
@@ -167,7 +168,7 @@ internal fun previewClockTheme(
     repository: BackgroundRepository,
 ): ClockThemeTokens {
     val style = remember(styleId) {
-        UltimateClockStyles.sharedRegistry().resolveForApi(styleId, android.os.Build.VERSION.SDK_INT)
+        UltimateClockStyles.sharedRegistry().resolveForApi(StoreThemes.renderer(styleId), android.os.Build.VERSION.SDK_INT)
     }
     val timeColor = repository.getTimeColor()
     val dateColor = repository.getDateColor()
@@ -251,7 +252,7 @@ internal fun renderClockPreview(
     val translateX = area.left + (width - hostW * scale) * .5f
     val translateY = area.top + (height - hostH * scale) * .5f
     val style = UltimateClockStyles.sharedRegistry()
-        .resolveForApi(styleId, android.os.Build.VERSION.SDK_INT)
+        .resolveForApi(StoreThemes.renderer(styleId), android.os.Build.VERSION.SDK_INT)
     val calendar = Calendar.getInstance(timeZone, locale).apply {
         set(Calendar.HOUR_OF_DAY, PREVIEW_HOUR)
         set(Calendar.MINUTE, PREVIEW_MINUTE)
@@ -639,7 +640,7 @@ private fun ClockCanvas(
 ) {
     val registry = remember { UltimateClockStyles.sharedRegistry() }
     val style = remember(styleId) {
-        registry.resolveForApi(styleId, android.os.Build.VERSION.SDK_INT)
+        registry.resolveForApi(StoreThemes.renderer(styleId), android.os.Build.VERSION.SDK_INT)
     }
     val baseTheme = remember(styleId) { style.getThemeTokens() }
     val paletteTheme = remember(styleId, refreshGeneration) {
@@ -1728,7 +1729,7 @@ private fun measureThemeTimeTextSize(
     height: Int,
 ): Float? {
     val style = UltimateClockStyles.sharedRegistry()
-        .resolveForApi(styleId, android.os.Build.VERSION.SDK_INT)
+        .resolveForApi(StoreThemes.renderer(styleId), android.os.Build.VERSION.SDK_INT)
     val appearance = UltimateClockPreferences(context)
     val tokens = style.getThemeTokens()
     val paletteTokens = if (ClockPalette.supports(styleId)) {

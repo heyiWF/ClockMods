@@ -186,7 +186,7 @@ internal fun CalendarScreen(
         previouslyObservedToday = todayKey
     }
     var scheduleRevision by rememberSaveable { mutableIntStateOf(0) }
-    val theme = remember(preferences.getCalendarTheme()) {
+    val theme = remember(preferences.getCalendarTheme(), refreshGeneration) {
         CalendarThemeCatalog.resolve(preferences.getCalendarTheme())
     }
     val typographyScope = remember(theme.id) { ClockPreferences.calendarScope(theme.id) }

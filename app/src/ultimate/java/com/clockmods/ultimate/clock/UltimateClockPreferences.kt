@@ -1,5 +1,6 @@
 package com.clockmods.ultimate.clock
 
+import com.clockmods.ultimate.themes.StoreThemes
 import android.content.Context
 import android.content.SharedPreferences
 import com.clockmods.background.BackgroundRepository
@@ -103,20 +104,24 @@ class UltimateClockPreferences {
     }
 
     fun getPalette(styleId: String?): ClockPalette {
-        val defaults = ClockPalette.DEFAULT
+        val defaults = StoreThemes.defaults(styleId)
         if (!ClockPalette.supports(styleId)) return defaults
         return ClockPalette(
             preferences.getInt("palette_background__$styleId", defaults.background),
             preferences.getInt("palette_panel__$styleId", defaults.panel),
             preferences.getInt("palette_accent__$styleId", defaults.accent),
-            preferences.getBoolean("palette_blur__$styleId", false),
+            preferences.getBoolean("palette_blur__$styleId", defaults.gaussianBlur),
             preferences.getInt("palette_blur_strength__$styleId", defaults.blurStrength),
             preferences.getInt("palette_blur_brightness__$styleId", defaults.blurBrightness),
-        ).withCardShadow(preferences.getBoolean("palette_card_shadow__$styleId", true))
+        ).withCardShadow(preferences.getBoolean("palette_card_shadow__$styleId", defaults.cardShadow))
     }
 
     fun setPalette(styleId: String?, palette: ClockPalette?) {
         if (!ClockPalette.supports(styleId) || palette == null) return
+        if (StoreThemes.find(styleId) != null) {
+            StoreThemes.saveOverrides(preferences, styleId, palette)
+            return
+        }
         preferences.edit()
             .putInt("palette_background__$styleId", palette.background)
             .putInt("palette_panel__$styleId", palette.panel)

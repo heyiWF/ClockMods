@@ -1,5 +1,6 @@
 package com.clockmods.ultimate.clock
 
+import com.clockmods.ultimate.themes.StoreThemes
 import com.clockmods.sdk.clock.ClockThemeTokens
 
 /** Three editable surfaces, with foregrounds derived from the surface they actually sit on. */
@@ -124,11 +125,14 @@ class ClockPalette private constructor(
         )
 
         @JvmStatic
-        fun supports(id: String?): Boolean = id == UltimateClockStyles.STYLE_DUAL_BLOCKS ||
+        fun supports(themeId: String?): Boolean {
+            val id = StoreThemes.renderer(themeId)
+            return id == UltimateClockStyles.STYLE_DUAL_BLOCKS ||
             id == UltimateClockStyles.STYLE_ORBIT ||
             id == UltimateClockStyles.STYLE_BUBBLES ||
             id == UltimateClockStyles.STYLE_BLEND ||
             id == UltimateClockStyles.STYLE_RIBBON
+        }
 
         @JvmStatic
         fun fromTokens(theme: ClockThemeTokens): ClockPalette = ClockPalette(

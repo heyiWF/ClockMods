@@ -16,4 +16,9 @@
     <string name="theme_no_favorites">お気に入りのテーマがここに表示されます</string>
     <string name="theme_done">完了</string>
     <string name="theme_library_hint">テーマを長押しすると削除できます</string>
+    <string name="theme_sync">同期</string>
+    <string name="theme_sync_busy">同期中…</string>
+    <string name="theme_sync_current">テーマは最新です</string>
+    <string name="theme_sync_updated">テーマを更新しました</string>
+    <string name="theme_sync_failed">同期できませんでした。ローカルのテーマは保持されます。</string>
 </resources>

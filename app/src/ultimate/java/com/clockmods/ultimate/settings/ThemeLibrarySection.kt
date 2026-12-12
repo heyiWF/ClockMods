@@ -1,5 +1,6 @@
 package com.clockmods.ultimate.settings
 
+import com.clockmods.ultimate.themes.StoreThemes
 import com.clockmods.ultimate.navigation.predictiveBackProgress
 import com.clockmods.ultimate.navigation.PredictiveDialogBack
 import androidx.compose.ui.graphics.graphicsLayer
@@ -39,6 +40,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.clockmods.R
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import com.clockmods.background.BackgroundRepository
 import com.clockmods.background.ThemeLibrary
 import com.clockmods.ultimate.clock.UltimateClockPreferences
@@ -108,7 +112,7 @@ internal fun ThemeLibrarySection(calendar: Boolean, onChanged: () -> Unit) {
 }
 
 @Composable
-private fun themeName(calendar: Boolean, id: String): String = stringResource(
+private fun themeName(calendar: Boolean, id: String): String = StoreThemes.find(id)?.title ?: stringResource(
     if (calendar) CalendarThemeCatalog.resolve(id).nameRes else UltimateClockStyles.styleNameRes(id))
 
 @Composable
@@ -117,7 +121,9 @@ private fun ThemeTileContents(calendar: Boolean, id: String) {
         ThemePreview(calendar, id, Modifier.fillMaxWidth().height(88.dp).clip(MaterialTheme.shapes.small))
         Text(themeName(calendar, id), maxLines = 1, overflow = TextOverflow.Ellipsis,
             style = MaterialTheme.typography.titleSmall)
-        Text(stringResource(if (calendar) CalendarThemeCatalog.resolve(id).summaryRes
+        val variant = StoreThemes.find(id)
+        Text(variant?.let { it.author + " · v" + it.version }
+            ?: stringResource(if (calendar) CalendarThemeCatalog.resolve(id).summaryRes
             else UltimateClockStyles.styleSummaryRes(id)), maxLines = 1,
             overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -145,6 +151,28 @@ private fun ThemeStoreDialog(calendar: Boolean, library: ThemeLibrary, tab: Int,
     var deleting by rememberSaveable { mutableStateOf<String?>(null) }
     fun changed() { revision++; onChanged() }
     val installed = remember(revision) { library.installed() }
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var syncing by remember { mutableStateOf(false) }
+    fun sync(manual: Boolean) {
+        if (syncing) return
+        syncing = true
+        scope.launch {
+            try {
+                val updated = withContext(Dispatchers.IO) { StoreThemes.refresh() }
+                if (updated) changed()
+                if (manual) android.widget.Toast.makeText(context,
+                    if (updated) R.string.theme_sync_updated else R.string.theme_sync_current,
+                    android.widget.Toast.LENGTH_SHORT).show()
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                android.widget.Toast.makeText(context, R.string.theme_sync_failed, android.widget.Toast.LENGTH_SHORT).show()
+            } finally { syncing = false }
+        }
+    }
+    val online = com.clockmods.BuildConfig.THEME_ORIGIN.isNotEmpty()
+    LaunchedEffect(library) { if (online) sync(false) }
     val ids = when (tab) {
         1 -> library.catalog().filter { library.isFavorite(it) }
         2 -> installed
@@ -159,6 +187,10 @@ private fun ThemeStoreDialog(calendar: Boolean, library: ThemeLibrary, tab: Int,
                 TopAppBar(title = { Text(stringResource(R.string.theme_store)) }, navigationIcon = {
                     IconButton(onClick = onClose) { Icon(Icons.AutoMirrored.Filled.ArrowBack,
                         stringResource(R.string.ultimate_back_to_settings)) }
+                }, actions = {
+                    if (online) TextButton(enabled = !syncing, onClick = { sync(true) }) {
+                        Text(stringResource(if (syncing) R.string.theme_sync_busy else R.string.theme_sync))
+                    }
                 }, windowInsets = WindowInsets(0))
                 PrimaryTabRow(selectedTabIndex = tab) {
                     listOf(R.string.theme_recommended, R.string.theme_favorites, R.string.theme_installed)
@@ -195,9 +227,9 @@ private fun ThemeStoreDialog(calendar: Boolean, library: ThemeLibrary, tab: Int,
                                     }
                                 }
                             }
-                            Text(themeName(calendar, id), Modifier.fillMaxWidth().padding(top = 10.dp, start = 4.dp, end = 4.dp),
+                            key(revision) { Text(themeName(calendar, id), Modifier.fillMaxWidth().padding(top = 10.dp, start = 4.dp, end = 4.dp),
                                 style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center,
-                                maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                maxLines = 1, overflow = TextOverflow.Ellipsis) }
                             val buttonModifier = Modifier.fillMaxWidth().padding(top = 4.dp).heightIn(min = 48.dp)
                             val action = {
                                 if (tab == 2) { library.select(id); changed() }

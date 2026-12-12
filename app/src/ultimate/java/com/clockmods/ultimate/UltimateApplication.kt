@@ -27,6 +27,7 @@ class UltimateApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        com.clockmods.ultimate.themes.StoreThemes.initialize(this)
         com.clockmods.pro.timer.TimingLiveUpdates.initialize(this)
         com.clockmods.background.UserFontStore.initialize(this)
         com.clockmods.calendar.imports.CalendarSubscriptionWorker.schedule(this)

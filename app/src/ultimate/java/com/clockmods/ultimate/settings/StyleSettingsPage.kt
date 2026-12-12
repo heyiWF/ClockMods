@@ -1,5 +1,6 @@
 package com.clockmods.ultimate.settings
 
+import com.clockmods.ultimate.themes.StoreThemes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -170,7 +171,7 @@ internal fun StyleSettingsPage(modifier: Modifier, settingsGeneration: Int) {
     }
     val backgroundRepository = remember(context, generation) { BackgroundRepository(context) }
     val activeStyle = remember(styleId) {
-        UltimateClockStyles.sharedRegistry().resolveForApi(styleId, android.os.Build.VERSION.SDK_INT)
+        UltimateClockStyles.sharedRegistry().resolveForApi(StoreThemes.renderer(styleId), android.os.Build.VERSION.SDK_INT)
     }
     val capabilities = activeStyle.getMetadata().getCapabilities()
     val proClassic = styleId == UltimateClockStyles.STYLE_PRO_CLASSIC

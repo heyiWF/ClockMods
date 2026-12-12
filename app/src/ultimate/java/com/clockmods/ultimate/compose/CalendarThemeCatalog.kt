@@ -1,5 +1,6 @@
 package com.clockmods.ultimate.compose
 
+import com.clockmods.ultimate.themes.StoreThemes
 import androidx.annotation.StringRes
 import com.clockmods.R
 
@@ -35,12 +36,13 @@ internal data class ComposeCalendarTheme(
     val followsUserTimeColor: Boolean = false,
     /** Poster cells contain only the day number and its mark. */
     val flatGrid: Boolean = false,
+    val version: Int = 1,
     /** Show a weather strip inside the detail surface. */
     val showWeather: Boolean = false,
 ) {
     val identity: com.clockmods.sdk.style.StyleIdentity = object : com.clockmods.sdk.style.StyleIdentity {
         override fun getId(): String = this@ComposeCalendarTheme.id
-        override fun getVersion() = 1
+        override fun getVersion() = this@ComposeCalendarTheme.version
         override fun getMinApi() = 31
         override fun supportsApi(apiLevel: Int) = apiLevel >= getMinApi()
     }
@@ -138,5 +140,32 @@ internal data class ComposeCalendarTheme(
 internal object CalendarThemeCatalog {
     fun presets(): List<ComposeCalendarTheme> = ComposeCalendarTheme.presets()
 
-    fun resolve(id: String?): ComposeCalendarTheme = ComposeCalendarTheme.resolve(id)
+    fun resolve(id: String?): ComposeCalendarTheme {
+        val variant = StoreThemes.find(id)?.takeIf { it.calendar } ?: return ComposeCalendarTheme.resolve(id)
+        val base = ComposeCalendarTheme.resolve(variant.renderer)
+        return base.copy(
+            id = variant.id, version = variant.version,
+            cornerRadiusDp = variant.option("cornerRadiusDp", base.cornerRadiusDp.toInt()).toFloat(),
+            backgroundStart = variant.option("backgroundStart", base.backgroundStart),
+            backgroundEnd = variant.option("backgroundEnd", base.backgroundEnd),
+            panel = variant.option("panel", base.panel),
+            panelStroke = variant.option("panelStroke", base.panelStroke),
+            text = variant.option("text", base.text),
+            secondary = variant.option("secondary", base.secondary),
+            day = variant.option("day", base.day),
+            weekday = variant.option("weekday", base.weekday),
+            accent = variant.option("accent", base.accent),
+            weatherIcon = variant.option("weatherIcon", base.weatherIcon),
+            forecastIcon = variant.option("forecastIcon", base.forecastIcon),
+            today = variant.option("today", base.today),
+            todayFill = variant.option("todayFill", base.todayFill),
+            restBadge = variant.option("restBadge", base.restBadge),
+            workBadge = variant.option("workBadge", base.workBadge),
+            weekend = variant.option("weekend", base.weekend),
+            suitable = variant.option("suitable", base.suitable),
+            avoid = variant.option("avoid", base.avoid),
+            selectionFill = variant.option("selectionFill", base.selectionFill),
+            selectionStroke = variant.option("selectionStroke", base.selectionStroke),
+        )
+    }
 }

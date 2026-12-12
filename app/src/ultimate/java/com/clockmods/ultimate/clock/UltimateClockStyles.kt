@@ -1,5 +1,6 @@
 package com.clockmods.ultimate.clock
 
+import com.clockmods.ultimate.themes.StoreThemes
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
@@ -101,7 +102,7 @@ object UltimateClockStyles {
     @JvmStatic
     fun worldClockContentInset(styleId: String?, width: Float, faceHeight: Float, density: Float): Float {
         val portrait = faceHeight > width
-        return when (styleId) {
+        return when (StoreThemes.renderer(styleId)) {
             STYLE_DUAL_BLOCKS -> width * if (portrait) .055f else .029f
             STYLE_BUBBLES -> width * if (portrait) .09f else .029f
             STYLE_BLEND -> width * if (portrait) .05f else .030f
@@ -116,8 +117,9 @@ object UltimateClockStyles {
             (count - 1) * worldClockCardGap(width, height, density)
 
     @JvmStatic
-    fun statusCapsuleBounds(styleId: String?, width: Float, height: Float, density: Float,
+    fun statusCapsuleBounds(themeId: String?, width: Float, height: Float, density: Float,
         marginX: Float, marginY: Float, capsuleWidth: Float, capsuleHeight: Float): FloatArray {
+        val styleId = StoreThemes.renderer(themeId)
         if (styleId == STYLE_DUAL_BLOCKS) {
             if (width >= height) {
                 val panelRight = width - width * .029f

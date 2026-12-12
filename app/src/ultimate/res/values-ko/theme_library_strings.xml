@@ -16,4 +16,9 @@
     <string name="theme_no_favorites">즐겨찾는 테마가 여기에 표시됩니다</string>
     <string name="theme_done">완료</string>
     <string name="theme_library_hint">테마를 길게 누르면 삭제할 수 있습니다</string>
+    <string name="theme_sync">동기화</string>
+    <string name="theme_sync_busy">동기화 중…</string>
+    <string name="theme_sync_current">최신 테마입니다</string>
+    <string name="theme_sync_updated">테마 업데이트 완료</string>
+    <string name="theme_sync_failed">동기화 실패. 기존 테마가 유지됩니다.</string>
 </resources>
