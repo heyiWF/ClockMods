@@ -5,7 +5,7 @@
         <TextView android:id="@+id/timer_title" android:layout_width="match_parent" android:layout_height="wrap_content" android:textAppearance="?attr/textAppearanceHeadlineMedium"/>
         <TextView android:id="@+id/timer_phase" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:textAppearance="?attr/textAppearanceTitleMedium" android:textColor="?attr/colorPrimary"/>
         <androidx.appcompat.widget.AppCompatTextView android:id="@+id/timer_display" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
-        android:gravity="center" android:fontFamily="sans-serif-light" android:maxLines="1" android:text="00:00.00" android:textColor="?attr/colorOnSurface"
+        android:gravity="center" android:fontFamily="sans-serif-light" android:maxLines="1" android:text="@string/initial_timer_reading" android:textColor="?attr/colorOnSurface"
         app:autoSizeTextType="uniform" app:autoSizeMinTextSize="24sp" app:autoSizeMaxTextSize="96sp" app:autoSizeStepGranularity="1sp"/>
     </LinearLayout>
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:gravity="center_vertical">

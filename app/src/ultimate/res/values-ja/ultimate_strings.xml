@@ -46,9 +46,6 @@
     <string name="ultimate_motion_tick">1秒刻み</string>
     <string name="ultimate_motion_off">オフ</string>
     <string name="ultimate_typography_section">文字の設定</string>
-    <string name="ultimate_font_family">フォントファミリー</string>
-    <string name="ultimate_bold_text">太字を使う</string>
-    <string name="ultimate_bold_text_summary">Pro クラシックの時刻と日付に適用します。</string>
     <string name="ultimate_font_weight">文字の太さ</string>
     <string name="ultimate_time_appearance_section">時刻の外観</string>
     <string name="ultimate_time_size">時刻のサイズ</string>
@@ -61,7 +58,6 @@
     <string name="ultimate_animate_time_changes_summary">数字が変わるときに選択した効果を使います。</string>
     <string name="ultimate_time_transition">数字の切り替え効果</string>
     <string name="ultimate_weather_transition">天気情報の切り替え</string>
-    <string name="ultimate_weather_transition_summary">天気欄の切り替え効果を、数字とは別に設定します。</string>
     <string name="ultimate_transition_fade">フェード</string>
     <string name="ultimate_transition_slide_up">上へスライド</string>
     <string name="ultimate_transition_slide_down">下へスライド</string>
@@ -139,12 +135,9 @@
     <string name="ultimate_show_lunar_summary">対応するテーマで旧暦や二十四節気を表示します。</string>
     <string name="ultimate_date_format">日付の書式</string>
     <string name="ultimate_date_format_help">yyyy、MM、dd、EEEEなどの項目に区切りや文字を組み合わせられます。</string>
-    <string name="ultimate_date_format_invalid">日付の項目を1つ以上含む有効な書式を入力してください。</string>
     <string name="ultimate_weather_title">天気</string>
-    <string name="ultimate_weather_section">天気情報</string>
     <string name="ultimate_weather_appearance_section">天気の外観</string>
     <string name="ultimate_weather_enabled">天気を表示</string>
-    <string name="ultimate_weather_enabled_summary">対応するテーマで現在の天気を表示します。</string>
     <string name="ultimate_weather_detailed">詳しい天気を表示</string>
     <string name="ultimate_weather_detailed_summary">体感温度や風など、詳しい情報を表示します。</string>
     <string name="ultimate_custom_message_section">天気欄のメッセージ</string>
@@ -251,7 +244,6 @@
     <string name="ultimate_world_clock_count">%1$d都市を選択中</string>
     <string name="ultimate_world_clock_title">世界時計</string>
     <string name="ultimate_world_clock_dialog_summary">都市や国を検索して、6都市まで選択できます</string>
-    <string name="ultimate_world_clock_limit">6都市まで選択できます</string>
     <string name="ultimate_world_clock_counter">%1$d / 6</string>
     <string name="ultimate_world_clock_close">世界時計を閉じる</string>
     <string name="ultimate_world_clock_search_hint">都市、国、タイムゾーンを検索</string>

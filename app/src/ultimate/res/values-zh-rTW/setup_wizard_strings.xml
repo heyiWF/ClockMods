@@ -6,7 +6,6 @@
     <string name="setup_wizard_tab_style">外觀</string>
     <string name="setup_wizard_tab_calendar">月曆</string>
     <string name="setup_wizard_title">開始使用 ClockMods</string>
-    <string name="setup_wizard_intro">花一分鐘完成幾項重要設定，之後也能隨時在設定中修改。</string>
     <string name="setup_wizard_step">第 %1$d 步，共 %2$d 步</string>
     <string name="setup_wizard_language_title">選擇語言</string>
     <string name="setup_wizard_language_summary">從熟悉的語言開始，讓時間以你喜歡的方式呈現。</string>

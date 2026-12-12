@@ -48,9 +48,6 @@
     <string name="ultimate_motion_tick">Tick</string>
     <string name="ultimate_motion_off">Off</string>
     <string name="ultimate_typography_section">Typography</string>
-    <string name="ultimate_font_family">Font family</string>
-    <string name="ultimate_bold_text">Use bold text</string>
-    <string name="ultimate_bold_text_summary">Applies to the time and date in Pro Classic.</string>
     <string name="ultimate_font_weight">Font weight</string>
     <string name="ultimate_time_appearance_section">Time appearance</string>
     <string name="ultimate_time_size">Time size</string>
@@ -63,7 +60,6 @@
     <string name="ultimate_animate_time_changes_summary">Use the selected transition when digits change.</string>
     <string name="ultimate_time_transition">Digit transition</string>
     <string name="ultimate_weather_transition">Weather carousel</string>
-    <string name="ultimate_weather_transition_summary">Transition used when the weather line rotates, set apart from the digit transition.</string>
     <string name="ultimate_transition_fade">Fade</string>
     <string name="ultimate_transition_slide_up">Slide up</string>
     <string name="ultimate_transition_slide_down">Slide down</string>
@@ -143,13 +139,10 @@
     <string name="ultimate_show_lunar_summary">Show lunar and solar-term details in supported themes.</string>
     <string name="ultimate_date_format">Date format</string>
     <string name="ultimate_date_format_help">Use fields such as yyyy, MM, dd, and EEEE, with any separators or literal text.</string>
-    <string name="ultimate_date_format_invalid">Enter a valid format containing at least one date field.</string>
 
     <string name="ultimate_weather_title">Weather</string>
-    <string name="ultimate_weather_section">Weather information</string>
     <string name="ultimate_weather_appearance_section">Weather appearance</string>
     <string name="ultimate_weather_enabled">Show weather</string>
-    <string name="ultimate_weather_enabled_summary">Show current weather in supported themes.</string>
     <string name="ultimate_weather_detailed">Show detailed weather</string>
     <string name="ultimate_weather_detailed_summary">Show feels-like temperature, wind, and a richer summary.</string>
     <string name="ultimate_custom_message_section">Weather-line message</string>
@@ -262,7 +255,6 @@
     <string name="ultimate_world_clock_count">%1$d cities selected</string>
     <string name="ultimate_world_clock_title">World clocks</string>
     <string name="ultimate_world_clock_dialog_summary">Search for a city or country, up to 6</string>
-    <string name="ultimate_world_clock_limit">Choose up to 6 cities</string>
     <string name="ultimate_world_clock_counter">%1$d / 6</string>
     <string name="ultimate_world_clock_close">Close world clocks</string>
     <string name="ultimate_world_clock_search_hint">Search cities, countries, or time zones</string>

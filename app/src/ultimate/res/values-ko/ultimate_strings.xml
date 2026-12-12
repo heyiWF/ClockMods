@@ -46,9 +46,6 @@
     <string name="ultimate_motion_tick">한 칸씩</string>
     <string name="ultimate_motion_off">끄기</string>
     <string name="ultimate_typography_section">글꼴 설정</string>
-    <string name="ultimate_font_family">글꼴 종류</string>
-    <string name="ultimate_bold_text">굵은 글씨 사용</string>
-    <string name="ultimate_bold_text_summary">Pro 클래식의 시간과 날짜에 적용합니다.</string>
     <string name="ultimate_font_weight">글꼴 굵기</string>
     <string name="ultimate_time_appearance_section">시간 표시 모양</string>
     <string name="ultimate_time_size">시간 크기</string>
@@ -61,7 +58,6 @@
     <string name="ultimate_animate_time_changes_summary">숫자가 바뀔 때 선택한 전환 효과를 사용합니다.</string>
     <string name="ultimate_time_transition">숫자 전환 효과</string>
     <string name="ultimate_weather_transition">날씨 정보 전환</string>
-    <string name="ultimate_weather_transition_summary">날씨 줄의 전환 효과를 숫자 전환과 별도로 설정합니다.</string>
     <string name="ultimate_transition_fade">페이드</string>
     <string name="ultimate_transition_slide_up">위로 슬라이드</string>
     <string name="ultimate_transition_slide_down">아래로 슬라이드</string>
@@ -139,12 +135,9 @@
     <string name="ultimate_show_lunar_summary">지원하는 테마에서 음력과 절기 정보를 표시합니다.</string>
     <string name="ultimate_date_format">날짜 형식</string>
     <string name="ultimate_date_format_help">yyyy, MM, dd, EEEE 등의 항목에 구분 기호나 문자를 조합할 수 있습니다.</string>
-    <string name="ultimate_date_format_invalid">날짜 항목이 하나 이상 포함된 올바른 형식을 입력하세요.</string>
     <string name="ultimate_weather_title">날씨</string>
-    <string name="ultimate_weather_section">날씨 정보</string>
     <string name="ultimate_weather_appearance_section">날씨 표시 모양</string>
     <string name="ultimate_weather_enabled">날씨 표시</string>
-    <string name="ultimate_weather_enabled_summary">지원하는 테마에서 현재 날씨를 표시합니다.</string>
     <string name="ultimate_weather_detailed">자세한 날씨 표시</string>
     <string name="ultimate_weather_detailed_summary">체감 온도, 바람 등 자세한 정보를 표시합니다.</string>
     <string name="ultimate_custom_message_section">날씨 줄 메시지</string>
@@ -251,7 +244,6 @@
     <string name="ultimate_world_clock_count">도시 %1$d개 선택됨</string>
     <string name="ultimate_world_clock_title">세계 시계</string>
     <string name="ultimate_world_clock_dialog_summary">도시나 국가를 검색하여 최대 6개까지 선택하세요</string>
-    <string name="ultimate_world_clock_limit">최대 6개 도시를 선택할 수 있습니다</string>
     <string name="ultimate_world_clock_counter">%1$d / 6</string>
     <string name="ultimate_world_clock_close">세계 시계 닫기</string>
     <string name="ultimate_world_clock_search_hint">도시, 국가 또는 시간대 검색</string>

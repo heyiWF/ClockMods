@@ -188,7 +188,7 @@
         </LinearLayout>
     </LinearLayout>
 
-    <LinearLayout
+    <LinearLayout android:baselineAligned="false"
         android:id="@+id/calendar_forecast_card"
         android:layout_width="match_parent"
         android:layout_height="0dp"

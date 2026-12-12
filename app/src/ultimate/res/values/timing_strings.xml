@@ -1,4 +1,5 @@
 <resources>
     <string name="timing_channel">进行中的计时</string>
     <string name="timing_running">计时中</string>
+    <string name="initial_timer_reading" translatable="false">00:00.00</string>
 </resources>

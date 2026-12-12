@@ -9,7 +9,6 @@ import android.graphics.RectF;
 import android.graphics.Shader;
 import android.util.AttributeSet;
 import android.os.Bundle;
-import android.os.Build;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
@@ -147,8 +146,7 @@ public class ColorPickerView extends View {
 
     @Override
     public boolean performAccessibilityAction(int action, Bundle arguments) {
-        if (Build.VERSION.SDK_INT >= 24
-            && action == AccessibilityNodeInfo.AccessibilityAction.ACTION_SET_PROGRESS.getId()
+        if (action == AccessibilityNodeInfo.AccessibilityAction.ACTION_SET_PROGRESS.getId()
             && arguments != null) {
             float hue = arguments.getFloat(
                     AccessibilityNodeInfo.ACTION_ARGUMENT_PROGRESS_VALUE, hsv[0]);
@@ -205,12 +203,8 @@ public class ColorPickerView extends View {
 
     private void updateAccessibilityDescription() {
         String value = String.format(java.util.Locale.ROOT, "#%06X", getColor() & 0xFFFFFF);
-        if (Build.VERSION.SDK_INT >= 30) {
-            setContentDescription(accessibilityLabel);
-            setStateDescription(value);
-        } else if (accessibilityLabel != null) {
-            setContentDescription(accessibilityLabel + "，" + value);
-        }
+        setContentDescription(accessibilityLabel);
+        setStateDescription(value);
     }
 
     private static float clamp(float value) {

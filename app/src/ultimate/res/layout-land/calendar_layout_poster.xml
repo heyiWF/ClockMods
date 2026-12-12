@@ -25,7 +25,7 @@
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:focusable="true"
-            android:paddingEnd="18dp" />
+            android:paddingStart="0dp" android:paddingEnd="18dp" />
 
         <TextView
             android:id="@+id/calendar_poster_today"

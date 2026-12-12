@@ -19,7 +19,6 @@ import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
 import com.clockmods.R;
 import com.clockmods.ui.ClockTimeText;
-
 import java.util.function.BiConsumer;
 
 /** Right-aligned HH:MM:SS entry. The six entered digits stay visible until Start normalizes them. */

@@ -6,7 +6,6 @@ import android.content.Context;
 import android.content.ContextWrapper;
 import android.content.Intent;
 import android.content.pm.PackageManager;
-import android.os.Build;
 import android.provider.Settings;
 
 /**
@@ -49,16 +48,8 @@ public final class AutoStartManager {
      */
     public static void requestHomeRole(Context context) {
         try {
-            Intent intent = null;
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                intent = HomeRoleRequester.createRequestIntent(context);
-            }
-            if (intent == null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-                intent = new Intent(Settings.ACTION_HOME_SETTINGS);
-            }
-            if (intent == null) {
-                return;
-            }
+            Intent intent = HomeRoleRequester.createRequestIntent(context);
+            if (intent == null) intent = new Intent(Settings.ACTION_HOME_SETTINGS);
             Activity activity = findActivity(context);
             if (activity != null) {
                 activity.startActivity(intent);
@@ -85,9 +76,6 @@ public final class AutoStartManager {
     /** Isolates the API 29 {@code RoleManager} reference so it is never loaded on older runtimes. */
     private static final class HomeRoleRequester {
         static Intent createRequestIntent(Context context) {
-            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
-                return null;
-            }
             android.app.role.RoleManager roleManager =
                     (android.app.role.RoleManager) context.getSystemService(Context.ROLE_SERVICE);
             if (roleManager == null

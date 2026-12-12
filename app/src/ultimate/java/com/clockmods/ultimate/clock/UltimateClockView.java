@@ -17,7 +17,6 @@ import android.view.MotionEvent;
 import android.view.GestureDetector;
 import android.widget.FrameLayout;
 import android.widget.HorizontalScrollView;
-
 import com.clockmods.R;
 import com.clockmods.LocaleManager;
 import com.clockmods.background.BackgroundDimSchedule;
@@ -43,7 +42,6 @@ import com.clockmods.ui.DateFormatter;
 import com.clockmods.weather.WeatherModels;
 import com.clockmods.weather.WeatherModels.WeatherState;
 import com.clockmods.weather.WeatherTemperatureFormatter;
-
 import java.io.IOException;
 import java.util.Calendar;
 import java.util.Date;

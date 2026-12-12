@@ -134,7 +134,7 @@
             android:textSize="21sp" />
     </LinearLayout>
 
-    <LinearLayout
+    <LinearLayout android:baselineAligned="false"
         android:id="@+id/calendar_forecast_card"
         android:layout_width="match_parent"
         android:layout_height="@dimen/calendar_dashboard_forecast_height"

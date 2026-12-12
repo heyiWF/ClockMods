@@ -48,9 +48,6 @@
     <string name="ultimate_motion_tick">跳秒</string>
     <string name="ultimate_motion_off">关闭</string>
     <string name="ultimate_typography_section">字体</string>
-    <string name="ultimate_font_family">字体</string>
-    <string name="ultimate_bold_text">使用粗体</string>
-    <string name="ultimate_bold_text_summary">应用到 Pro 经典的时间与日期文字。</string>
     <string name="ultimate_font_weight">字重</string>
     <string name="ultimate_time_appearance_section">时间外观</string>
     <string name="ultimate_time_size">时间字号</string>
@@ -63,7 +60,6 @@
     <string name="ultimate_animate_time_changes_summary">时间变化时使用选定的数字转场。</string>
     <string name="ultimate_time_transition">数字转场</string>
     <string name="ultimate_weather_transition">天气轮播</string>
-    <string name="ultimate_weather_transition_summary">天气行轮播时使用的转场，与数字转场相互独立。</string>
     <string name="ultimate_transition_fade">淡入淡出</string>
     <string name="ultimate_transition_slide_up">向上滑动</string>
     <string name="ultimate_transition_slide_down">向下滑动</string>
@@ -143,13 +139,10 @@
     <string name="ultimate_show_lunar_summary">在支持的主题中展示农历与节气信息。</string>
     <string name="ultimate_date_format">日期格式</string>
     <string name="ultimate_date_format_help">可使用 yyyy、MM、dd、EEEE 等字段，并自由添加分隔符或文字。</string>
-    <string name="ultimate_date_format_invalid">请输入至少包含一个日期字段的有效格式。</string>
 
     <string name="ultimate_weather_title">天气</string>
-    <string name="ultimate_weather_section">天气信息</string>
     <string name="ultimate_weather_appearance_section">天气外观</string>
     <string name="ultimate_weather_enabled">显示天气</string>
-    <string name="ultimate_weather_enabled_summary">在支持的主题中显示当前天气。</string>
     <string name="ultimate_weather_detailed">显示详细天气</string>
     <string name="ultimate_weather_detailed_summary">显示体感温度、风力和更多摘要。</string>
     <string name="ultimate_custom_message_section">天气行留言</string>
@@ -263,7 +256,6 @@
     <string name="ultimate_world_clock_count">已选择 %1$d 个城市</string>
     <string name="ultimate_world_clock_title">世界时钟</string>
     <string name="ultimate_world_clock_dialog_summary">搜索城市或国家，最多选择 6 个</string>
-    <string name="ultimate_world_clock_limit">最多选择 6 个城市</string>
     <string name="ultimate_world_clock_counter">%1$d / 6</string>
     <string name="ultimate_world_clock_close">关闭世界时钟</string>
     <string name="ultimate_world_clock_search_hint">搜索城市、国家或时区</string>

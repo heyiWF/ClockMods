@@ -42,7 +42,6 @@ import android.widget.ListPopupWindow;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
-
 import androidx.activity.result.ActivityResult;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
@@ -64,7 +63,6 @@ import androidx.window.embedding.SplitInfo;
 import androidx.window.java.embedding.ActivityEmbeddingControllerCallbackAdapter;
 import androidx.window.java.embedding.SplitControllerCallbackAdapter;
 import androidx.window.layout.WindowMetricsCalculator;
-
 import com.clockmods.LocaleManager;
 import com.clockmods.R;
 import com.clockmods.background.BackgroundRepository;
@@ -116,7 +114,6 @@ import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
 import com.google.android.material.timepicker.MaterialTimePicker;
 import com.google.android.material.timepicker.TimeFormat;
-
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayList;
@@ -453,10 +450,8 @@ public class UltimateSettingsActivity extends AppCompatActivity {
         appBarLayout.setBackgroundColor(Color.TRANSPARENT);
         appBarLayout.setElevation(0f);
         appBarLayout.setLiftOnScroll(false);
-        if (android.os.Build.VERSION.SDK_INT >= 28) {
-            appBarLayout.setOutlineAmbientShadowColor(Color.TRANSPARENT);
-            appBarLayout.setOutlineSpotShadowColor(Color.TRANSPARENT);
-        }
+        appBarLayout.setOutlineAmbientShadowColor(Color.TRANSPARENT);
+        appBarLayout.setOutlineSpotShadowColor(Color.TRANSPARENT);
 
         collapsingToolbar.setExpandedTitleTextAppearance(
                 R.style.UltimateSettings_CollapsingTitle_Expanded);
@@ -1628,7 +1623,7 @@ public class UltimateSettingsActivity extends AppCompatActivity {
         information.addView(labels, new LinearLayout.LayoutParams(0, dp(56), 1f));
 
         TextView time = label(ClockTimeText.align(currentWorldTime(entry)), 15, true);
-        time.setGravity(Gravity.CENTER_VERTICAL | Gravity.RIGHT);
+        time.setGravity(Gravity.CENTER_VERTICAL | Gravity.END);
         time.setSingleLine(true);
         LinearLayout.LayoutParams timeParams = new LinearLayout.LayoutParams(dp(76), dp(56));
         timeParams.setMarginStart(dp(8));

@@ -10,16 +10,13 @@ import android.widget.RadioButton;
 import android.widget.RadioGroup;
 import android.widget.ScrollView;
 import android.widget.TextView;
-
 import androidx.appcompat.app.AppCompatActivity;
-
 import com.clockmods.R;
 import com.clockmods.ui.StatusIconStyle;
 import com.clockmods.ui.StatusSymbolRenderer;
 import com.google.android.material.color.MaterialColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.slider.Slider;
-
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
 
@@ -132,7 +129,7 @@ final class StatusIconStyleDialog {
             int current, int minimum, int maximum, int step, IntConsumer onChange) {
         section(activity, content, title);
         TextView valueLabel = new TextView(activity);
-        valueLabel.setText(Integer.toString(current));
+        valueLabel.setText(String.format(java.util.Locale.ROOT, "%d", current));
         content.addView(valueLabel);
         Slider slider = new Slider(activity);
         slider.setValueFrom(minimum);
@@ -141,7 +138,7 @@ final class StatusIconStyleDialog {
         slider.setContentDescription(activity.getString(title));
         slider.addOnChangeListener((control, value, fromUser) -> {
             int snapped = minimum + Math.round((value - minimum) / step) * step;
-            valueLabel.setText(Integer.toString(snapped));
+            valueLabel.setText(String.format(java.util.Locale.ROOT, "%d", snapped));
             onChange.accept(snapped);
         });
         content.addView(slider);

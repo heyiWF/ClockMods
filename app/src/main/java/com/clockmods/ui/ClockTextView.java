@@ -106,9 +106,11 @@ public final class ClockTextView extends TextView {
         paint.setColor(getCurrentTextColor());
         float digitWidth = ClockTextLayout.widestDigitWidth(paint);
         float textWidth = ClockTextLayout.stableTextWidth(text, paint, digitWidth);
-        int horizontalGravity = getGravity() & Gravity.HORIZONTAL_GRAVITY_MASK;
+        int horizontalGravity = Gravity.getAbsoluteGravity(getGravity(), getLayoutDirection())
+                & Gravity.HORIZONTAL_GRAVITY_MASK;
+        boolean alignRight = horizontalGravity == Gravity.RIGHT;
         float cursor;
-        if (horizontalGravity == Gravity.RIGHT || horizontalGravity == Gravity.END) {
+        if (alignRight) {
             cursor = getWidth() - getCompoundPaddingRight() - textWidth;
         } else if (horizontalGravity == Gravity.CENTER_HORIZONTAL) {
             cursor = (getWidth() - textWidth) / 2f;
@@ -121,7 +123,7 @@ public final class ClockTextView extends TextView {
             if (available > 0 && textWidth > available) {
                 saved = canvas.save();
                 float anchor = horizontalGravity == Gravity.CENTER_HORIZONTAL ? getWidth() / 2f
-                        : horizontalGravity == Gravity.RIGHT ? getWidth() - getCompoundPaddingRight()
+                        : alignRight ? getWidth() - getCompoundPaddingRight()
                         : getCompoundPaddingLeft();
                 canvas.scale(available / textWidth, 1f, anchor, 0f);
             }
