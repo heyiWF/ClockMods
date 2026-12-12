@@ -9,7 +9,6 @@ import android.view.Gravity;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import com.clockmods.R;
-
 import java.util.function.Consumer;
 
 /** Circular keys for right-aligned HH:MM:SS entry. */

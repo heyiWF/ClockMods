@@ -1,5 +1,6 @@
 package com.clockmods.ui
 
+import androidx.core.graphics.withSave
 import android.graphics.Canvas
 
 /** A left-to-right sweep with a feathered opacity boundary. */
@@ -32,9 +33,9 @@ object ClockScanTransition {
     private fun band(canvas: Canvas, left: Float, right: Float, top: Float, bottom: Float,
         opacity: Float, content: (Float) -> Unit) {
         if (right <= left || opacity <= 0f) return
-        val save = canvas.save()
-        canvas.clipRect(left, top, right, bottom)
-        content(opacity)
-        canvas.restoreToCount(save)
+        canvas.withSave {
+            canvas.clipRect(left, top, right, bottom)
+            content(opacity)
+        }
     }
 }

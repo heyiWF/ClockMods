@@ -1,7 +1,7 @@
 package com.clockmods.ultimate.compose
 
+import androidx.core.content.edit
 import com.clockmods.ui.compose.TimeText
-
 import android.content.Context
 import android.content.Intent
 import android.Manifest
@@ -95,7 +95,7 @@ internal fun PomodoroScreen(modifier: Modifier) {
     val prefix = "pomodoro_"
     val mode = "pomodoro"
     var sequence by remember(preferences) {
-        mutableStateOf(PomodoroSequence.load(preferences))
+        mutableStateOf(PomodoroSequence.load(preferences).toList())
     }
     val defaultDuration = sequence[0].duration()
     var sequenceDraft by rememberSaveable { mutableStateOf<String?>(null) }
@@ -118,7 +118,7 @@ internal fun PomodoroScreen(modifier: Modifier) {
     DisposableEffect(preferences, prefix) {
         fun reload() {
             running = preferences.getBoolean(prefix + "running", false)
-            sequence = PomodoroSequence.load(preferences)
+            sequence = PomodoroSequence.load(preferences).toList()
             phase = PomodoroSequence.index(preferences, sequence)
             duration = preferences.getLong(prefix + "duration", defaultDuration)
             remaining = preferences.getLong(prefix + "remaining", duration)
@@ -133,13 +133,14 @@ internal fun PomodoroScreen(modifier: Modifier) {
     }
 
     fun persist() {
-        preferences.edit().remove(TimerCompletion.PENDING_PHASE)
-            .putLong(prefix + "duration", duration)
-            .putLong(prefix + "remaining", remaining)
-            .putLong(prefix + "deadline", deadline)
-            .putBoolean(prefix + "running", running)
-            .putInt(prefix + "phase", phase)
-            .apply()
+        preferences.edit {
+            remove(TimerCompletion.PENDING_PHASE)
+            putLong(prefix + "duration", duration)
+            putLong(prefix + "remaining", remaining)
+            putLong(prefix + "deadline", deadline)
+            putBoolean(prefix + "running", running)
+            putInt(prefix + "phase", phase)
+        }
     }
     fun advancePomodoro() {
         TimerScheduler.cancel(context, mode)
@@ -287,13 +288,13 @@ internal fun StopwatchScreen(modifier: Modifier) {
         }
     }
     fun persist() {
-        preferences.edit()
-            .putLong("accumulated", accumulated)
-            .putBoolean("running", running)
-            .putLong("started_at_realtime", if (running) startedAtRealtime else 0L)
-            .putLong("started_at_wall", if (running) startedAtWall else 0L)
-            .putString("laps", laps.joinToString(","))
-            .apply()
+        preferences.edit {
+            putLong("accumulated", accumulated)
+            putBoolean("running", running)
+            putLong("started_at_realtime", if (running) startedAtRealtime else 0L)
+            putLong("started_at_wall", if (running) startedAtWall else 0L)
+            putString("laps", laps.joinToString(","))
+        }
     }
     LaunchedEffect(running) {
         while (running) {

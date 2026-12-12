@@ -1,5 +1,6 @@
 package com.clockmods.ultimate.clock
 
+import androidx.core.graphics.withSave
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Path
@@ -96,15 +97,15 @@ internal abstract class MigratedRenderer : UltimateClockStyles.RendererBase() {
             )
         }
 
-        val saveCount = canvas.save()
-        when (mode) {
-            MODE_DUAL -> drawDual(canvas, faceContext, state, calendar, display, supporting, colors)
-            MODE_ORBIT -> drawOrbit(canvas, faceContext, state, calendar, time, display, supporting, colors)
-            MODE_BUBBLES -> drawBubbles(canvas, faceContext, state, calendar, display, supporting, colors)
-            MODE_BLEND -> drawBlend(canvas, faceContext, state, calendar, time, display, supporting, colors)
-            else -> drawRibbon(canvas, faceContext, state, calendar, time, display, supporting, colors)
+        canvas.withSave {
+            when (mode) {
+                MODE_DUAL -> drawDual(canvas, faceContext, state, calendar, display, supporting, colors)
+                MODE_ORBIT -> drawOrbit(canvas, faceContext, state, calendar, time, display, supporting, colors)
+                MODE_BUBBLES -> drawBubbles(canvas, faceContext, state, calendar, display, supporting, colors)
+                MODE_BLEND -> drawBlend(canvas, faceContext, state, calendar, time, display, supporting, colors)
+                else -> drawRibbon(canvas, faceContext, state, calendar, time, display, supporting, colors)
+            }
         }
-        canvas.restoreToCount(saveCount)
         if (!context.isWorldClockStripHosted()) {
             drawWorldStrip(canvas, context, theme, state, supporting)
         }
@@ -631,18 +632,18 @@ internal abstract class MigratedRenderer : UltimateClockStyles.RendererBase() {
             )
         }
 
-        val saveCount = canvas.save()
-        canvas.rotate(-2f, outer.centerX(), outer.centerY())
-        val currentGlass = glass
-        if (currentGlass == null) {
-            panel(canvas, outer, outer.height() * .085f, outer.height() * .085f, colors.panel)
-        } else {
-            currentGlass.roundRect(
-                canvas, outer, outer.height() * .085f, outer.height() * .085f,
-                colors.panel, 0f, 0f, -2f,
-            )
+        canvas.withSave {
+            canvas.rotate(-2f, outer.centerX(), outer.centerY())
+            val currentGlass = glass
+            if (currentGlass == null) {
+                panel(canvas, outer, outer.height() * .085f, outer.height() * .085f, colors.panel)
+            } else {
+                currentGlass.roundRect(
+                    canvas, outer, outer.height() * .085f, outer.height() * .085f,
+                    colors.panel, 0f, 0f, -2f,
+                )
+            }
         }
-        canvas.restoreToCount(saveCount)
         panel(canvas, ribbon, ribbon.height() * .5f, ribbon.height() * .5f, colors.accent)
 
         val timeX = ribbon.left + ribbon.width() * .055f
@@ -822,14 +823,14 @@ internal abstract class MigratedRenderer : UltimateClockStyles.RendererBase() {
             entries.size, width, height, context.getDensity(),
         ) + inset * 2f
         val scroll = min(context.getWorldClockScroll(), max(0f, total - strip.width()))
-        val saveCount = canvas.save()
-        canvas.clipRect(strip.left, strip.top, strip.right, strip.bottom)
-        canvas.translate(strip.left + inset - scroll, strip.top)
-        drawWorldCards(
-            canvas, context, theme, state, supporting, strip.height(),
-            strip.left + inset - scroll, strip.top,
-        )
-        canvas.restoreToCount(saveCount)
+        canvas.withSave {
+            canvas.clipRect(strip.left, strip.top, strip.right, strip.bottom)
+            canvas.translate(strip.left + inset - scroll, strip.top)
+            drawWorldCards(
+                canvas, context, theme, state, supporting, strip.height(),
+                strip.left + inset - scroll, strip.top,
+            )
+        }
     }
 
     internal fun drawWorldCards(
@@ -851,84 +852,84 @@ internal abstract class MigratedRenderer : UltimateClockStyles.RendererBase() {
         val gap = UltimateClockStyles.worldClockCardGap(
             context.getWidth(), context.getHeight(), context.getDensity(),
         )
-        val saveCount = canvas.save()
-        val timeFace = displayTypeface(theme, Typeface.BOLD)
-        state.getWorldClocks().forEachIndexed { index, entry ->
-            val cardOriginX = originX + index * (cardWidth + gap)
-            val card = RectF(0f, 0f, cardWidth, height)
-            if (canvas.quickReject(card)) {
-                canvas.translate(cardWidth + gap, 0f)
-                return@forEachIndexed
-            }
-            val radius = min(context.getDensity() * 20f, card.height() * .18f)
-            if (worldGlass != null) {
-                colors = worldGlass.paletteAt(cardOriginX, originY, cardWidth, height)
-                worldGlass.roundRect(
-                    canvas, card, radius, radius, colors.panel,
-                    cardOriginX, originY, 0f,
+        canvas.withSave {
+            val timeFace = displayTypeface(theme, Typeface.BOLD)
+            state.getWorldClocks().forEachIndexed { index, entry ->
+                val cardOriginX = originX + index * (cardWidth + gap)
+                val card = RectF(0f, 0f, cardWidth, height)
+                if (canvas.quickReject(card)) {
+                    canvas.translate(cardWidth + gap, 0f)
+                    return@forEachIndexed
+                }
+                val radius = min(context.getDensity() * 20f, card.height() * .18f)
+                if (worldGlass != null) {
+                    colors = worldGlass.paletteAt(cardOriginX, originY, cardWidth, height)
+                    worldGlass.roundRect(
+                        canvas, card, radius, radius, colors.panel,
+                        cardOriginX, originY, 0f,
+                    )
+                } else {
+                    canvas.drawRoundRect(card, radius, radius, fill(colors.panel))
+                }
+
+                val padding = cardWidth * .09f
+                val contentWidth = cardWidth - padding * 2f
+                val supportScale = state.getSupportingScale()
+                var citySize = readableSupportingSize(context, unit * .030f * supportScale, 12f)
+                if (!supportingOverflowAllowed()) citySize = min(citySize, card.height() * .18f)
+                val headerY = card.top + card.height() * .23f
+                val flagWidth = citySize * 1.7f
+                text(
+                    canvas, entry.getFlagEmoji(), padding,
+                    centeredBaseline(headerY, citySize, supporting), citySize,
+                    colors.onPanel, Paint.Align.LEFT, supporting,
                 )
-            } else {
-                canvas.drawRoundRect(card, radius, radius, fill(colors.panel))
-            }
-
-            val padding = cardWidth * .09f
-            val contentWidth = cardWidth - padding * 2f
-            val supportScale = state.getSupportingScale()
-            var citySize = readableSupportingSize(context, unit * .030f * supportScale, 12f)
-            if (!supportingOverflowAllowed()) citySize = min(citySize, card.height() * .18f)
-            val headerY = card.top + card.height() * .23f
-            val flagWidth = citySize * 1.7f
-            text(
-                canvas, entry.getFlagEmoji(), padding,
-                centeredBaseline(headerY, citySize, supporting), citySize,
-                colors.onPanel, Paint.Align.LEFT, supporting,
-            )
-            text(
-                canvas,
-                if (supportingOverflowAllowed()) WorldClockCatalog.displayCity(entry, WorldClockCatalog.languageOf(state.getLocale())) else ellipsize(
-                    WorldClockCatalog.displayCity(
-                        entry, WorldClockCatalog.languageOf(state.getLocale()),
+                text(
+                    canvas,
+                    if (supportingOverflowAllowed()) WorldClockCatalog.displayCity(entry, WorldClockCatalog.languageOf(state.getLocale())) else ellipsize(
+                        WorldClockCatalog.displayCity(
+                            entry, WorldClockCatalog.languageOf(state.getLocale()),
+                        ),
+                        contentWidth - flagWidth, citySize, supporting,
                     ),
-                    contentWidth - flagWidth, citySize, supporting,
-                ),
-                padding + flagWidth, centeredBaseline(headerY, citySize, supporting), citySize,
-                colors.onPanel, Paint.Align.LEFT, supporting,
-            )
+                    padding + flagWidth, centeredBaseline(headerY, citySize, supporting), citySize,
+                    colors.onPanel, Paint.Align.LEFT, supporting,
+                )
 
-            val local = Calendar.getInstance(
-                TimeZone.getTimeZone(entry.getZoneId()), state.getLocale(),
-            ).apply { timeInMillis = state.getTimeMillis() }
-            val localTime = timeText(local, state, false)
-            val timeSize = fitSupportingTime(
-                localTime, contentWidth,
-                if (supportingOverflowAllowed()) unit * .062f * supportScale else min(
-                    card.height() * .30f,
-                    readableSupportingSize(context, unit * .062f * supportScale, 22f),
-                ),
-                timeFace,
-            )
-            val timePaint = fill(colors.onPanel).apply {
-                typeface = timeFace
-                textSize = timeSize
-                textAlign = Paint.Align.LEFT
+                val local = Calendar.getInstance(
+                    TimeZone.getTimeZone(entry.getZoneId()), state.getLocale(),
+                ).apply { timeInMillis = state.getTimeMillis() }
+                val localTime = timeText(local, state, false)
+                val timeSize = fitSupportingTime(
+                    localTime, contentWidth,
+                    if (supportingOverflowAllowed()) unit * .062f * supportScale else min(
+                        card.height() * .30f,
+                        readableSupportingSize(context, unit * .062f * supportScale, 22f),
+                    ),
+                    timeFace,
+                )
+                val timePaint = fill(colors.onPanel).apply {
+                    typeface = timeFace
+                    textSize = timeSize
+                    textAlign = Paint.Align.LEFT
+                }
+                ClockTimeText.draw(
+                    canvas, localTime, padding,
+                    centeredBaseline(card.top + card.height() * .54f, timeSize, timeFace),
+                    timePaint,
+                )
+                val zoneSize = if (supportingOverflowAllowed()) unit * .020f * supportScale else min(
+                    card.height() * .14f,
+                    readableSupportingSize(context, unit * .020f * supportScale, 10f),
+                )
+                text(
+                    canvas, if (supportingOverflowAllowed()) entry.getZoneId() else ellipsize(entry.getZoneId(), contentWidth, zoneSize, supporting),
+                    padding, centeredBaseline(card.top + card.height() * .81f, zoneSize, supporting),
+                    zoneSize, colors.mutedPanel, Paint.Align.LEFT, supporting,
+                )
+                canvas.translate(cardWidth + gap, 0f)
             }
-            ClockTimeText.draw(
-                canvas, localTime, padding,
-                centeredBaseline(card.top + card.height() * .54f, timeSize, timeFace),
-                timePaint,
-            )
-            val zoneSize = if (supportingOverflowAllowed()) unit * .020f * supportScale else min(
-                card.height() * .14f,
-                readableSupportingSize(context, unit * .020f * supportScale, 10f),
-            )
-            text(
-                canvas, if (supportingOverflowAllowed()) entry.getZoneId() else ellipsize(entry.getZoneId(), contentWidth, zoneSize, supporting),
-                padding, centeredBaseline(card.top + card.height() * .81f, zoneSize, supporting),
-                zoneSize, colors.mutedPanel, Paint.Align.LEFT, supporting,
-            )
-            canvas.translate(cardWidth + gap, 0f)
         }
-        canvas.restoreToCount(saveCount)
     }
 
     companion object {

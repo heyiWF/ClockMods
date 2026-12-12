@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="ultimate_settings_title">ClockMods Ultimate Settings</string>
     <string name="ultimate_settings_pane_title">Settings</string>
     <string name="ultimate_category_clock_style">Clock</string>
     <string name="ultimate_category_clock_style_summary">Complete themes, faces, digital layouts, and motion</string>
@@ -12,18 +11,13 @@
     <string name="ultimate_category_weather_summary">Location, refresh interval, message, and icon appearance</string>
     <string name="ultimate_category_calendar">Calendar</string>
     <string name="ultimate_category_calendar_summary">First day of the week and weekend highlighting</string>
-    <string name="ultimate_category_calendar_style">Calendar style</string>
-    <string name="ultimate_category_calendar_style_summary">Layout and palette of the calendar page</string>
-    <string name="ultimate_calendar_style_title">Calendar style</string>
     <string name="ultimate_category_chime">Alarms and chimes</string>
     <string name="ultimate_category_chime_summary">Ringing controls, lock-screen alerts and hourly cues</string>
     <string name="ultimate_category_system">System &amp; language</string>
     <string name="ultimate_category_system_summary">Screen orientation, clock language, and startup behavior</string>
-    <string name="ultimate_settings_selected_state">Selected</string>
     <string name="ultimate_back_to_settings">Back to settings</string>
     <string name="ultimate_close_settings">Close settings</string>
 
-    <string name="ultimate_style_title">Clock styles</string>
     <string name="ultimate_style_gallery">Theme gallery</string>
     <string name="ultimate_style_pro_classic_name">Pro Classic</string>
     <string name="ultimate_style_pro_classic_summary">Default face</string>
@@ -39,17 +33,11 @@
     <string name="ultimate_style_grid_summary">Grid-based numerals · Information-rich</string>
     <string name="ultimate_style_typographic_name">Typographic</string>
     <string name="ultimate_style_typographic_summary">Large type · Minimal digital display</string>
-    <string name="ultimate_style_selected">Selected: %1$s</string>
-    <string name="ultimate_style_choose">Choose theme %1$s</string>
     <string name="ultimate_style_second_motion">Second-hand motion</string>
-    <string name="ultimate_style_second_motion_summary">Controls how the second hand moves on analog faces.</string>
     <string name="ultimate_motion_smooth">Smooth</string>
     <string name="ultimate_motion_tick">Tick</string>
     <string name="ultimate_motion_off">Off</string>
     <string name="ultimate_typography_section">Typography</string>
-    <string name="ultimate_font_family">Font family</string>
-    <string name="ultimate_bold_text">Use bold text</string>
-    <string name="ultimate_bold_text_summary">Applies to the time and date in Pro Classic.</string>
     <string name="ultimate_font_weight">Font weight</string>
     <string name="ultimate_time_appearance_section">Time appearance</string>
     <string name="ultimate_time_size">Time size</string>
@@ -57,12 +45,9 @@
     <string name="ultimate_time_color">Time color</string>
     <string name="ultimate_time_color_picker">Time color picker</string>
     <string name="ultimate_blink_colon">Blink separators</string>
-    <string name="ultimate_blink_colon_summary">Gently blink separators every second in the Pro Classic digital clock.</string>
     <string name="ultimate_animate_time_changes">Animate digit changes</string>
-    <string name="ultimate_animate_time_changes_summary">Use the selected transition when digits change.</string>
     <string name="ultimate_time_transition">Digit transition</string>
     <string name="ultimate_weather_transition">Weather carousel</string>
-    <string name="ultimate_weather_transition_summary">Transition used when the weather line rotates, set apart from the digit transition.</string>
     <string name="ultimate_transition_fade">Fade</string>
     <string name="ultimate_transition_slide_up">Slide up</string>
     <string name="ultimate_transition_slide_down">Slide down</string>
@@ -71,17 +56,12 @@
     <string name="ultimate_transition_slide_right">Swipe right</string>
     <string name="ultimate_transition_scan">Scan reveal</string>
     <string name="ultimate_small_seconds">Use smaller seconds</string>
-    <string name="ultimate_small_seconds_summary">Keep hours and minutes as the focus in Pro Classic.</string>
     <string name="ultimate_portrait_stacked">Stack large time in portrait</string>
-    <string name="ultimate_portrait_stacked_summary">Put hours, minutes, and seconds on separate lines in portrait.</string>
-    <string name="ultimate_date_appearance_section">Date appearance</string>
     <string name="ultimate_date_size">Date size</string>
     <string name="ultimate_date_color">Date color</string>
     <string name="ultimate_date_color_picker">Date color picker</string>
     <string name="ultimate_date_lunar_dual_line">Put date and lunar details on separate lines</string>
-    <string name="ultimate_date_lunar_dual_line_summary">Improves readability in landscape and information-rich Pro Classic layouts.</string>
 
-    <string name="ultimate_background_title">Background &amp; display</string>
     <string name="ultimate_background_source_section">Background source</string>
     <string name="ultimate_background_theme">Theme</string>
     <string name="ultimate_background_solid_color">Solid color</string>
@@ -121,7 +101,6 @@
     <string name="ultimate_dim_start">Start time</string>
     <string name="ultimate_dim_end">End time</string>
 
-    <string name="ultimate_time_date_title">Time &amp; date</string>
     <string name="ultimate_time_section">Time display</string>
     <string name="ultimate_use_24_hour">Use 24-hour time</string>
     <string name="ultimate_use_24_hour_summary">When off, use 12-hour time</string>
@@ -143,7 +122,6 @@
     <string name="ultimate_date_format_help">Use fields such as yyyy, MM, dd, and EEEE, with any separators or literal text.</string>
     <string name="ultimate_date_format_invalid">Enter a valid format containing at least one date field.</string>
 
-    <string name="ultimate_weather_title">Weather</string>
     <string name="ultimate_weather_section">Weather information</string>
     <string name="ultimate_weather_appearance_section">Weather appearance</string>
     <string name="ultimate_weather_enabled">Show weather</string>
@@ -176,8 +154,6 @@
     <string name="ultimate_weather_dynamic_color">Use theme color for weather icons</string>
     <string name="ultimate_weather_dynamic_color_summary">Follow the current Material accent color</string>
 
-    <string name="ultimate_calendar_title">Calendar</string>
-    <string name="calendar_settings_accessibility">Calendar settings</string>
     <string name="ultimate_calendar_week_section">Week display</string>
     <string name="ultimate_calendar_sunday">Sunday first</string>
     <string name="ultimate_calendar_monday">Monday first</string>
@@ -195,9 +171,6 @@
     <string name="ultimate_calendar_theme_carbon_name">Carbon Black</string>
     <string name="ultimate_calendar_theme_carbon_summary">The original dashboard on a true-black canvas, for OLED</string>
 
-    <string name="ultimate_calendar_almanac_suitable">Do</string>
-    <string name="ultimate_calendar_almanac_avoid">Avoid</string>
-    <string name="ultimate_calendar_weather_label">Weather</string>
 
     <string name="ultimate_schedule_title">Schedule</string>
     <string name="ultimate_schedule_add">Add</string>
@@ -211,13 +184,9 @@
     <string name="ultimate_schedule_save">Save</string>
     <string name="ultimate_schedule_limit_reached">A day can contain up to %1$d schedule items</string>
     <string name="alarm_exact_access_required">Allow exact alarms for on-time alerts</string>
-    <string name="alarm_grant_exact_access">Allow exact alarms</string>
     <string name="alarm_full_screen_access_required">Allow full-screen alerts to show alarms on the lock screen</string>
-    <string name="alarm_grant_full_screen_access">Allow full-screen alarms</string>
     <string name="alarm_notification_access_required">Notifications are disabled, so the ringing alarm cannot show a stop button.</string>
-    <string name="alarm_grant_notification_access">Enable notifications</string>
 
-    <string name="ultimate_chime_title">Alarms and chimes</string>
     <string name="ultimate_chime_cues_section">Time cues</string>
     <string name="ultimate_hourly_chime">Hourly visual cue</string>
     <string name="ultimate_hourly_chime_summary">Show a cue at the start of every hour</string>
@@ -236,7 +205,6 @@
     <string name="ultimate_chime_quiet_start">Quiet hours start</string>
     <string name="ultimate_chime_quiet_end">Quiet hours end</string>
 
-    <string name="ultimate_system_title">System &amp; language</string>
     <string name="ultimate_orientation_section">Screen orientation</string>
     <string name="ultimate_orientation_follow">Follow system</string>
     <string name="ultimate_orientation_portrait">Portrait</string>
@@ -254,7 +222,6 @@
     <string name="ultimate_got_it">Got it</string>
     <string name="ultimate_restore_default">Restore default</string>
     <string name="ultimate_percent_value">%1$d%%</string>
-    <string name="ultimate_page_accessibility">Settings page</string>
     <string name="ultimate_style_dual_blocks_name">Dual Blocks</string>
     <string name="ultimate_style_dual_blocks_summary">Separate hour and minute blocks</string>
     <string name="ultimate_style_orbit_migrated_name">Orbit</string>
@@ -268,13 +235,9 @@
     <string name="ultimate_world_clock_section">World clocks</string>
     <string name="ultimate_world_clock_enabled">Show world clocks</string>
     <string name="ultimate_world_clock_summary">Show city times on migrated clock themes</string>
-    <string name="ultimate_world_clock_manage">Manage cities</string>
     <string name="ultimate_world_clock_count">%1$d cities selected</string>
     <string name="ultimate_world_clock_title">World clocks</string>
-    <string name="ultimate_world_clock_dialog_summary">Search for a city or country, up to 6</string>
-    <string name="ultimate_world_clock_limit">Choose up to 6 cities</string>
     <string name="ultimate_world_clock_counter">%1$d / 6</string>
-    <string name="ultimate_world_clock_close">Close world clocks</string>
     <string name="ultimate_world_clock_search_hint">Search cities, countries, or time zones</string>
     <string name="ultimate_world_clock_selected">%1$d cities selected</string>
     <string name="ultimate_world_clock_results">Available cities</string>
@@ -282,7 +245,6 @@
     <string name="ultimate_world_clock_remove">Remove city</string>
     <string name="ultimate_world_clock_move_up">Move city up</string>
     <string name="ultimate_world_clock_move_down">Move city down</string>
-    <string name="ultimate_world_clock_empty">No cities selected</string>
     <string name="ultimate_anti_burn_section">Burn-in protection</string>
     <string name="ultimate_anti_burn_enabled">Enable burn-in protection</string>
     <string name="ultimate_anti_burn_summary">Slowly moves full-screen content to reduce static image retention</string>
@@ -300,10 +262,8 @@
     <string name="ultimate_palette_gaussian_blur_loading">Applying blur…</string>
     <string name="ultimate_palette_card_shadow">Card shadow</string>
     <string name="ultimate_palette_card_shadow_summary">Cast a soft shadow beneath the cards and bubbles</string>
-    <string name="ultimate_style_palette_summary">Customize this theme independently; text adapts automatically</string>
     <string name="ultimate_palette_background">Background</string>
     <string name="ultimate_palette_panel">Panels</string>
     <string name="ultimate_palette_accent">Accent</string>
-    <string name="ultimate_palette_adaptive">Text adapts to each surface. Background color applies when using the theme background.</string>
     <string name="ultimate_palette_preview">Live preview</string>
 </resources>

@@ -1,5 +1,6 @@
 package com.clockmods.background
 
+import androidx.core.graphics.scale
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -189,7 +190,7 @@ open class BackgroundRepository(context: Context) {
             val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }; decodeFile(file, bounds); if (bounds.outWidth <= 0 || bounds.outHeight <= 0) throw IOException("Unsupported background image")
             val rotation = readRotation(file.absolutePath); val width = if (rotation == 90 || rotation == 270) bounds.outHeight else bounds.outWidth; val height = if (rotation == 90 || rotation == 270) bounds.outWidth else bounds.outHeight; val targetShort = calculateCompressedShortSide(width, height, displayLongSide); if (targetShort <= 0 || minOf(width, height) <= targetShort) return
             val scale = targetShort.toFloat() / minOf(width, height); val targetWidth = maxOf(1, kotlin.math.round(width * scale).toInt()); val targetHeight = maxOf(1, kotlin.math.round(height * scale).toInt()); val options = BitmapFactory.Options().apply { inSampleSize = calculateInSampleSize(bounds.outWidth, bounds.outHeight, if (rotation == 90 || rotation == 270) targetHeight else targetWidth, if (rotation == 90 || rotation == 270) targetWidth else targetHeight); inPreferredConfig = Bitmap.Config.ARGB_8888 }; var bitmap = decodeFile(file, options) ?: throw IOException("Unable to decode background image")
-            try { if (rotation != 0) { val rotated = Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, Matrix().apply { postRotate(rotation.toFloat()) }, true); if (rotated !== bitmap) { bitmap.recycle(); bitmap = rotated } }; val scaled = Bitmap.createScaledBitmap(bitmap, targetWidth, targetHeight, true); if (scaled !== bitmap) { bitmap.recycle(); bitmap = scaled }; FileOutputStream(file, false).use { output -> if (!bitmap.compress(Bitmap.CompressFormat.JPEG, 90, output)) throw IOException("Unable to compress background image"); output.flush() } } finally { bitmap.recycle() }
+            try { if (rotation != 0) { val rotated = Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, Matrix().apply { postRotate(rotation.toFloat()) }, true); if (rotated !== bitmap) { bitmap.recycle(); bitmap = rotated } }; val scaled = bitmap.scale(targetWidth, targetHeight); if (scaled !== bitmap) { bitmap.recycle(); bitmap = scaled }; FileOutputStream(file, false).use { output -> if (!bitmap.compress(Bitmap.CompressFormat.JPEG, 90, output)) throw IOException("Unable to compress background image"); output.flush() } } finally { bitmap.recycle() }
         }
         private fun copyToFile(input: InputStream, outputFile: File) { FileOutputStream(outputFile).use { output -> input.copyTo(output, 16 * 1024); output.flush() } }
         private fun decodeFile(file: File, options: BitmapFactory.Options): Bitmap? = FileInputStream(file).use { BitmapFactory.decodeStream(it, null, options) }

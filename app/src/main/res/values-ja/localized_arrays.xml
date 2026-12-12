@@ -48,11 +48,4 @@
         <item>明日</item>
         <item>明後日</item>
     </string-array>
-    <string-array name="pro_time_transitions">
-        <item>フェード</item>
-        <item>上へスライド</item>
-        <item>下へスライド</item>
-        <item>拡大・縮小</item>
-        <item>フリップ</item>
-    </string-array>
 </resources>

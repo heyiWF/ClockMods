@@ -1,11 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="setup_wizard_step_short">%1$d / %2$d</string>
-    <string name="setup_wizard_tab_language">語言</string>
-    <string name="setup_wizard_tab_weather">天氣</string>
-    <string name="setup_wizard_tab_style">外觀</string>
     <string name="setup_wizard_title">開始使用 ClockMods</string>
-    <string name="setup_wizard_intro">花一分鐘完成幾項重要設定，之後也能隨時在設定中修改。</string>
     <string name="setup_wizard_step">第 %1$d 步，共 %2$d 步</string>
     <string name="setup_wizard_language_title">選擇語言</string>
     <string name="setup_wizard_language_summary">從熟悉的語言開始，讓時間以你喜歡的方式呈現。</string>
@@ -19,7 +14,6 @@
     <string name="setup_wizard_calendar_style_title">選擇月曆主題</string>
     <string name="setup_wizard_calendar_style_summary">選擇喜歡的月曆版面與配色。</string>
     <string name="setup_wizard_choose_option">請先選擇一個選項再繼續</string>
-    <string name="setup_wizard_settings_hint">完成設定後，在時鐘畫面輕觸兩下即可開啟設定面板。</string>
     <string name="setup_wizard_skip">稍後設定</string>
     <string name="setup_wizard_back">返回</string>
     <string name="setup_wizard_next">下一步</string>

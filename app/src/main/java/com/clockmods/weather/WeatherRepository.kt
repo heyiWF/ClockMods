@@ -1,5 +1,6 @@
 package com.clockmods.weather
 
+import androidx.core.content.edit
 import android.content.Context
 import android.content.SharedPreferences
 import com.clockmods.background.ClockPreferences
@@ -31,7 +32,7 @@ class WeatherRepository(context: Context) {
             putNullable(json, "temperature", data.temperature)
             json.put("updatedAt", data.updatedAt).put("source", source).put("lang", currentLanguage())
             data.detail?.let { json.put("detail", writeDetail(it)) }
-            preferences.edit().putString("data", json.toString()).apply()
+            preferences.edit { putString("data", json.toString()) }
             appContext.sendBroadcast(android.content.Intent("com.clockmods.widget.WEATHER_CHANGED").setComponent(android.content.ComponentName(appContext.packageName, "com.clockmods.widget.update.WidgetDataChangedReceiver")))
         } catch (_: Exception) { }
     }

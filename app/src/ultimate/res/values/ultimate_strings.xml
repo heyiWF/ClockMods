@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
-    <string name="ultimate_settings_title">ClockMods Ultimate 设置</string>
     <string name="ultimate_settings_pane_title">设置</string>
     <string name="ultimate_category_clock_style">时钟</string>
     <string name="ultimate_category_clock_style_summary">完整主题、表盘、数字排版与动态效果</string>
@@ -12,18 +11,13 @@
     <string name="ultimate_category_weather_summary">位置、更新周期、留言与图标表现</string>
     <string name="ultimate_category_calendar">日历</string>
     <string name="ultimate_category_calendar_summary">每周起始日与周末突出显示</string>
-    <string name="ultimate_category_calendar_style">月历样式</string>
-    <string name="ultimate_category_calendar_style_summary">月历页的版式与配色</string>
-    <string name="ultimate_calendar_style_title">月历样式</string>
     <string name="ultimate_category_chime">闹钟与报时</string>
     <string name="ultimate_category_chime_summary">响铃操作、锁屏提醒与整点提示</string>
     <string name="ultimate_category_system">系统与语言</string>
     <string name="ultimate_category_system_summary">屏幕方向、时钟语言与开机启动</string>
-    <string name="ultimate_settings_selected_state">已选择</string>
     <string name="ultimate_back_to_settings">返回设置</string>
     <string name="ultimate_close_settings">关闭设置</string>
 
-    <string name="ultimate_style_title">时钟样式</string>
     <string name="ultimate_style_gallery">主题库</string>
     <string name="ultimate_style_pro_classic_name">Pro 经典</string>
     <string name="ultimate_style_pro_classic_summary">默认表盘</string>
@@ -39,17 +33,11 @@
     <string name="ultimate_style_grid_summary">网格数字 · 信息密度</string>
     <string name="ultimate_style_typographic_name">字形时刻</string>
     <string name="ultimate_style_typographic_summary">大字排版 · 极简数字</string>
-    <string name="ultimate_style_selected">已选择 %1$s</string>
-    <string name="ultimate_style_choose">选择主题 %1$s</string>
     <string name="ultimate_style_second_motion">秒针模式</string>
-    <string name="ultimate_style_second_motion_summary">控制模拟表盘秒针的运动方式。</string>
     <string name="ultimate_motion_smooth">平滑</string>
     <string name="ultimate_motion_tick">跳秒</string>
     <string name="ultimate_motion_off">关闭</string>
     <string name="ultimate_typography_section">字体</string>
-    <string name="ultimate_font_family">字体</string>
-    <string name="ultimate_bold_text">使用粗体</string>
-    <string name="ultimate_bold_text_summary">应用到 Pro 经典的时间与日期文字。</string>
     <string name="ultimate_font_weight">字重</string>
     <string name="ultimate_time_appearance_section">时间外观</string>
     <string name="ultimate_time_size">时间字号</string>
@@ -57,12 +45,9 @@
     <string name="ultimate_time_color">时间颜色</string>
     <string name="ultimate_time_color_picker">时间颜色选择器</string>
     <string name="ultimate_blink_colon">闪烁分隔符</string>
-    <string name="ultimate_blink_colon_summary">让 Pro 经典数字时钟的分隔符随秒轻柔闪烁。</string>
     <string name="ultimate_animate_time_changes">数字切换动画</string>
-    <string name="ultimate_animate_time_changes_summary">时间变化时使用选定的数字转场。</string>
     <string name="ultimate_time_transition">数字转场</string>
     <string name="ultimate_weather_transition">天气轮播</string>
-    <string name="ultimate_weather_transition_summary">天气行轮播时使用的转场，与数字转场相互独立。</string>
     <string name="ultimate_transition_fade">淡入淡出</string>
     <string name="ultimate_transition_slide_up">向上滑动</string>
     <string name="ultimate_transition_slide_down">向下滑动</string>
@@ -71,17 +56,12 @@
     <string name="ultimate_transition_slide_right">向右疾滑</string>
     <string name="ultimate_transition_scan">扫描刷新</string>
     <string name="ultimate_small_seconds">缩小秒数</string>
-    <string name="ultimate_small_seconds_summary">让小时和分钟成为 Pro 经典的视觉焦点。</string>
     <string name="ultimate_portrait_stacked">竖屏大字分行</string>
-    <string name="ultimate_portrait_stacked_summary">竖屏时把时、分、秒分行显示；横屏不变。</string>
-    <string name="ultimate_date_appearance_section">日期外观</string>
     <string name="ultimate_date_size">日期字号</string>
     <string name="ultimate_date_color">日期颜色</string>
     <string name="ultimate_date_color_picker">日期颜色选择器</string>
     <string name="ultimate_date_lunar_dual_line">日期与农历分两行</string>
-    <string name="ultimate_date_lunar_dual_line_summary">在横屏或信息丰富的 Pro 经典布局中提高可读性。</string>
 
-    <string name="ultimate_background_title">背景与显示</string>
     <string name="ultimate_background_source_section">背景来源</string>
     <string name="ultimate_background_theme">主题</string>
     <string name="ultimate_background_solid_color">纯色</string>
@@ -121,7 +101,6 @@
     <string name="ultimate_dim_start">开始时间</string>
     <string name="ultimate_dim_end">结束时间</string>
 
-    <string name="ultimate_time_date_title">时间与日期</string>
     <string name="ultimate_time_section">时间显示</string>
     <string name="ultimate_use_24_hour">使用 24 小时制</string>
     <string name="ultimate_use_24_hour_summary">关闭后使用 12 小时制</string>
@@ -143,7 +122,6 @@
     <string name="ultimate_date_format_help">可使用 yyyy、MM、dd、EEEE 等字段，并自由添加分隔符或文字。</string>
     <string name="ultimate_date_format_invalid">请输入至少包含一个日期字段的有效格式。</string>
 
-    <string name="ultimate_weather_title">天气</string>
     <string name="ultimate_weather_section">天气信息</string>
     <string name="ultimate_weather_appearance_section">天气外观</string>
     <string name="ultimate_weather_enabled">显示天气</string>
@@ -176,8 +154,6 @@
     <string name="ultimate_weather_dynamic_color">天气图标使用主题色</string>
     <string name="ultimate_weather_dynamic_color_summary">跟随当前 Material 主题的强调色</string>
 
-    <string name="ultimate_calendar_title">日历</string>
-    <string name="calendar_settings_accessibility">日历设置</string>
     <string name="ultimate_calendar_week_section">周显示</string>
     <string name="ultimate_calendar_sunday">周日开始</string>
     <string name="ultimate_calendar_monday">周一开始</string>
@@ -195,9 +171,6 @@
     <string name="ultimate_calendar_theme_carbon_name">纯黑碳素</string>
     <string name="ultimate_calendar_theme_carbon_summary">初始月历的纯黑背景版本，OLED 不发光</string>
 
-    <string name="ultimate_calendar_almanac_suitable">宜</string>
-    <string name="ultimate_calendar_almanac_avoid">忌</string>
-    <string name="ultimate_calendar_weather_label">天气</string>
 
     <string name="ultimate_schedule_title">日程</string>
     <string name="ultimate_schedule_add">添加</string>
@@ -211,13 +184,9 @@
     <string name="ultimate_schedule_save">保存</string>
     <string name="ultimate_schedule_limit_reached">每天最多可添加 %1$d 条日程</string>
     <string name="alarm_exact_access_required">允许精确闹钟，以便准时响铃</string>
-    <string name="alarm_grant_exact_access">允许精确闹钟</string>
     <string name="alarm_full_screen_access_required">允许全屏提醒，以显示锁屏闹钟</string>
-    <string name="alarm_grant_full_screen_access">允许全屏提醒</string>
     <string name="alarm_notification_access_required">通知权限已关闭；闹钟响铃时将无法显示停止入口。</string>
-    <string name="alarm_grant_notification_access">开启通知权限</string>
 
-    <string name="ultimate_chime_title">闹钟与报时</string>
     <string name="ultimate_chime_cues_section">时间提示</string>
     <string name="ultimate_hourly_chime">整点视觉提示</string>
     <string name="ultimate_hourly_chime_summary">每逢整点显示一次提示</string>
@@ -236,7 +205,6 @@
     <string name="ultimate_chime_quiet_start">勿扰开始</string>
     <string name="ultimate_chime_quiet_end">勿扰结束</string>
 
-    <string name="ultimate_system_title">系统与语言</string>
     <string name="ultimate_orientation_section">屏幕方向</string>
     <string name="ultimate_orientation_follow">跟随系统</string>
     <string name="ultimate_orientation_portrait">竖屏</string>
@@ -254,8 +222,6 @@
     <string name="ultimate_got_it">知道了</string>
     <string name="ultimate_restore_default">恢复默认</string>
     <string name="ultimate_percent_value">%1$d%%</string>
-    <string name="ultimate_palette_slider_value" translatable="false">%1$s\u0020\u0020%2$d%%</string>
-    <string name="ultimate_page_accessibility">设置页面</string>
     <string name="ultimate_style_dual_blocks_name">双块</string>
     <string name="ultimate_style_dual_blocks_summary">小时与分钟双块</string>
     <string name="ultimate_style_orbit_migrated_name">轨道</string>
@@ -269,13 +235,9 @@
     <string name="ultimate_world_clock_section">世界时钟</string>
     <string name="ultimate_world_clock_enabled">显示世界时钟</string>
     <string name="ultimate_world_clock_summary">在迁移主题底部显示城市时间</string>
-    <string name="ultimate_world_clock_manage">管理城市</string>
     <string name="ultimate_world_clock_count">已选择 %1$d 个城市</string>
     <string name="ultimate_world_clock_title">世界时钟</string>
-    <string name="ultimate_world_clock_dialog_summary">搜索城市或国家，最多选择 6 个</string>
-    <string name="ultimate_world_clock_limit">最多选择 6 个城市</string>
     <string name="ultimate_world_clock_counter">%1$d / 6</string>
-    <string name="ultimate_world_clock_close">关闭世界时钟</string>
     <string name="ultimate_world_clock_search_hint">搜索城市、国家或时区</string>
     <string name="ultimate_world_clock_selected">已选择 %1$d 个城市</string>
     <string name="ultimate_world_clock_results">可添加城市</string>
@@ -283,7 +245,6 @@
     <string name="ultimate_world_clock_remove">删除城市</string>
     <string name="ultimate_world_clock_move_up">上移城市</string>
     <string name="ultimate_world_clock_move_down">下移城市</string>
-    <string name="ultimate_world_clock_empty">尚未选择城市</string>
     <string name="ultimate_anti_burn_section">防烧屏</string>
     <string name="ultimate_anti_burn_enabled">启用防烧屏</string>
     <string name="ultimate_anti_burn_summary">缓慢移动所有全屏页面内容，减少静态画面残影</string>
@@ -301,10 +262,8 @@
     <string name="ultimate_palette_gaussian_blur_loading">正在处理模糊…</string>
     <string name="ultimate_palette_card_shadow">卡片阴影</string>
     <string name="ultimate_palette_card_shadow_summary">卡片与气泡下方投射一层轻微阴影</string>
-    <string name="ultimate_style_palette_summary">独立调整当前主题，文字颜色自动适应</string>
     <string name="ultimate_palette_background">背景</string>
     <string name="ultimate_palette_panel">卡片</string>
     <string name="ultimate_palette_accent">强调</string>
-    <string name="ultimate_palette_adaptive">文字自动适应底色。背景色在使用主题背景时生效。</string>
     <string name="ultimate_palette_preview">实时预览</string>
 </resources>

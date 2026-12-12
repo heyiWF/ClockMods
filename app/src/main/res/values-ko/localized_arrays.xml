@@ -48,11 +48,4 @@
         <item>내일</item>
         <item>모레</item>
     </string-array>
-    <string-array name="pro_time_transitions">
-        <item>페이드</item>
-        <item>위로 슬라이드</item>
-        <item>아래로 슬라이드</item>
-        <item>확대·축소</item>
-        <item>뒤집기</item>
-    </string-array>
 </resources>

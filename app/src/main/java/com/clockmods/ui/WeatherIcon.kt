@@ -1,5 +1,6 @@
 package com.clockmods.ui
 
+import androidx.core.graphics.createBitmap
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -27,7 +28,7 @@ class WeatherIcon private constructor(private val path: Path) {
         val color = paint.color or 0xFF000000.toInt()
         val alpha = paint.alpha
         if (bitmap == null || bitmapSize != targetSize || bitmapColor != color) {
-            bitmap = Bitmap.createBitmap(targetSize, targetSize, Bitmap.Config.ARGB_8888)
+            bitmap = createBitmap(targetSize, targetSize)
             val bitmapCanvas = Canvas(bitmap!!)
             matrix.reset()
             matrix.setScale(targetSize / 16f, targetSize / 16f)

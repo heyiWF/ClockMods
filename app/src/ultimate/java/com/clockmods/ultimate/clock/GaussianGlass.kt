@@ -1,5 +1,9 @@
 package com.clockmods.ultimate.clock
 
+import androidx.core.graphics.withSave
+import androidx.core.graphics.get
+import androidx.core.graphics.createBitmap
+import androidx.core.graphics.scale
 import android.graphics.Bitmap
 import android.graphics.BitmapShader
 import android.graphics.Canvas
@@ -87,7 +91,7 @@ class GaussianGlass private constructor(
                     .toInt().coerceIn(0, bitmap.width - 1)
                 val iy = ((y + height * (row + .5f) / 3f - imageTop) / scaleY)
                     .toInt().coerceIn(0, bitmap.height - 1)
-                val color = bitmap.getPixel(ix, iy)
+                val color = bitmap[ix, iy]
                 red += (color ushr 16) and 255
                 green += (color ushr 8) and 255
                 blue += color and 255
@@ -146,10 +150,10 @@ class GaussianGlass private constructor(
 
     fun path(canvas: Canvas, path: Path, surface: Int) {
         canvas.drawPath(path, paint(surface))
-        val save = canvas.save()
-        canvas.clipPath(path)
-        canvas.drawPath(path, edge)
-        canvas.restoreToCount(save)
+        canvas.withSave {
+            canvas.clipPath(path)
+            canvas.drawPath(path, edge)
+        }
     }
 
     companion object {
@@ -216,7 +220,7 @@ class GaussianGlass private constructor(
         private fun blurred(source: Bitmap, strength: Int): Bitmap {
             if (strength == 0) {
                 // Preserve full detail at zero, without retaining the weak cache's source key.
-                val copy = Bitmap.createBitmap(source.width, source.height, Bitmap.Config.ARGB_8888)
+                val copy = createBitmap(source.width, source.height)
                 Canvas(copy).apply {
                     drawColor(0xFF000000.toInt())
                     drawBitmap(source, 0f, 0f, null)
@@ -228,7 +232,7 @@ class GaussianGlass private constructor(
             val scale = minOf(1f, targetLongEdge / sourceLongEdge.toFloat())
             val width = maxOf(1, Math.round(source.width * scale))
             val height = maxOf(1, Math.round(source.height * scale))
-            val small = Bitmap.createScaledBitmap(source, width, height, true)
+            val small = source.scale(width, height)
             val pixels = IntArray(width * height)
             small.getPixels(pixels, 0, width, 0, 0, width, height)
             if (small !== source) small.recycle()

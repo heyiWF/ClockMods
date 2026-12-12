@@ -1,5 +1,6 @@
 package com.clockmods.ui
 
+import androidx.core.graphics.createBitmap
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -12,7 +13,7 @@ object WidgetWeatherBitmap {
     fun render(context: Context, code: String?, fill: Boolean, color: Int, size: Int): Bitmap {
         val boundedSize = size.coerceAtLeast(1)
         val icon = WeatherIcon.load(context, code, fill) ?: WeatherIcon.load(context, "999", fill)
-        val bitmap = Bitmap.createBitmap(boundedSize, boundedSize, Bitmap.Config.ARGB_8888)
+        val bitmap = createBitmap(boundedSize, boundedSize)
         val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color }
         val canvas = Canvas(bitmap)
         if (icon != null) {

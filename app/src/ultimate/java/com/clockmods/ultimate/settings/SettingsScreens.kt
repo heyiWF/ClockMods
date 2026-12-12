@@ -1,7 +1,6 @@
 package com.clockmods.ultimate.settings
 
 import kotlin.math.roundToInt
-
 import com.clockmods.ultimate.navigation.BackPreviewStack
 import com.clockmods.ultimate.navigation.rememberPageBackPreview
 import androidx.annotation.DrawableRes

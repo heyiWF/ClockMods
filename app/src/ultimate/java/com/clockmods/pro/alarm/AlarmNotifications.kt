@@ -1,5 +1,6 @@
 package com.clockmods.pro.alarm
 
+import androidx.core.net.toUri
 import android.Manifest
 import android.app.Notification
 import android.app.NotificationChannel
@@ -107,7 +108,7 @@ class AlarmNotifications private constructor() {
             if (Build.VERSION.SDK_INT < 34) return null
             return Intent(
                 Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT,
-                Uri.parse("package:${context.packageName}"),
+                "package:${context.packageName}".toUri(),
             )
         }
 

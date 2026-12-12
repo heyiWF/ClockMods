@@ -1,5 +1,6 @@
 package com.clockmods.pro.alarm
 
+import androidx.core.net.toUri
 import android.content.Intent
 import android.media.RingtoneManager
 import android.net.Uri
@@ -61,7 +62,7 @@ class AlarmEditorActivity : AlarmUi() {
         child.launch(Intent(this, if (mode == "shift") AlarmShiftActivity::class.java else AlarmDatesActivity::class.java).putExtra(DRAFT, json()).putExtra(MODE, mode))
     }
     private fun chooseRingtone() {
-        val current = if (draft.ringtone == "silent") null else if (draft.ringtone == "default") RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM) else Uri.parse(draft.ringtone)
+        val current = if (draft.ringtone == "silent") null else if (draft.ringtone == "default") RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM) else draft.ringtone.toUri()
         val picker = Intent(RingtoneManager.ACTION_RINGTONE_PICKER).putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_ALARM)
             .putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, true).putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, true)
             .putExtra(RingtoneManager.EXTRA_RINGTONE_DEFAULT_URI, RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM))

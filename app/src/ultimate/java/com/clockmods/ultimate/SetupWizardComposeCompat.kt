@@ -1,5 +1,6 @@
 package com.clockmods.ultimate
 
+import androidx.core.content.edit
 import android.app.Activity
 import android.content.Context
 import android.content.res.Configuration
@@ -130,7 +131,7 @@ class SetupWizardActivity : ComponentActivity() {
         @JvmStatic
         fun markCompleted(context: Context) {
             context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-                .edit().putBoolean(KEY_COMPLETED, true).apply()
+                .edit { putBoolean(KEY_COMPLETED, true) }
         }
     }
 }

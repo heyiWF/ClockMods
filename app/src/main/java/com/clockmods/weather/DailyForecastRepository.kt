@@ -1,5 +1,6 @@
 package com.clockmods.weather
 
+import androidx.core.content.edit
 import android.content.Context
 import android.content.SharedPreferences
 import com.clockmods.background.ClockPreferences
@@ -46,7 +47,7 @@ class DailyForecastRepository @JvmOverloads constructor(context: Context, privat
             putNullable(json, "city", data.city)
             putNullable(json, "district", data.district)
             json.put("updatedAt", data.updatedAt).put("lang", currentLanguage()).put("entries", entries)
-            preferences.edit().putString(cacheKey, json.toString()).apply()
+            preferences.edit { putString(cacheKey, json.toString()) }
         } catch (_: Exception) { }
     }
     private fun currentLanguage() = ClockPreferences(appContext).getClockLanguage()

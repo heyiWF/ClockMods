@@ -9,15 +9,12 @@ import android.location.LocationManager;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
-
 import com.clockmods.LocaleManager;
 import com.clockmods.R;
 import com.clockmods.background.ClockPreferences;
-
 import java.util.TimeZone;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-
 import static com.clockmods.weather.WeatherModels.DailyForecastData;
 import static com.clockmods.weather.WeatherModels.DailyForecastState;
 import static com.clockmods.weather.WeatherModels.Status;
@@ -246,8 +243,7 @@ public final class DailyForecastController {
     }
 
     private boolean hasLocationPermission() {
-        return android.os.Build.VERSION.SDK_INT < 23
-                || context.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+        return context.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
                 || context.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED;
     }
 

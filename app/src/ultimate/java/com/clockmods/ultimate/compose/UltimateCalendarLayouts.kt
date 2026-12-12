@@ -44,7 +44,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.clockmods.ui.AlmanacBadge
-
 import com.clockmods.R
 import com.clockmods.background.ClockPreferences
 import com.clockmods.calendar.LunarCalendar
@@ -760,8 +759,7 @@ private fun AgendaCalendar(theme: ComposeCalendarTheme, typography: CalendarTypo
 private fun AgendaStripCell(cell: CalendarCellInfo, selected: Boolean, theme: ComposeCalendarTheme,
     typography: CalendarTypography, rail: Boolean, weekends: Boolean, reserveLabels: Boolean, click: () -> Unit, modifier: Modifier) {
     val shape = RoundedCornerShape(6.dp)
-    val context = LocalContext.current
-    val labels = context.resources.getStringArray(R.array.calendar_weekday_names)
+    val labels = androidx.compose.ui.res.stringArrayResource(R.array.calendar_weekday_names)
     BoxWithConstraints(modifier.then(if (selected) Modifier.background(Color(theme.selectionFill), shape)
         .border(1.dp, Color(theme.selectionStroke), shape) else Modifier).clickable(onClick = click)
         .testTag("week-day:${cell.day.year}-${cell.day.month + 1}-${cell.day.dayOfMonth}")

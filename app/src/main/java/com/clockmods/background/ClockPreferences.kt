@@ -1,5 +1,6 @@
 package com.clockmods.background
 
+import androidx.core.content.edit
 import android.content.Context
 import android.content.SharedPreferences
 import android.content.pm.ActivityInfo
@@ -16,62 +17,62 @@ open class ClockPreferences(context: Context) {
     init { ThemeLibrary.migrateCalendarLayout(preferences) }
 
     fun getBackgroundMode(): String = preferences.getString(KEY_BACKGROUND_MODE, MODE_COLOR) ?: MODE_COLOR
-    fun setBackgroundMode(mode: String?) { preferences.edit().putString(KEY_BACKGROUND_MODE, mode).apply() }
+    fun setBackgroundMode(mode: String?) { preferences.edit { putString(KEY_BACKGROUND_MODE, mode) } }
     fun getBackgroundColor(defaultColor: Int): Int = preferences.getInt(KEY_BACKGROUND_COLOR, defaultColor)
-    fun setBackgroundColor(color: Int) { preferences.edit().putInt(KEY_BACKGROUND_COLOR, color).apply() }
+    fun setBackgroundColor(color: Int) { preferences.edit { putInt(KEY_BACKGROUND_COLOR, color) } }
     fun isDimBackground(): Boolean = preferences.getBoolean(KEY_DIM_BACKGROUND, DEFAULT_DIM_BACKGROUND)
-    fun setDimBackground(value: Boolean) { preferences.edit().putBoolean(KEY_DIM_BACKGROUND, value).apply() }
+    fun setDimBackground(value: Boolean) { preferences.edit { putBoolean(KEY_DIM_BACKGROUND, value) } }
     fun isScheduleDimBackground(): Boolean = preferences.getBoolean(KEY_SCHEDULE_DIM_BACKGROUND, DEFAULT_SCHEDULE_DIM_BACKGROUND)
-    fun setScheduleDimBackground(value: Boolean) { preferences.edit().putBoolean(KEY_SCHEDULE_DIM_BACKGROUND, value).apply() }
+    fun setScheduleDimBackground(value: Boolean) { preferences.edit { putBoolean(KEY_SCHEDULE_DIM_BACKGROUND, value) } }
     fun getDimStartMinutes(): Int = preferences.getInt(KEY_DIM_START_MINUTES, DEFAULT_DIM_START_MINUTES)
-    fun setDimStartMinutes(value: Int) { preferences.edit().putInt(KEY_DIM_START_MINUTES, value).apply() }
+    fun setDimStartMinutes(value: Int) { preferences.edit { putInt(KEY_DIM_START_MINUTES, value) } }
     fun getDimEndMinutes(): Int = preferences.getInt(KEY_DIM_END_MINUTES, DEFAULT_DIM_END_MINUTES)
-    fun setDimEndMinutes(value: Int) { preferences.edit().putInt(KEY_DIM_END_MINUTES, value).apply() }
+    fun setDimEndMinutes(value: Int) { preferences.edit { putInt(KEY_DIM_END_MINUTES, value) } }
 
     fun getTimeFontScaleSetting(): Float = preferences.getFloat(KEY_TIME_FONT_SCALE, 0f).let { if (it == 0f) 0f else clampScale(it) }
     fun getTimeFontScale(): Float = getTimeFontScaleSetting().let { if (it == 0f) DEFAULT_TIME_FONT_SCALE else it }
-    fun setTimeFontScale(value: Float) { preferences.edit().putFloat(KEY_TIME_FONT_SCALE, if (value == 0f) 0f else clampScale(value)).apply() }
+    fun setTimeFontScale(value: Float) { preferences.edit { putFloat(KEY_TIME_FONT_SCALE, if (value == 0f) 0f else clampScale(value)) } }
     fun getDateFontScaleSetting(): Float = preferences.getFloat(KEY_DATE_FONT_SCALE, 0f).let { if (it == 0f) 0f else clampDateScale(it) }
     fun getDateFontScale(): Float = getDateFontScaleSetting().let { if (it == 0f) DEFAULT_DATE_FONT_SCALE else it }
-    fun setDateFontScale(value: Float) { preferences.edit().putFloat(KEY_DATE_FONT_SCALE, if (value == 0f) 0f else clampDateScale(value)).apply() }
+    fun setDateFontScale(value: Float) { preferences.edit { putFloat(KEY_DATE_FONT_SCALE, if (value == 0f) 0f else clampDateScale(value)) } }
     fun getTimeColor(): Int = preferences.getInt(KEY_TIME_COLOR, DEFAULT_TEXT_COLOR)
-    fun setTimeColor(value: Int) { preferences.edit().putInt(KEY_TIME_COLOR, value).apply() }
+    fun setTimeColor(value: Int) { preferences.edit { putInt(KEY_TIME_COLOR, value) } }
     fun getDateColor(): Int = preferences.getInt(KEY_DATE_COLOR, DEFAULT_TEXT_COLOR)
-    fun setDateColor(value: Int) { preferences.edit().putInt(KEY_DATE_COLOR, value).apply() }
+    fun setDateColor(value: Int) { preferences.edit { putInt(KEY_DATE_COLOR, value) } }
     fun isShowStatusIcons(): Boolean = preferences.getBoolean(KEY_SHOW_STATUS_ICONS, DEFAULT_SHOW_STATUS_ICONS)
-    fun setShowStatusIcons(value: Boolean) { preferences.edit().putBoolean(KEY_SHOW_STATUS_ICONS, value).apply() }
+    fun setShowStatusIcons(value: Boolean) { preferences.edit { putBoolean(KEY_SHOW_STATUS_ICONS, value) } }
     fun isAvoidDisplayCutout(): Boolean = preferences.getBoolean(KEY_AVOID_DISPLAY_CUTOUT, false)
-    fun setAvoidDisplayCutout(value: Boolean) { preferences.edit().putBoolean(KEY_AVOID_DISPLAY_CUTOUT, value).apply() }
+    fun setAvoidDisplayCutout(value: Boolean) { preferences.edit { putBoolean(KEY_AVOID_DISPLAY_CUTOUT, value) } }
     fun getStatusIconScale(): Float = normalizeStatusIconScale(preferences.getFloat(KEY_STATUS_ICON_SCALE, DEFAULT_STATUS_ICON_SCALE))
-    fun setStatusIconScale(value: Float) { preferences.edit().putFloat(KEY_STATUS_ICON_SCALE, normalizeStatusIconScale(value)).apply() }
+    fun setStatusIconScale(value: Float) { preferences.edit { putFloat(KEY_STATUS_ICON_SCALE, normalizeStatusIconScale(value)) } }
     fun isBlinkColon(): Boolean = preferences.getBoolean(KEY_BLINK_COLON, DEFAULT_BLINK_COLON)
-    fun setBlinkColon(value: Boolean) { preferences.edit().putBoolean(KEY_BLINK_COLON, value).apply() }
+    fun setBlinkColon(value: Boolean) { preferences.edit { putBoolean(KEY_BLINK_COLON, value) } }
     fun isAnimateTimeChanges(): Boolean = preferences.getBoolean(KEY_ANIMATE_TIME_CHANGES, DEFAULT_ANIMATE_TIME_CHANGES)
-    fun setAnimateTimeChanges(value: Boolean) { preferences.edit().putBoolean(KEY_ANIMATE_TIME_CHANGES, value).apply() }
+    fun setAnimateTimeChanges(value: Boolean) { preferences.edit { putBoolean(KEY_ANIMATE_TIME_CHANGES, value) } }
     fun getTimeTransition(): String = normalizeTimeTransition(preferences.getString(KEY_TIME_TRANSITION, DEFAULT_TIME_TRANSITION))
-    fun setTimeTransition(value: String?) { preferences.edit().putString(KEY_TIME_TRANSITION, normalizeTimeTransition(value)).apply() }
+    fun setTimeTransition(value: String?) { preferences.edit { putString(KEY_TIME_TRANSITION, normalizeTimeTransition(value)) } }
     /**
      * Transition for the carousel line, kept apart from {@link getTimeTransition} so the two
      * rows of the face can be tuned independently: a quiet fade suits a line of weather detail
      * that cycles every few seconds, while the digits read better with a sweep.
      */
     fun getWeatherTransition(): String = normalizeTimeTransition(preferences.getString(KEY_WEATHER_TRANSITION, DEFAULT_WEATHER_TRANSITION))
-    fun setWeatherTransition(value: String?) { preferences.edit().putString(KEY_WEATHER_TRANSITION, normalizeTimeTransition(value)).apply() }
+    fun setWeatherTransition(value: String?) { preferences.edit { putString(KEY_WEATHER_TRANSITION, normalizeTimeTransition(value)) } }
     fun isHourlyChimeEnabled(): Boolean = preferences.getBoolean(KEY_HOURLY_CHIME, DEFAULT_HOURLY_CHIME)
-    fun setHourlyChimeEnabled(value: Boolean) { preferences.edit().putBoolean(KEY_HOURLY_CHIME, value).apply() }
+    fun setHourlyChimeEnabled(value: Boolean) { preferences.edit { putBoolean(KEY_HOURLY_CHIME, value) } }
     fun isHalfHourChimeEnabled(): Boolean = preferences.getBoolean(KEY_HALF_HOUR_CHIME, DEFAULT_HALF_HOUR_CHIME)
-    fun setHalfHourChimeEnabled(value: Boolean) { preferences.edit().putBoolean(KEY_HALF_HOUR_CHIME, value).apply() }
+    fun setHalfHourChimeEnabled(value: Boolean) { preferences.edit { putBoolean(KEY_HALF_HOUR_CHIME, value) } }
     fun getChimeAnimation(): String = normalizeChimeAnimation(preferences.getString(KEY_CHIME_ANIMATION, CHIME_RADIAL))
-    fun setChimeAnimation(value: String?) { preferences.edit().putString(KEY_CHIME_ANIMATION, normalizeChimeAnimation(value)).apply() }
+    fun setChimeAnimation(value: String?) { preferences.edit { putString(KEY_CHIME_ANIMATION, normalizeChimeAnimation(value)) } }
     fun isHourlyChimeQuietEnabled(): Boolean = preferences.getBoolean(KEY_HOURLY_CHIME_QUIET, DEFAULT_HOURLY_CHIME_QUIET)
-    fun setHourlyChimeQuietEnabled(value: Boolean) { preferences.edit().putBoolean(KEY_HOURLY_CHIME_QUIET, value).apply() }
+    fun setHourlyChimeQuietEnabled(value: Boolean) { preferences.edit { putBoolean(KEY_HOURLY_CHIME_QUIET, value) } }
     fun getHourlyChimeQuietStart(): Int = preferences.getInt(KEY_HOURLY_CHIME_QUIET_START, DEFAULT_HOURLY_CHIME_QUIET_START)
-    fun setHourlyChimeQuietStart(value: Int) { preferences.edit().putInt(KEY_HOURLY_CHIME_QUIET_START, value).apply() }
+    fun setHourlyChimeQuietStart(value: Int) { preferences.edit { putInt(KEY_HOURLY_CHIME_QUIET_START, value) } }
     fun getHourlyChimeQuietEnd(): Int = preferences.getInt(KEY_HOURLY_CHIME_QUIET_END, DEFAULT_HOURLY_CHIME_QUIET_END)
-    fun setHourlyChimeQuietEnd(value: Int) { preferences.edit().putInt(KEY_HOURLY_CHIME_QUIET_END, value).apply() }
+    fun setHourlyChimeQuietEnd(value: Int) { preferences.edit { putInt(KEY_HOURLY_CHIME_QUIET_END, value) } }
 
     fun isBoldText(): Boolean = preferences.getBoolean(KEY_BOLD_TEXT, DEFAULT_BOLD_TEXT)
-    fun setBoldText(value: Boolean) { preferences.edit().putBoolean(KEY_BOLD_TEXT, value).apply() }
+    fun setBoldText(value: Boolean) { preferences.edit { putBoolean(KEY_BOLD_TEXT, value) } }
     fun getScriptFontFamily(scope: String?): String = ScriptFontPreferences(preferences).family(scope, getClockLanguage())
     fun setScriptFontFamily(scope: String?, id: String) { ScriptFontPreferences(preferences).family(scope, getClockLanguage(), id) }
     fun getScriptFontWeight(scope: String?): Int = ScriptFontPreferences(preferences).weight(scope, getClockLanguage())
@@ -83,62 +84,64 @@ open class ClockPreferences(context: Context) {
     }
 
     fun getFontFamily(): String = normalizeFontFamily(preferences.getString(KEY_FONT_FAMILY, DEFAULT_FONT_FAMILY))
-    fun setFontFamily(value: String?) { preferences.edit().putString(KEY_FONT_FAMILY, normalizeFontFamily(value)).apply() }
+    fun setFontFamily(value: String?) { preferences.edit { putString(KEY_FONT_FAMILY, normalizeFontFamily(value)) } }
     fun getFontFamily(scopeId: String?): String {
         val scoped = preferences.getString(KEY_FONT_FAMILY_PREFIX + normalizeScope(scopeId), null)
         return if (scoped != null) normalizeFontFamily(scoped) else if (normalizeScope(scopeId).startsWith(CALENDAR_SCOPE_PREFIX)) DEFAULT_FONT_FAMILY else getFontFamily()
     }
     fun setFontFamily(scopeId: String?, value: String?) {
-        preferences.edit().putString(KEY_FONT_FAMILY_PREFIX + normalizeScope(scopeId), normalizeFontFamily(value)).apply()
+        preferences.edit { putString(KEY_FONT_FAMILY_PREFIX + normalizeScope(scopeId), normalizeFontFamily(value)) }
     }
     fun getFontWeight(scopeId: String?): Int {
         val scoped = preferences.getInt(KEY_FONT_WEIGHT_PREFIX + normalizeScope(scopeId), 0)
         return if (scoped > 0) clampWeight(scoped) else if ((!normalizeScope(scopeId).startsWith(CALENDAR_SCOPE_PREFIX) && isBoldText()) || usesBoldReferenceWeight(scopeId)) BOLD_WEIGHT else FontCatalog.DEFAULT_WEIGHT
     }
-    fun setFontWeight(scopeId: String?, weight: Int) { preferences.edit().putInt(KEY_FONT_WEIGHT_PREFIX + normalizeScope(scopeId), clampWeight(weight)).apply() }
+    fun setFontWeight(scopeId: String?, weight: Int) { preferences.edit { putInt(KEY_FONT_WEIGHT_PREFIX + normalizeScope(scopeId), clampWeight(weight)) } }
     fun getTimeFontScaleSetting(scopeId: String?): Float = preferences.getFloat(KEY_TIME_FONT_SCALE_PREFIX + normalizeScope(scopeId), if (normalizeScope(scopeId).startsWith(CALENDAR_SCOPE_PREFIX)) 0f else getTimeFontScaleSetting()).let { if (it == 0f) 0f else clampScale(it) }
     fun getTimeFontScale(scopeId: String?): Float = getTimeFontScaleSetting(scopeId).let { if (it == 0f) DEFAULT_TIME_FONT_SCALE else it }
-    fun setTimeFontScale(scopeId: String?, value: Float) { preferences.edit().putFloat(KEY_TIME_FONT_SCALE_PREFIX + normalizeScope(scopeId), if (value == 0f) 0f else clampScale(value)).apply() }
+    fun setTimeFontScale(scopeId: String?, value: Float) { preferences.edit { putFloat(KEY_TIME_FONT_SCALE_PREFIX + normalizeScope(scopeId), if (value == 0f) 0f else clampScale(value)) } }
     fun getDateFontScaleSetting(scopeId: String?): Float = preferences.getFloat(KEY_DATE_FONT_SCALE_PREFIX + normalizeScope(scopeId), 0f).let { if (it == 0f) 0f else clampDateScale(it) }
     fun getDateFontScale(scopeId: String?): Float = getDateFontScaleSetting(scopeId).let { if (it == 0f) (if (normalizeScope(scopeId).startsWith(CALENDAR_SCOPE_PREFIX)) DEFAULT_DATE_FONT_SCALE else DEFAULT_STYLE_TEXT_SCALE) else it }
-    fun setDateFontScale(scopeId: String?, value: Float) { preferences.edit().putFloat(KEY_DATE_FONT_SCALE_PREFIX + normalizeScope(scopeId), if (value == 0f) 0f else clampDateScale(value)).apply() }
+    fun setDateFontScale(scopeId: String?, value: Float) { preferences.edit { putFloat(KEY_DATE_FONT_SCALE_PREFIX + normalizeScope(scopeId), if (value == 0f) 0f else clampDateScale(value)) } }
     fun getSupportingFontScaleSetting(scopeId: String?): Float = preferences.getFloat(KEY_SUPPORTING_FONT_SCALE_PREFIX + normalizeScope(scopeId), 0f).let { if (it == 0f) 0f else normalizeSupportingScale(it) }
     fun getSupportingFontScale(scopeId: String?): Float = getSupportingFontScaleSetting(scopeId).let { if (it == 0f) DEFAULT_SUPPORTING_FONT_SCALE else it }
-    fun setSupportingFontScale(scopeId: String?, value: Float) { preferences.edit().putFloat(KEY_SUPPORTING_FONT_SCALE_PREFIX + normalizeScope(scopeId), if (value == 0f) 0f else normalizeSupportingScale(value)).apply() }
+    fun setSupportingFontScale(scopeId: String?, value: Float) { preferences.edit { putFloat(KEY_SUPPORTING_FONT_SCALE_PREFIX + normalizeScope(scopeId), if (value == 0f) 0f else normalizeSupportingScale(value)) } }
 
     fun isShowSeconds(): Boolean = preferences.getBoolean(KEY_SHOW_SECONDS, DEFAULT_SHOW_SECONDS)
-    fun setShowSeconds(value: Boolean) { preferences.edit().putBoolean(KEY_SHOW_SECONDS, value).apply() }
+    fun setShowSeconds(value: Boolean) { preferences.edit { putBoolean(KEY_SHOW_SECONDS, value) } }
     fun isShowLunar(): Boolean = preferences.getBoolean(KEY_SHOW_LUNAR, DEFAULT_SHOW_LUNAR)
     fun canToggleChineseCalendar(): Boolean = getClockLanguage() in listOf(LANGUAGE_ENGLISH, LANGUAGE_JAPANESE, LANGUAGE_KOREAN)
     fun isChineseCalendarEnabled(): Boolean = !canToggleChineseCalendar() || preferences.getBoolean("show_chinese_calendar", true)
-    fun setChineseCalendarEnabled(enabled: Boolean) { preferences.edit().putBoolean("show_chinese_calendar", enabled).apply() }
+    fun setChineseCalendarEnabled(enabled: Boolean) { preferences.edit { putBoolean("show_chinese_calendar", enabled) } }
     fun isShowLunarInApp(): Boolean = isShowLunar() && isChineseCalendarEnabled()
-    fun setShowLunar(value: Boolean) { preferences.edit().putBoolean(KEY_SHOW_LUNAR, value).apply() }
+    fun setShowLunar(value: Boolean) { preferences.edit { putBoolean(KEY_SHOW_LUNAR, value) } }
     fun isAutoStart(): Boolean = preferences.getBoolean(KEY_AUTO_START, DEFAULT_AUTO_START)
-    fun setAutoStart(value: Boolean) { preferences.edit().putBoolean(KEY_AUTO_START, value).apply() }
+    fun setAutoStart(value: Boolean) { preferences.edit { putBoolean(KEY_AUTO_START, value) } }
     fun getCalendarWeekStart(): Int = normalizeCalendarWeekStart(preferences.getInt(KEY_CALENDAR_WEEK_START + "__" + calendarScope(getCalendarTheme()), DEFAULT_CALENDAR_WEEK_START))
-    fun setCalendarWeekStart(value: Int) { preferences.edit().putInt(KEY_CALENDAR_WEEK_START + "__" + calendarScope(getCalendarTheme()), normalizeCalendarWeekStart(value)).apply() }
+    fun setCalendarWeekStart(value: Int) { preferences.edit { putInt(KEY_CALENDAR_WEEK_START + "__" + calendarScope(getCalendarTheme()), normalizeCalendarWeekStart(value)) } }
     fun isCalendarHighlightWeekends(): Boolean = preferences.getBoolean(KEY_CALENDAR_HIGHLIGHT_WEEKENDS + "__" + calendarScope(getCalendarTheme()), DEFAULT_CALENDAR_HIGHLIGHT_WEEKENDS)
-    fun setCalendarHighlightWeekends(value: Boolean) { preferences.edit().putBoolean(KEY_CALENDAR_HIGHLIGHT_WEEKENDS + "__" + calendarScope(getCalendarTheme()), value).apply() }
+    fun setCalendarHighlightWeekends(value: Boolean) { preferences.edit { putBoolean(KEY_CALENDAR_HIGHLIGHT_WEEKENDS + "__" + calendarScope(getCalendarTheme()), value) } }
     fun getCalendarMarquee(themeId: String?): com.clockmods.sdk.style.MarqueeSpec = com.clockmods.sdk.style.MarqueeSpec.DEFAULT
 
     fun setCalendarMarquee(themeId: String?, value: com.clockmods.sdk.style.MarqueeSpec?) {
         val spec = value ?: com.clockmods.sdk.style.MarqueeSpec.DEFAULT
         val key = "calendar_marquee__" + normalizeScope(calendarScope(themeId))
-        preferences.edit().putFloat(key + "_speed", spec.speedDpPerSecond)
-            .putLong(key + "_pause", spec.pauseMillis).putFloat(key + "_gap", spec.gapDp).apply()
+        preferences.edit {
+            putFloat(key + "_speed", spec.speedDpPerSecond)
+            putLong(key + "_pause", spec.pauseMillis).putFloat(key + "_gap", spec.gapDp)
+        }
     }
 
     fun getCalendarTheme(): String = ThemeLibrary.resolveSelection(preferences, normalizeCalendarTheme(preferences.getString(KEY_CALENDAR_THEME, DEFAULT_CALENDAR_THEME)))
-    fun setCalendarTheme(value: String?) { preferences.edit().putString(KEY_CALENDAR_THEME, normalizeCalendarTheme(value)).apply() }
+    fun setCalendarTheme(value: String?) { preferences.edit { putString(KEY_CALENDAR_THEME, normalizeCalendarTheme(value)) } }
     fun isSmallSeconds(): Boolean = preferences.getBoolean(KEY_SMALL_SECONDS, DEFAULT_SMALL_SECONDS)
-    fun setSmallSeconds(value: Boolean) { preferences.edit().putBoolean(KEY_SMALL_SECONDS, value).apply() }
+    fun setSmallSeconds(value: Boolean) { preferences.edit { putBoolean(KEY_SMALL_SECONDS, value) } }
     fun isPortraitStacked(): Boolean = preferences.getBoolean(KEY_PORTRAIT_STACKED, DEFAULT_PORTRAIT_STACKED)
-    fun setPortraitStacked(value: Boolean) { preferences.edit().putBoolean(KEY_PORTRAIT_STACKED, value).apply() }
+    fun setPortraitStacked(value: Boolean) { preferences.edit { putBoolean(KEY_PORTRAIT_STACKED, value) } }
     fun isDateLunarDualLine(): Boolean = preferences.getBoolean(KEY_DATE_LUNAR_DUAL_LINE, DEFAULT_DATE_LUNAR_DUAL_LINE)
-    fun setDateLunarDualLine(value: Boolean) { preferences.edit().putBoolean(KEY_DATE_LUNAR_DUAL_LINE, value).apply() }
+    fun setDateLunarDualLine(value: Boolean) { preferences.edit { putBoolean(KEY_DATE_LUNAR_DUAL_LINE, value) } }
     fun isUse24Hour(): Boolean = preferences.getBoolean(KEY_USE_24_HOUR, DEFAULT_USE_24_HOUR)
-    fun setUse24Hour(value: Boolean) { preferences.edit().putBoolean(KEY_USE_24_HOUR, value).apply() }
+    fun setUse24Hour(value: Boolean) { preferences.edit { putBoolean(KEY_USE_24_HOUR, value) } }
 
     fun getClockLanguage(): String {
         val stored = preferences.getString(KEY_CLOCK_LANGUAGE, null)
@@ -147,7 +150,7 @@ open class ClockPreferences(context: Context) {
     fun setClockLanguage(value: String?) {
         val normalized = normalizeClockLanguage(value)
         val changed = normalized != getClockLanguage()
-        preferences.edit().putString(KEY_CLOCK_LANGUAGE, normalized).putBoolean(KEY_CLOCK_USE_ENGLISH, normalized == LANGUAGE_ENGLISH).apply()
+        preferences.edit { putString(KEY_CLOCK_LANGUAGE, normalized).putBoolean(KEY_CLOCK_USE_ENGLISH, normalized == LANGUAGE_ENGLISH) }
         if (changed) notifyWidgetLanguageChanged()
     }
 
@@ -158,13 +161,13 @@ open class ClockPreferences(context: Context) {
     fun isClockUseEnglish(): Boolean = getClockLanguage() == LANGUAGE_ENGLISH
     fun setClockUseEnglish(value: Boolean) { setClockLanguage(if (value) LANGUAGE_ENGLISH else LANGUAGE_SIMPLIFIED) }
     fun getCustomMessage(): String = normalizeCustomMessage(preferences.getString(KEY_CUSTOM_MESSAGE, DEFAULT_CUSTOM_MESSAGE))
-    fun setCustomMessage(value: String?) { preferences.edit().putString(KEY_CUSTOM_MESSAGE, normalizeCustomMessage(value)).apply() }
+    fun setCustomMessage(value: String?) { preferences.edit { putString(KEY_CUSTOM_MESSAGE, normalizeCustomMessage(value)) } }
     fun getDatePattern(): String = DatePatternPreferences.get(preferences, getClockLanguage())
     fun saveDatePattern(language: String, pattern: String?): Boolean = DatePatternPreferences.save(preferences, language, pattern)
     fun getDatePatternCn(): String = normalizeDatePattern(preferences.getString(KEY_DATE_PATTERN_CN, DEFAULT_DATE_PATTERN_CN), DEFAULT_DATE_PATTERN_CN)
-    fun setDatePatternCn(value: String?) { preferences.edit().putString(KEY_DATE_PATTERN_CN, normalizeDatePattern(value, getDatePatternCn())).apply() }
+    fun setDatePatternCn(value: String?) { preferences.edit { putString(KEY_DATE_PATTERN_CN, normalizeDatePattern(value, getDatePatternCn())) } }
     fun getDatePatternEn(): String = normalizeDatePattern(preferences.getString(KEY_DATE_PATTERN_EN, DEFAULT_DATE_PATTERN_EN), DEFAULT_DATE_PATTERN_EN)
-    fun setDatePatternEn(value: String?) { preferences.edit().putString(KEY_DATE_PATTERN_EN, normalizeDatePattern(value, getDatePatternEn())).apply() }
+    fun setDatePatternEn(value: String?) { preferences.edit { putString(KEY_DATE_PATTERN_EN, normalizeDatePattern(value, getDatePatternEn())) } }
 
     fun getDateCore(english: Boolean): String = preferences.getString(if (english) KEY_DATE_CORE_EN else KEY_DATE_CORE_CN, "") ?: ""
     fun getDateCombo(english: Boolean): String = preferences.getString(if (english) KEY_DATE_COMBO_EN else KEY_DATE_COMBO_CN, "") ?: ""
@@ -172,12 +175,12 @@ open class ClockPreferences(context: Context) {
     fun getDateCustomText(english: Boolean): String = preferences.getString(if (english) KEY_DATE_CUSTOM_TEXT_EN else KEY_DATE_CUSTOM_TEXT_CN, "") ?: ""
     fun setDateFormatState(english: Boolean, core: String?, combo: String?, customEnabled: Boolean, customText: String?) {
         if (customEnabled && !DateFormatter.isValidPattern(customText?.trim())) return
-        preferences.edit()
-            .putString(if (english) KEY_DATE_CORE_EN else KEY_DATE_CORE_CN, core ?: "")
-            .putString(if (english) KEY_DATE_COMBO_EN else KEY_DATE_COMBO_CN, combo ?: "")
-            .putBoolean(if (english) KEY_DATE_CUSTOM_ENABLED_EN else KEY_DATE_CUSTOM_ENABLED_CN, customEnabled)
-            .putString(if (english) KEY_DATE_CUSTOM_TEXT_EN else KEY_DATE_CUSTOM_TEXT_CN, customText ?: "")
-            .apply()
+        preferences.edit {
+            putString(if (english) KEY_DATE_CORE_EN else KEY_DATE_CORE_CN, core ?: "")
+            putString(if (english) KEY_DATE_COMBO_EN else KEY_DATE_COMBO_CN, combo ?: "")
+            putBoolean(if (english) KEY_DATE_CUSTOM_ENABLED_EN else KEY_DATE_CUSTOM_ENABLED_CN, customEnabled)
+            putString(if (english) KEY_DATE_CUSTOM_TEXT_EN else KEY_DATE_CUSTOM_TEXT_CN, customText ?: "")
+        }
     }
 
     fun getScreenOrientation(): Int = when {
@@ -185,28 +188,28 @@ open class ClockPreferences(context: Context) {
         preferences.getBoolean(KEY_FORCE_LANDSCAPE, false) -> ORIENTATION_LANDSCAPE
         else -> DEFAULT_SCREEN_ORIENTATION
     }
-    fun setScreenOrientation(mode: Int) { preferences.edit().putInt(KEY_SCREEN_ORIENTATION, mode).apply() }
+    fun setScreenOrientation(mode: Int) { preferences.edit { putInt(KEY_SCREEN_ORIENTATION, mode) } }
     fun isUseNetworkTime(): Boolean = preferences.getBoolean(KEY_USE_NETWORK_TIME, DEFAULT_USE_NETWORK_TIME)
-    fun setUseNetworkTime(value: Boolean) { preferences.edit().putBoolean(KEY_USE_NETWORK_TIME, value).apply() }
+    fun setUseNetworkTime(value: Boolean) { preferences.edit { putBoolean(KEY_USE_NETWORK_TIME, value) } }
     fun getSyncIntervalMinutes(): Int = preferences.getInt(KEY_SYNC_INTERVAL_MINUTES, DEFAULT_SYNC_INTERVAL_MINUTES)
-    fun setSyncIntervalMinutes(value: Int) { preferences.edit().putInt(KEY_SYNC_INTERVAL_MINUTES, value).apply() }
+    fun setSyncIntervalMinutes(value: Int) { preferences.edit { putInt(KEY_SYNC_INTERVAL_MINUTES, value) } }
     fun getTimeZoneId(): String = preferences.getString(KEY_TIME_ZONE_ID, DEFAULT_TIME_ZONE_ID) ?: DEFAULT_TIME_ZONE_ID
-    fun setTimeZoneId(value: String?) { preferences.edit().putString(KEY_TIME_ZONE_ID, value ?: TIME_ZONE_FOLLOW_SYSTEM).apply() }
+    fun setTimeZoneId(value: String?) { preferences.edit { putString(KEY_TIME_ZONE_ID, value ?: TIME_ZONE_FOLLOW_SYSTEM) } }
 
     fun isWeatherEnabled(): Boolean = preferences.getBoolean(KEY_WEATHER_ENABLED, DEFAULT_WEATHER_ENABLED)
-    fun setWeatherEnabled(value: Boolean) { preferences.edit().putBoolean(KEY_WEATHER_ENABLED, value).apply() }
+    fun setWeatherEnabled(value: Boolean) { preferences.edit { putBoolean(KEY_WEATHER_ENABLED, value) } }
     fun isWeatherDetailed(): Boolean = preferences.getBoolean(KEY_WEATHER_DETAILED, DEFAULT_WEATHER_DETAILED)
-    fun setWeatherDetailed(value: Boolean) { preferences.edit().putBoolean(KEY_WEATHER_DETAILED, value).apply() }
+    fun setWeatherDetailed(value: Boolean) { preferences.edit { putBoolean(KEY_WEATHER_DETAILED, value) } }
     fun isWeatherIconFill(): Boolean = preferences.getBoolean(KEY_WEATHER_ICON_FILL, DEFAULT_WEATHER_ICON_FILL)
-    fun setWeatherIconFill(value: Boolean) { preferences.edit().putBoolean(KEY_WEATHER_ICON_FILL, value).apply() }
+    fun setWeatherIconFill(value: Boolean) { preferences.edit { putBoolean(KEY_WEATHER_ICON_FILL, value) } }
     fun isWeatherIconDynamicColor(): Boolean = preferences.getBoolean(KEY_WEATHER_ICON_DYNAMIC_COLOR, DEFAULT_WEATHER_ICON_DYNAMIC_COLOR)
-    fun setWeatherIconDynamicColor(value: Boolean) { preferences.edit().putBoolean(KEY_WEATHER_ICON_DYNAMIC_COLOR, value).apply() }
+    fun setWeatherIconDynamicColor(value: Boolean) { preferences.edit { putBoolean(KEY_WEATHER_ICON_DYNAMIC_COLOR, value) } }
     fun getWeatherTemperatureUnit(): String = normalizeWeatherTemperatureUnit(preferences.getString(KEY_WEATHER_TEMPERATURE_UNIT, DEFAULT_WEATHER_TEMPERATURE_UNIT))
-    fun setWeatherTemperatureUnit(value: String?) { preferences.edit().putString(KEY_WEATHER_TEMPERATURE_UNIT, normalizeWeatherTemperatureUnit(value)).apply() }
+    fun setWeatherTemperatureUnit(value: String?) { preferences.edit { putString(KEY_WEATHER_TEMPERATURE_UNIT, normalizeWeatherTemperatureUnit(value)) } }
     fun getWeatherIntervalMinutes(): Int { val value = preferences.getInt(KEY_WEATHER_INTERVAL_MINUTES, DEFAULT_WEATHER_INTERVAL_MINUTES); return if (isValidWeatherInterval(value)) value else DEFAULT_WEATHER_INTERVAL_MINUTES }
-    fun setWeatherIntervalMinutes(value: Int) { preferences.edit().putInt(KEY_WEATHER_INTERVAL_MINUTES, if (isValidWeatherInterval(value)) value else DEFAULT_WEATHER_INTERVAL_MINUTES).apply() }
+    fun setWeatherIntervalMinutes(value: Int) { preferences.edit { putInt(KEY_WEATHER_INTERVAL_MINUTES, if (isValidWeatherInterval(value)) value else DEFAULT_WEATHER_INTERVAL_MINUTES) } }
     fun getWeatherLocationMode(): String { val mode = preferences.getString(KEY_WEATHER_LOCATION_MODE, DEFAULT_WEATHER_LOCATION_MODE); return if (mode == WEATHER_LOCATION_MANUAL && getWeatherLocationId().isNotEmpty()) WEATHER_LOCATION_MANUAL else WEATHER_LOCATION_AUTOMATIC }
-    fun setWeatherLocationMode(value: String?) { preferences.edit().putString(KEY_WEATHER_LOCATION_MODE, if (value == WEATHER_LOCATION_MANUAL) WEATHER_LOCATION_MANUAL else WEATHER_LOCATION_AUTOMATIC).apply() }
+    fun setWeatherLocationMode(value: String?) { preferences.edit { putString(KEY_WEATHER_LOCATION_MODE, if (value == WEATHER_LOCATION_MANUAL) WEATHER_LOCATION_MANUAL else WEATHER_LOCATION_AUTOMATIC) } }
     fun getWeatherLocationId(): String = preferences.getString(KEY_WEATHER_LOCATION_ID, "") ?: ""
     fun getWeatherProvince(): String = preferences.getString(KEY_WEATHER_PROVINCE, "") ?: ""
     fun getWeatherCity(): String = preferences.getString(KEY_WEATHER_CITY, "") ?: ""
@@ -215,46 +218,47 @@ open class ClockPreferences(context: Context) {
     fun getWeatherLongitude(): Double = java.lang.Double.longBitsToDouble(preferences.getLong(KEY_WEATHER_LONGITUDE, java.lang.Double.doubleToRawLongBits(Double.NaN)))
     fun setManualWeatherLocation(locationId: String?, province: String?, city: String?, district: String?) = setManualWeatherLocation(locationId, province, city, district, Double.NaN, Double.NaN)
     fun setManualWeatherLocation(locationId: String?, province: String?, city: String?, district: String?, latitude: Double, longitude: Double) {
-        preferences.edit().putString(KEY_WEATHER_LOCATION_ID, locationId ?: "").putString(KEY_WEATHER_PROVINCE, province ?: "").putString(KEY_WEATHER_CITY, city ?: "").putString(KEY_WEATHER_DISTRICT, district ?: "").putLong(KEY_WEATHER_LATITUDE, java.lang.Double.doubleToRawLongBits(latitude)).putLong(KEY_WEATHER_LONGITUDE, java.lang.Double.doubleToRawLongBits(longitude)).apply()
+        preferences.edit { putString(KEY_WEATHER_LOCATION_ID, locationId ?: "").putString(KEY_WEATHER_PROVINCE, province ?: "").putString(KEY_WEATHER_CITY, city ?: "").putString(KEY_WEATHER_DISTRICT, district ?: "").putLong(KEY_WEATHER_LATITUDE, java.lang.Double.doubleToRawLongBits(latitude)).putLong(KEY_WEATHER_LONGITUDE, java.lang.Double.doubleToRawLongBits(longitude)) }
     }
 
     fun restoreDefaults() {
-        val editor = preferences.edit()
-        clearPerThemeTypography(editor)
-        DatePatternPreferences.clearAdditionalLanguages(editor)
-        preferences.all.keys.filter { it.startsWith("calendar_marquee__") }.forEach(editor::remove)
-        StatusIconStyle.reset(editor)
-        editor.putString(KEY_BACKGROUND_MODE, MODE_COLOR).putInt(KEY_BACKGROUND_COLOR, DEFAULT_BACKGROUND_COLOR)
-            .putBoolean(KEY_DIM_BACKGROUND, DEFAULT_DIM_BACKGROUND).putBoolean(KEY_SCHEDULE_DIM_BACKGROUND, DEFAULT_SCHEDULE_DIM_BACKGROUND)
-            .putInt(KEY_DIM_START_MINUTES, DEFAULT_DIM_START_MINUTES).putInt(KEY_DIM_END_MINUTES, DEFAULT_DIM_END_MINUTES)
-            .putFloat(KEY_TIME_FONT_SCALE, 0f).putFloat(KEY_DATE_FONT_SCALE, 0f)
-            .putInt(KEY_TIME_COLOR, DEFAULT_TEXT_COLOR).putInt(KEY_DATE_COLOR, DEFAULT_TEXT_COLOR)
-            .putBoolean(KEY_SHOW_STATUS_ICONS, DEFAULT_SHOW_STATUS_ICONS).putFloat(KEY_STATUS_ICON_SCALE, DEFAULT_STATUS_ICON_SCALE)
-            .putBoolean(KEY_AVOID_DISPLAY_CUTOUT, false)
-            .putBoolean(KEY_BLINK_COLON, DEFAULT_BLINK_COLON).putBoolean(KEY_ANIMATE_TIME_CHANGES, DEFAULT_ANIMATE_TIME_CHANGES)
-            .putString(KEY_TIME_TRANSITION, DEFAULT_TIME_TRANSITION).putString(KEY_WEATHER_TRANSITION, DEFAULT_WEATHER_TRANSITION)
-            .putBoolean(KEY_HOURLY_CHIME, DEFAULT_HOURLY_CHIME)
-            .putBoolean(KEY_HALF_HOUR_CHIME, DEFAULT_HALF_HOUR_CHIME).putString(KEY_CHIME_ANIMATION, CHIME_RADIAL).putBoolean(KEY_HOURLY_CHIME_QUIET, DEFAULT_HOURLY_CHIME_QUIET)
-            .putInt(KEY_HOURLY_CHIME_QUIET_START, DEFAULT_HOURLY_CHIME_QUIET_START).putInt(KEY_HOURLY_CHIME_QUIET_END, DEFAULT_HOURLY_CHIME_QUIET_END)
-            .putBoolean(KEY_BOLD_TEXT, DEFAULT_BOLD_TEXT).putString(KEY_FONT_FAMILY, DEFAULT_FONT_FAMILY)
-            .putBoolean(KEY_SHOW_SECONDS, DEFAULT_SHOW_SECONDS).putBoolean(KEY_SHOW_LUNAR, DEFAULT_SHOW_LUNAR).putBoolean("show_chinese_calendar", true).putBoolean(KEY_AUTO_START, DEFAULT_AUTO_START)
-            .putInt(KEY_CALENDAR_WEEK_START, DEFAULT_CALENDAR_WEEK_START).putBoolean(KEY_CALENDAR_HIGHLIGHT_WEEKENDS, DEFAULT_CALENDAR_HIGHLIGHT_WEEKENDS)
-            .putString(KEY_CALENDAR_THEME, DEFAULT_CALENDAR_THEME).putBoolean(KEY_SMALL_SECONDS, DEFAULT_SMALL_SECONDS)
-            .putBoolean(KEY_PORTRAIT_STACKED, DEFAULT_PORTRAIT_STACKED).putBoolean(KEY_DATE_LUNAR_DUAL_LINE, DEFAULT_DATE_LUNAR_DUAL_LINE)
-            .putBoolean(KEY_USE_24_HOUR, DEFAULT_USE_24_HOUR).putBoolean(KEY_CLOCK_USE_ENGLISH, DEFAULT_CLOCK_USE_ENGLISH)
-            .putString(KEY_CLOCK_LANGUAGE, DEFAULT_CLOCK_LANGUAGE).remove(KEY_CUSTOM_MESSAGE)
-            .putString(KEY_DATE_PATTERN_CN, DEFAULT_DATE_PATTERN_CN).putString(KEY_DATE_PATTERN_EN, DEFAULT_DATE_PATTERN_EN)
-            .remove(KEY_DATE_CORE_CN).remove(KEY_DATE_CORE_EN).remove(KEY_DATE_COMBO_CN).remove(KEY_DATE_COMBO_EN)
-            .remove(KEY_DATE_CUSTOM_ENABLED_CN).remove(KEY_DATE_CUSTOM_ENABLED_EN).remove(KEY_DATE_CUSTOM_TEXT_CN).remove(KEY_DATE_CUSTOM_TEXT_EN)
-            .putInt(KEY_SCREEN_ORIENTATION, DEFAULT_SCREEN_ORIENTATION).remove(KEY_FORCE_LANDSCAPE)
-            .putBoolean(KEY_USE_NETWORK_TIME, DEFAULT_USE_NETWORK_TIME)
-            .putInt(KEY_SYNC_INTERVAL_MINUTES, DEFAULT_SYNC_INTERVAL_MINUTES)
-            .putString(KEY_TIME_ZONE_ID, DEFAULT_TIME_ZONE_ID)
-            .putBoolean(KEY_WEATHER_ENABLED, DEFAULT_WEATHER_ENABLED).putBoolean(KEY_WEATHER_DETAILED, DEFAULT_WEATHER_DETAILED)
-            .putBoolean(KEY_WEATHER_ICON_FILL, DEFAULT_WEATHER_ICON_FILL).putBoolean(KEY_WEATHER_ICON_DYNAMIC_COLOR, DEFAULT_WEATHER_ICON_DYNAMIC_COLOR)
-            .putString(KEY_WEATHER_TEMPERATURE_UNIT, DEFAULT_WEATHER_TEMPERATURE_UNIT).putInt(KEY_WEATHER_INTERVAL_MINUTES, DEFAULT_WEATHER_INTERVAL_MINUTES)
-            .putString(KEY_WEATHER_LOCATION_MODE, DEFAULT_WEATHER_LOCATION_MODE).remove(KEY_WEATHER_LOCATION_ID).remove(KEY_WEATHER_PROVINCE)
-            .remove(KEY_WEATHER_CITY).remove(KEY_WEATHER_DISTRICT).remove(KEY_WEATHER_LATITUDE).remove(KEY_WEATHER_LONGITUDE).apply()
+        preferences.edit {
+            clearPerThemeTypography(this)
+            DatePatternPreferences.clearAdditionalLanguages(this)
+            preferences.all.keys.filter { it.startsWith("calendar_marquee__") }.forEach(this::remove)
+            StatusIconStyle.reset(this)
+            putString(KEY_BACKGROUND_MODE, MODE_COLOR).putInt(KEY_BACKGROUND_COLOR, DEFAULT_BACKGROUND_COLOR)
+                .putBoolean(KEY_DIM_BACKGROUND, DEFAULT_DIM_BACKGROUND).putBoolean(KEY_SCHEDULE_DIM_BACKGROUND, DEFAULT_SCHEDULE_DIM_BACKGROUND)
+                .putInt(KEY_DIM_START_MINUTES, DEFAULT_DIM_START_MINUTES).putInt(KEY_DIM_END_MINUTES, DEFAULT_DIM_END_MINUTES)
+                .putFloat(KEY_TIME_FONT_SCALE, 0f).putFloat(KEY_DATE_FONT_SCALE, 0f)
+                .putInt(KEY_TIME_COLOR, DEFAULT_TEXT_COLOR).putInt(KEY_DATE_COLOR, DEFAULT_TEXT_COLOR)
+                .putBoolean(KEY_SHOW_STATUS_ICONS, DEFAULT_SHOW_STATUS_ICONS).putFloat(KEY_STATUS_ICON_SCALE, DEFAULT_STATUS_ICON_SCALE)
+                .putBoolean(KEY_AVOID_DISPLAY_CUTOUT, false)
+                .putBoolean(KEY_BLINK_COLON, DEFAULT_BLINK_COLON).putBoolean(KEY_ANIMATE_TIME_CHANGES, DEFAULT_ANIMATE_TIME_CHANGES)
+                .putString(KEY_TIME_TRANSITION, DEFAULT_TIME_TRANSITION).putString(KEY_WEATHER_TRANSITION, DEFAULT_WEATHER_TRANSITION)
+                .putBoolean(KEY_HOURLY_CHIME, DEFAULT_HOURLY_CHIME)
+                .putBoolean(KEY_HALF_HOUR_CHIME, DEFAULT_HALF_HOUR_CHIME).putString(KEY_CHIME_ANIMATION, CHIME_RADIAL).putBoolean(KEY_HOURLY_CHIME_QUIET, DEFAULT_HOURLY_CHIME_QUIET)
+                .putInt(KEY_HOURLY_CHIME_QUIET_START, DEFAULT_HOURLY_CHIME_QUIET_START).putInt(KEY_HOURLY_CHIME_QUIET_END, DEFAULT_HOURLY_CHIME_QUIET_END)
+                .putBoolean(KEY_BOLD_TEXT, DEFAULT_BOLD_TEXT).putString(KEY_FONT_FAMILY, DEFAULT_FONT_FAMILY)
+                .putBoolean(KEY_SHOW_SECONDS, DEFAULT_SHOW_SECONDS).putBoolean(KEY_SHOW_LUNAR, DEFAULT_SHOW_LUNAR).putBoolean("show_chinese_calendar", true).putBoolean(KEY_AUTO_START, DEFAULT_AUTO_START)
+                .putInt(KEY_CALENDAR_WEEK_START, DEFAULT_CALENDAR_WEEK_START).putBoolean(KEY_CALENDAR_HIGHLIGHT_WEEKENDS, DEFAULT_CALENDAR_HIGHLIGHT_WEEKENDS)
+                .putString(KEY_CALENDAR_THEME, DEFAULT_CALENDAR_THEME).putBoolean(KEY_SMALL_SECONDS, DEFAULT_SMALL_SECONDS)
+                .putBoolean(KEY_PORTRAIT_STACKED, DEFAULT_PORTRAIT_STACKED).putBoolean(KEY_DATE_LUNAR_DUAL_LINE, DEFAULT_DATE_LUNAR_DUAL_LINE)
+                .putBoolean(KEY_USE_24_HOUR, DEFAULT_USE_24_HOUR).putBoolean(KEY_CLOCK_USE_ENGLISH, DEFAULT_CLOCK_USE_ENGLISH)
+                .putString(KEY_CLOCK_LANGUAGE, DEFAULT_CLOCK_LANGUAGE).remove(KEY_CUSTOM_MESSAGE)
+                .putString(KEY_DATE_PATTERN_CN, DEFAULT_DATE_PATTERN_CN).putString(KEY_DATE_PATTERN_EN, DEFAULT_DATE_PATTERN_EN)
+                .remove(KEY_DATE_CORE_CN).remove(KEY_DATE_CORE_EN).remove(KEY_DATE_COMBO_CN).remove(KEY_DATE_COMBO_EN)
+                .remove(KEY_DATE_CUSTOM_ENABLED_CN).remove(KEY_DATE_CUSTOM_ENABLED_EN).remove(KEY_DATE_CUSTOM_TEXT_CN).remove(KEY_DATE_CUSTOM_TEXT_EN)
+                .putInt(KEY_SCREEN_ORIENTATION, DEFAULT_SCREEN_ORIENTATION).remove(KEY_FORCE_LANDSCAPE)
+                .putBoolean(KEY_USE_NETWORK_TIME, DEFAULT_USE_NETWORK_TIME)
+                .putInt(KEY_SYNC_INTERVAL_MINUTES, DEFAULT_SYNC_INTERVAL_MINUTES)
+                .putString(KEY_TIME_ZONE_ID, DEFAULT_TIME_ZONE_ID)
+                .putBoolean(KEY_WEATHER_ENABLED, DEFAULT_WEATHER_ENABLED).putBoolean(KEY_WEATHER_DETAILED, DEFAULT_WEATHER_DETAILED)
+                .putBoolean(KEY_WEATHER_ICON_FILL, DEFAULT_WEATHER_ICON_FILL).putBoolean(KEY_WEATHER_ICON_DYNAMIC_COLOR, DEFAULT_WEATHER_ICON_DYNAMIC_COLOR)
+                .putString(KEY_WEATHER_TEMPERATURE_UNIT, DEFAULT_WEATHER_TEMPERATURE_UNIT).putInt(KEY_WEATHER_INTERVAL_MINUTES, DEFAULT_WEATHER_INTERVAL_MINUTES)
+                .putString(KEY_WEATHER_LOCATION_MODE, DEFAULT_WEATHER_LOCATION_MODE).remove(KEY_WEATHER_LOCATION_ID).remove(KEY_WEATHER_PROVINCE)
+                .remove(KEY_WEATHER_CITY).remove(KEY_WEATHER_DISTRICT).remove(KEY_WEATHER_LATITUDE).remove(KEY_WEATHER_LONGITUDE)
+        }
         notifyWidgetLanguageChanged()
     }
 

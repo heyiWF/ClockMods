@@ -1,5 +1,6 @@
 package com.clockmods.ultimate.clock
 
+import androidx.core.content.edit
 import android.content.Context
 import android.content.SharedPreferences
 import com.clockmods.sdk.clock.WorldClockEntry
@@ -23,7 +24,7 @@ class WorldClockRepository {
     fun isEnabled(): Boolean = preferences.getBoolean(KEY_ENABLED, DEFAULT_ENABLED)
 
     fun setEnabled(enabled: Boolean) {
-        preferences.edit().putBoolean(KEY_ENABLED, enabled).apply()
+        preferences.edit { putBoolean(KEY_ENABLED, enabled) }
     }
 
     fun getSelected(): List<WorldClockEntry> {
@@ -37,11 +38,11 @@ class WorldClockRepository {
     }
 
     fun save(entries: List<WorldClockEntry?>?) {
-        preferences.edit().putString(KEY_CITIES, encode(entries)).apply()
+        preferences.edit { putString(KEY_CITIES, encode(entries)) }
     }
 
     fun restoreDefaults() {
-        preferences.edit().clear().apply()
+        preferences.edit { clear() }
     }
 
     companion object {

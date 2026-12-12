@@ -1,8 +1,11 @@
 package com.clockmods.ultimate.compose
 
+import androidx.compose.ui.platform.LocalResources
+import androidx.core.graphics.get
+import androidx.core.net.toUri
+import androidx.core.graphics.createBitmap
 import com.clockmods.ultimate.themes.StoreThemes
 import androidx.compose.runtime.saveable.rememberSaveable
-
 import android.Manifest
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -193,12 +196,11 @@ internal fun previewClockBackground(
     appearance: UltimateClockPreferences,
     refreshGeneration: Int,
 ): ClockBackground {
-    val context = LocalContext.current
+    val metrics = LocalResources.current.displayMetrics
     val backgroundMode = remember(appearance, refreshGeneration) { appearance.getBackgroundMode() }
     var bitmap by remember(backgroundMode, refreshGeneration) { mutableStateOf<Bitmap?>(null) }
-    LaunchedEffect(backgroundMode, refreshGeneration) {
+    LaunchedEffect(backgroundMode, refreshGeneration, metrics.widthPixels, metrics.heightPixels) {
         bitmap = if (backgroundMode == UltimateClockPreferences.BACKGROUND_MODE_IMAGE) {
-            val metrics = context.resources.displayMetrics
             kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                 runCatching { repository.loadImage(metrics.widthPixels, metrics.heightPixels) }
                     .getOrNull()
@@ -1018,7 +1020,7 @@ private fun averageColor(bitmap: Bitmap): Int {
     while (y < height) {
         var x = stepX / 2
         while (x < width) {
-            val pixel = bitmap.getPixel(x, y)
+            val pixel = bitmap[x, y]
             red += (pixel ushr 16) and 255
             green += (pixel ushr 8) and 255
             blue += pixel and 255
@@ -1202,7 +1204,7 @@ internal fun WeatherAttribution(faceColor: Color, modifier: Modifier = Modifier)
         modifier.clickable {
             runCatching {
                 context.startActivity(
-                    Intent(Intent.ACTION_VIEW, Uri.parse(QWEATHER_WEBSITE)),
+                    Intent(Intent.ACTION_VIEW, QWEATHER_WEBSITE.toUri()),
                 )
             }
         },
@@ -1774,7 +1776,7 @@ private fun measureThemeTimeTextSize(
     val paintPool = UltimateClockStyles.RendererBase.PAINT_POOL.get()
     val previousObserver = paintPool.timeTextSizeObserver
     var largest = 0f
-    val bitmap = Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888)
+    val bitmap = createBitmap(1, 1)
     try {
         paintPool.timeTextSizeObserver = { size -> largest = maxOf(largest, size) }
         style.getRenderer().render(android.graphics.Canvas(bitmap), renderContext, state, theme)

@@ -1,5 +1,6 @@
 package com.clockmods.ultimate
 
+import androidx.core.content.edit
 import android.content.Context
 import android.content.SharedPreferences
 
@@ -21,7 +22,7 @@ class AntiBurnPreferences {
     fun isEnabled(): Boolean = preferences.getBoolean(KEY_ENABLED, DEFAULT_ENABLED)
 
     fun setEnabled(value: Boolean) {
-        preferences.edit().putBoolean(KEY_ENABLED, value).apply()
+        preferences.edit { putBoolean(KEY_ENABLED, value) }
     }
 
     fun getPeriodMinutes(): Int = normalizePeriod(
@@ -29,7 +30,7 @@ class AntiBurnPreferences {
     )
 
     fun setPeriodMinutes(value: Int) {
-        preferences.edit().putInt(KEY_PERIOD, normalizePeriod(value)).apply()
+        preferences.edit { putInt(KEY_PERIOD, normalizePeriod(value)) }
     }
 
     fun getAmplitudeDp(): Float = normalizeAmplitude(
@@ -37,17 +38,17 @@ class AntiBurnPreferences {
     )
 
     fun setAmplitudeDp(value: Float) {
-        preferences.edit().putFloat(KEY_AMPLITUDE, normalizeAmplitude(value)).apply()
+        preferences.edit { putFloat(KEY_AMPLITUDE, normalizeAmplitude(value)) }
     }
 
     fun isAutoDim(): Boolean = preferences.getBoolean(KEY_AUTO_DIM, DEFAULT_AUTO_DIM)
 
     fun setAutoDim(value: Boolean) {
-        preferences.edit().putBoolean(KEY_AUTO_DIM, value).apply()
+        preferences.edit { putBoolean(KEY_AUTO_DIM, value) }
     }
 
     fun restoreDefaults() {
-        preferences.edit().clear().apply()
+        preferences.edit { clear() }
     }
 
     companion object {

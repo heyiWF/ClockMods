@@ -1,5 +1,6 @@
 package com.clockmods.pro.schedule
 
+import androidx.core.content.edit
 import android.content.Context
 import android.content.SharedPreferences
 import org.json.JSONArray
@@ -67,7 +68,7 @@ class ScheduleStore(context: Context) {
             }
             array.put(obj)
         }
-        preferences.edit().putString(key, array.toString()).apply()
+        preferences.edit { putString(key, array.toString()) }
     }
 
     companion object {

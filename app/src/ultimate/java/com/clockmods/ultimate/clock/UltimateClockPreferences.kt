@@ -1,5 +1,6 @@
 package com.clockmods.ultimate.clock
 
+import androidx.core.content.edit
 import com.clockmods.ultimate.themes.StoreThemes
 import android.content.Context
 import android.content.SharedPreferences
@@ -31,13 +32,13 @@ class UltimateClockPreferences {
         } else {
             BACKGROUND_MODE_THEME
         }
-        preferences.edit().putString(KEY_BACKGROUND_MODE, migratedMode).apply()
+        preferences.edit { putString(KEY_BACKGROUND_MODE, migratedMode) }
     }
 
     fun getStyleId(): String = com.clockmods.background.ThemeLibrary.resolveSelection(preferences, normalizeStyleId(preferences.getString(KEY_STYLE_ID, DEFAULT_STYLE_ID)))
 
     fun setStyleId(styleId: String?) {
-        preferences.edit().putString(KEY_STYLE_ID, normalizeStyleId(styleId)).apply()
+        preferences.edit { putString(KEY_STYLE_ID, normalizeStyleId(styleId)) }
     }
 
     fun getSecondHandMotion(): ClockState.SecondHandMotion {
@@ -57,7 +58,7 @@ class UltimateClockPreferences {
             ClockState.SecondHandMotion.TICK -> "tick"
             ClockState.SecondHandMotion.OFF -> "off"
         }
-        preferences.edit().putString(KEY_SECOND_HAND_MOTION + "__" + getStyleId(), stored).apply()
+        preferences.edit { putString(KEY_SECOND_HAND_MOTION + "__" + getStyleId(), stored) }
     }
 
     /** Digital transitions belong to the selected Ultimate style, not the Pro Classic keys. */
@@ -67,7 +68,7 @@ class UltimateClockPreferences {
     )
 
     fun setDigitAnimationEnabled(styleId: String, enabled: Boolean) {
-        preferences.edit().putBoolean(KEY_DIGIT_ANIMATION_PREFIX + normalizeStyleId(styleId), enabled).apply()
+        preferences.edit { putBoolean(KEY_DIGIT_ANIMATION_PREFIX + normalizeStyleId(styleId), enabled) }
     }
 
     fun getDigitTransition(styleId: String): String = ClockPreferences.normalizeTimeTransition(
@@ -78,8 +79,10 @@ class UltimateClockPreferences {
     )
 
     fun setDigitTransition(styleId: String, transition: String?) {
-        preferences.edit().putString(KEY_DIGIT_TRANSITION_PREFIX + normalizeStyleId(styleId),
-            ClockPreferences.normalizeTimeTransition(transition)).apply()
+        preferences.edit {
+            putString(KEY_DIGIT_TRANSITION_PREFIX + normalizeStyleId(styleId),
+            ClockPreferences.normalizeTimeTransition(transition))
+        }
     }
 
     /** The carousel row carries its own transition, keyed per style like the digit one. */
@@ -91,8 +94,10 @@ class UltimateClockPreferences {
     )
 
     fun setWeatherTransition(styleId: String, transition: String?) {
-        preferences.edit().putString(KEY_WEATHER_TRANSITION_PREFIX + normalizeStyleId(styleId),
-            ClockPreferences.normalizeTimeTransition(transition)).apply()
+        preferences.edit {
+            putString(KEY_WEATHER_TRANSITION_PREFIX + normalizeStyleId(styleId),
+            ClockPreferences.normalizeTimeTransition(transition))
+        }
     }
 
     fun getBackgroundMode(): String = normalizeBackgroundMode(
@@ -100,7 +105,7 @@ class UltimateClockPreferences {
     )
 
     fun setBackgroundMode(mode: String?) {
-        preferences.edit().putString(KEY_BACKGROUND_MODE, normalizeBackgroundMode(mode)).apply()
+        preferences.edit { putString(KEY_BACKGROUND_MODE, normalizeBackgroundMode(mode)) }
     }
 
     fun getPalette(styleId: String?): ClockPalette {
@@ -122,28 +127,28 @@ class UltimateClockPreferences {
             StoreThemes.saveOverrides(preferences, styleId, palette)
             return
         }
-        preferences.edit()
-            .putInt("palette_background__$styleId", palette.background)
-            .putInt("palette_panel__$styleId", palette.panel)
-            .putInt("palette_accent__$styleId", palette.accent)
-            .putBoolean("palette_blur__$styleId", palette.gaussianBlur)
-            .putInt("palette_blur_strength__$styleId", palette.blurStrength)
-            .putInt("palette_blur_brightness__$styleId", palette.blurBrightness)
-            .putBoolean("palette_card_shadow__$styleId", palette.cardShadow)
-            .apply()
+        preferences.edit {
+            putInt("palette_background__$styleId", palette.background)
+            putInt("palette_panel__$styleId", palette.panel)
+            putInt("palette_accent__$styleId", palette.accent)
+            putBoolean("palette_blur__$styleId", palette.gaussianBlur)
+            putInt("palette_blur_strength__$styleId", palette.blurStrength)
+            putInt("palette_blur_brightness__$styleId", palette.blurBrightness)
+            putBoolean("palette_card_shadow__$styleId", palette.cardShadow)
+        }
     }
 
     fun restoreDefaults() {
-        val editor = preferences.edit()
-        preferences.all.keys.filter {
-            it.startsWith("second_motion__") || it.startsWith("palette_") || it.startsWith(KEY_DIGIT_ANIMATION_PREFIX) ||
-                it.startsWith(KEY_DIGIT_TRANSITION_PREFIX) ||
-                it.startsWith(KEY_WEATHER_TRANSITION_PREFIX)
-        }.forEach(editor::remove)
-        editor.putString(KEY_STYLE_ID, DEFAULT_STYLE_ID)
-            .putString(KEY_SECOND_HAND_MOTION, "smooth")
-            .putString(KEY_BACKGROUND_MODE, DEFAULT_BACKGROUND_MODE)
-            .apply()
+        preferences.edit {
+            preferences.all.keys.filter {
+                it.startsWith("second_motion__") || it.startsWith("palette_") || it.startsWith(KEY_DIGIT_ANIMATION_PREFIX) ||
+                    it.startsWith(KEY_DIGIT_TRANSITION_PREFIX) ||
+                    it.startsWith(KEY_WEATHER_TRANSITION_PREFIX)
+            }.forEach(this::remove)
+            putString(KEY_STYLE_ID, DEFAULT_STYLE_ID)
+                .putString(KEY_SECOND_HAND_MOTION, "smooth")
+                .putString(KEY_BACKGROUND_MODE, DEFAULT_BACKGROUND_MODE)
+        }
     }
 
     companion object {

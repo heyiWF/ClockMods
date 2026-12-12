@@ -1,5 +1,7 @@
 package com.clockmods.ultimate.clock
 
+import androidx.core.graphics.withSave
+import androidx.core.graphics.get
 import com.clockmods.ultimate.themes.StoreThemes
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -816,7 +818,7 @@ object UltimateClockStyles {
                 val screenY = baseline - textSize * (row + .5f) / 3f
                 val bitmapX = ((screenX - imageLeft) / scale).toInt().coerceIn(0, image.width - 1)
                 val bitmapY = ((screenY - imageTop) / scale).toInt().coerceIn(0, image.height - 1)
-                val pixel = image.getPixel(bitmapX, bitmapY)
+                val pixel = image[bitmapX, bitmapY]
                 var surface = if (background.isDimmed() && applyImageDimming)
                     ClockPalette.mix(pixel, Color.BLACK, .4f) else pixel
                 if (veil != null) {
@@ -981,7 +983,7 @@ object UltimateClockStyles {
                     .coerceIn(0, image.width - 1)
                 val bitmapY = ((screenY - imageTop) / scale).toInt()
                     .coerceIn(0, image.height - 1)
-                val pixel = image.getPixel(bitmapX, bitmapY)
+                val pixel = image[bitmapX, bitmapY]
                 val surface = if (background.isDimmed())
                     ClockPalette.mix(pixel, Color.BLACK, .4f) else pixel
                 lightContrast = minOf(lightContrast, ClockPalette.contrast(light, surface))
@@ -1085,11 +1087,11 @@ object UltimateClockStyles {
                             shiftY: Float = 0f, shiftX: Float = 0f) {
                             if (fraction <= 0f) return
                             paint.alpha = (originalAlpha * fraction).toInt().coerceIn(0, 255)
-                            val save = canvas.save()
-                            canvas.translate(shiftX, shiftY)
-                            canvas.scale(1f, scaleY, center, pivot)
-                            canvas.drawText(value, center, baseline, paint)
-                            canvas.restoreToCount(save)
+                            canvas.withSave {
+                                canvas.translate(shiftX, shiftY)
+                                canvas.scale(1f, scaleY, center, pivot)
+                                canvas.drawText(value, center, baseline, paint)
+                            }
                         }
                         when (transition) {
                             ClockState.TimeTransition.SLIDE_UP,

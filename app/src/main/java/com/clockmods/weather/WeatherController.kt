@@ -93,7 +93,7 @@ class WeatherController @JvmOverloads constructor(context: Context, private val 
     private fun isManualLocation() = preferences.getWeatherLocationMode() == ClockPreferences.WEATHER_LOCATION_MANUAL
     private fun isDetailedRequired() = detailedOverride ?: preferences.isWeatherDetailed()
     private fun schedule(delay: Long) { val now = System.currentTimeMillis(); handler.removeCallbacksAndMessages(null); handler.postDelayed({ refreshNow() }, maxOf(1L, minOf(delay, WeatherDay.nextMidnight(now, preferences.getTimeZoneId()) - now))) }
-    private fun hasLocationPermission() = android.os.Build.VERSION.SDK_INT < 23 || context.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED || context.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+    private fun hasLocationPermission() = context.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED || context.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
     private fun removeLocationListener() { locationTimeout?.let { handler.removeCallbacks(it) }; locationTimeout = null; locationListener?.let { try { locationManager?.removeUpdates(it) } catch (_: SecurityException) {} }; locationListener = null }
     private fun msg(resId: Int): String = LocaleManager.wrap(context)!!.getString(resId)
     private fun msg(resId: Int, vararg args: Any): String = LocaleManager.wrap(context)!!.getString(resId, *args)

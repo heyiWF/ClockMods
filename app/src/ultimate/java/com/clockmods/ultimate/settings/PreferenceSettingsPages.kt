@@ -1,5 +1,6 @@
 package com.clockmods.ultimate.settings
 
+import androidx.core.content.edit
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -1382,7 +1383,7 @@ internal fun ChimeSettingsPage(modifier: Modifier, generation: Int) {
             keys.forEachIndexed { index, key ->
                 var checked by remember(generation) { mutableStateOf(com.clockmods.pro.alarm.AlarmPreferences.enabled(context, key)) }
                 SettingSwitch(stringResource(titles[index]), checked, stringResource(summaries[index])) { value ->
-                    checked = value; com.clockmods.pro.alarm.AlarmPreferences.settings(context).edit().putBoolean(key, value).apply()
+                    checked = value; com.clockmods.pro.alarm.AlarmPreferences.settings(context).edit { putBoolean(key, value) }
                 }
             }
             SettingSwitch(
@@ -1391,8 +1392,9 @@ internal fun ChimeSettingsPage(modifier: Modifier, generation: Int) {
                 stringResource(R.string.alarm_volume_ramp_summary),
             ) { value ->
                 volumeRamp = value
-                com.clockmods.pro.alarm.AlarmPreferences.settings(context).edit()
-                    .putBoolean(com.clockmods.pro.alarm.AlarmPreferences.VOLUME_RAMP, value).apply()
+                com.clockmods.pro.alarm.AlarmPreferences.settings(context).edit {
+                    putBoolean(com.clockmods.pro.alarm.AlarmPreferences.VOLUME_RAMP, value)
+                }
             }
             Column(
                 Modifier.fillMaxWidth()
@@ -1599,7 +1601,7 @@ internal fun SystemSettingsPage(
             SettingSwitch(stringResource(R.string.timing_keep_screen_on), keepScreenOn,
                 stringResource(R.string.timing_keep_screen_on_summary)) { enabled ->
                 keepScreenOn = enabled
-                screenSettings.edit().putBoolean(timingKey, enabled).apply()
+                screenSettings.edit { putBoolean(timingKey, enabled) }
             }
         }
         SettingSection(R.string.ultimate_orientation_section) {

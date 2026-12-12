@@ -65,7 +65,7 @@ private val countdownPresetMinutes = listOf(5, 10, 15, 20, 30, 60)
 internal fun CountdownScreen(modifier: Modifier) {
     val context = LocalContext.current
     val store = remember(context) { CountdownTimers(context) }
-    var timers by remember(store) { mutableStateOf(store.all()) }
+    var timers by remember(store) { mutableStateOf(store.all().toList()) }
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     var adding by rememberSaveable { mutableStateOf(false) }
     var renaming by rememberSaveable { mutableStateOf<String?>(null) }
@@ -73,12 +73,12 @@ internal fun CountdownScreen(modifier: Modifier) {
     DisposableEffect(store) {
         val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
             if (key == null || key.startsWith("countdown")) {
-                timers = store.all()
+                timers = store.all().toList()
                 now = System.currentTimeMillis()
             }
         }
         store.preferences.registerOnSharedPreferenceChangeListener(listener)
-        timers = store.all()
+        timers = store.all().toList()
         onDispose { store.preferences.unregisterOnSharedPreferenceChangeListener(listener) }
     }
     val lifecycle = LocalLifecycleOwner.current.lifecycle

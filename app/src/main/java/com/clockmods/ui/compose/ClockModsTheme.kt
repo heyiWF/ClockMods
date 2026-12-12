@@ -1,6 +1,5 @@
 package com.clockmods.ui.compose
 
-import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
@@ -48,9 +47,9 @@ fun ClockModsTheme(
 ) {
     val context = LocalContext.current
     val colors = when {
-        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && darkTheme ->
+        dynamicColor && darkTheme ->
             dynamicDarkColorScheme(context)
-        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ->
+        dynamicColor ->
             dynamicLightColorScheme(context)
         darkTheme -> ClockDarkColors
         else -> ClockLightColors

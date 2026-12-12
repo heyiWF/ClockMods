@@ -55,7 +55,7 @@
                 android:autoSizeMaxTextSize="50sp" />
 
         </LinearLayout>
-        <LinearLayout
+        <LinearLayout android:baselineAligned="false"
             android:layout_width="match_parent"
             android:layout_height="46dp"
             android:orientation="horizontal"

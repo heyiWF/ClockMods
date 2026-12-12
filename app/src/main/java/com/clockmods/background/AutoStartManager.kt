@@ -7,7 +7,6 @@ import android.content.Context
 import android.content.ContextWrapper
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.os.Build
 import android.provider.Settings
 
 /** Drives the launcher-disguise entry point used for boot auto-start. */
@@ -36,14 +35,7 @@ object AutoStartManager {
     @JvmStatic
     fun requestHomeRole(context: Context) {
         try {
-            var intent: Intent? = null
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                intent = HomeRoleRequester.createRequestIntent(context)
-            }
-            if (intent == null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-                intent = Intent(Settings.ACTION_HOME_SETTINGS)
-            }
-            intent ?: return
+            val intent = HomeRoleRequester.createRequestIntent(context) ?: Intent(Settings.ACTION_HOME_SETTINGS)
             val activity = findActivity(context)
             if (activity != null) {
                 activity.startActivity(intent)
@@ -67,7 +59,6 @@ object AutoStartManager {
 
     private object HomeRoleRequester {
         fun createRequestIntent(context: Context): Intent? {
-            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return null
             val roleManager = context.getSystemService(Context.ROLE_SERVICE) as? RoleManager
                 ?: return null
             if (!roleManager.isRoleAvailable(RoleManager.ROLE_HOME) ||
