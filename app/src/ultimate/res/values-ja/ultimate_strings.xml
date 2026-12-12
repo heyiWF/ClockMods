@@ -241,13 +241,17 @@
     <string name="ultimate_world_clock_enabled">世界時計を表示</string>
     <string name="ultimate_world_clock_summary">対応する時計テーマに都市の時刻を表示</string>
     <string name="ultimate_world_clock_manage">都市を管理</string>
-    <string name="ultimate_world_clock_count">%1$d都市を選択中</string>
+    <plurals name="ultimate_world_clock_count">
+        <item quantity="other">%1$d都市を選択中</item>
+    </plurals>
     <string name="ultimate_world_clock_title">世界時計</string>
     <string name="ultimate_world_clock_dialog_summary">都市や国を検索して、6都市まで選択できます</string>
     <string name="ultimate_world_clock_counter">%1$d / 6</string>
     <string name="ultimate_world_clock_close">世界時計を閉じる</string>
     <string name="ultimate_world_clock_search_hint">都市、国、タイムゾーンを検索</string>
-    <string name="ultimate_world_clock_selected">%1$d都市を選択中</string>
+    <plurals name="ultimate_world_clock_selected">
+        <item quantity="other">%1$d都市を選択中</item>
+    </plurals>
     <string name="ultimate_world_clock_results">選択できる都市</string>
     <string name="ultimate_world_clock_add">都市を追加</string>
     <string name="ultimate_world_clock_remove">都市を削除</string>

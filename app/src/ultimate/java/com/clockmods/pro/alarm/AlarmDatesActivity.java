@@ -22,7 +22,7 @@ public final class AlarmDatesActivity extends AlarmUi {
     private Set<LocalDate> dates() { return exclusions ? draft.excludedDates : draft.extraDates; }
     private void render() {
         screen(exclusions ? R.string.alarm_excluded_dates : R.string.alarm_extra_dates, this::returnDraft);
-        TextView count = text(getString(R.string.alarm_date_count, dates().size()), 28); body.addView(count); space(16);
+        TextView count = text(getResources().getQuantityString(R.plurals.alarm_date_count, dates().size(), dates().size()), 28); body.addView(count); space(16);
         MaterialCardView card = card(); LinearLayout panel = new LinearLayout(this); panel.setOrientation(LinearLayout.VERTICAL); panel.setPadding(dp(12), dp(8), dp(12), dp(16)); card.addView(panel);
         Locale locale = com.clockmods.LocaleManager.resolveLocale(this);
         LinearLayout nav = new LinearLayout(this); nav.setGravity(Gravity.CENTER_VERTICAL);

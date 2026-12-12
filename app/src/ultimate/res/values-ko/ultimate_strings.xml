@@ -241,13 +241,17 @@
     <string name="ultimate_world_clock_enabled">세계 시계 표시</string>
     <string name="ultimate_world_clock_summary">지원하는 시계 테마에 도시별 시간 표시</string>
     <string name="ultimate_world_clock_manage">도시 관리</string>
-    <string name="ultimate_world_clock_count">도시 %1$d개 선택됨</string>
+    <plurals name="ultimate_world_clock_count">
+        <item quantity="other">도시 %1$d개 선택됨</item>
+    </plurals>
     <string name="ultimate_world_clock_title">세계 시계</string>
     <string name="ultimate_world_clock_dialog_summary">도시나 국가를 검색하여 최대 6개까지 선택하세요</string>
     <string name="ultimate_world_clock_counter">%1$d / 6</string>
     <string name="ultimate_world_clock_close">세계 시계 닫기</string>
     <string name="ultimate_world_clock_search_hint">도시, 국가 또는 시간대 검색</string>
-    <string name="ultimate_world_clock_selected">도시 %1$d개 선택됨</string>
+    <plurals name="ultimate_world_clock_selected">
+        <item quantity="other">도시 %1$d개 선택됨</item>
+    </plurals>
     <string name="ultimate_world_clock_results">선택 가능한 도시</string>
     <string name="ultimate_world_clock_add">도시 추가</string>
     <string name="ultimate_world_clock_remove">도시 삭제</string>

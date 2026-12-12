@@ -252,13 +252,19 @@
     <string name="ultimate_world_clock_enabled">Show world clocks</string>
     <string name="ultimate_world_clock_summary">Show city times on migrated clock themes</string>
     <string name="ultimate_world_clock_manage">Manage cities</string>
-    <string name="ultimate_world_clock_count">%1$d cities selected</string>
+    <plurals name="ultimate_world_clock_count">
+        <item quantity="one">%1$d city selected</item>
+        <item quantity="other">%1$d cities selected</item>
+    </plurals>
     <string name="ultimate_world_clock_title">World clocks</string>
     <string name="ultimate_world_clock_dialog_summary">Search for a city or country, up to 6</string>
     <string name="ultimate_world_clock_counter">%1$d / 6</string>
     <string name="ultimate_world_clock_close">Close world clocks</string>
     <string name="ultimate_world_clock_search_hint">Search cities, countries, or time zones</string>
-    <string name="ultimate_world_clock_selected">%1$d cities selected</string>
+    <plurals name="ultimate_world_clock_selected">
+        <item quantity="one">%1$d city selected</item>
+        <item quantity="other">%1$d cities selected</item>
+    </plurals>
     <string name="ultimate_world_clock_results">Available cities</string>
     <string name="ultimate_world_clock_add">Add city</string>
     <string name="ultimate_world_clock_remove">Remove city</string>

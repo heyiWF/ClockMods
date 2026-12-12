@@ -261,7 +261,7 @@ public final class CalendarManagerActivity extends AppCompatActivity {
             boolean subscribed = model.syncEnabled(file);
             title.setText(file.title);
             name.setText(file.name);
-            count.setText(getString(R.string.calendar_import_count, file.eventCount,
+            count.setText(getResources().getQuantityString(R.plurals.calendar_import_count, file.eventCount, file.eventCount,
                     android.text.format.Formatter.formatShortFileSize(CalendarManagerActivity.this, file.bytes)));
             error.setVisibility(UserCalendarStore.get(CalendarManagerActivity.this).error(file.id) != null ? View.VISIBLE : View.GONE);
             if (enabled.isChecked() != available) enabled.setChecked(available);

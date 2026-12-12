@@ -21,7 +21,7 @@ public final class AlarmShiftActivity extends AlarmUi {
             boolean active = false; for (int i = 0; i < draft.cycleLength; i++) active |= draft.cycleMinutes[i] >= 0;
             if (!active) { Toast.makeText(this, R.string.alarm_shift_empty, Toast.LENGTH_LONG).show(); return; } returnDraft();
         });
-        row(R.string.alarm_cycle_length, getString(R.string.alarm_days, draft.cycleLength), () -> {
+        row(R.string.alarm_cycle_length, getResources().getQuantityString(R.plurals.alarm_days, draft.cycleLength, draft.cycleLength), () -> {
             NumberPicker picker = new NumberPicker(this); picker.setMinValue(2); picker.setMaxValue(62); picker.setValue(draft.cycleLength);
             show(new MaterialAlertDialogBuilder(this).setTitle(R.string.alarm_cycle_length).setView(picker)
                 .setPositiveButton(R.string.apply, (dialog, which) -> { draft.cycleLength = picker.getValue(); render(); }).setNegativeButton(R.string.cancel, null).create());

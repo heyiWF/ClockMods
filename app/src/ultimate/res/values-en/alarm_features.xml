@@ -12,7 +12,10 @@
     <string name="alarm_shift">Shift cycle</string>
     <string name="alarm_cycle_length">Cycle length</string>
     <string name="alarm_cycle_start">Cycle start date</string>
-    <string name="alarm_days">%1$d days</string>
+    <plurals name="alarm_days">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
     <string name="alarm_cycle_day">Day %1$d</string>
     <string name="alarm_today">Today</string>
     <string name="alarm_rest_day">Rest day — no alarm</string>
@@ -21,7 +24,10 @@
     <string name="alarm_extra_dates">Additional alarm dates</string>
     <string name="alarm_excluded_dates">Skipped dates</string>
     <string name="alarm_dates_help">Select dates across months. Additional dates add occurrences; skipped dates always take priority. Apply to save.</string>
-    <string name="alarm_date_count">%1$d dates selected</string>
+    <plurals name="alarm_date_count">
+        <item quantity="one">%1$d date selected</item>
+        <item quantity="other">%1$d dates selected</item>
+    </plurals>
     <string name="alarm_previous_month">Previous month</string>
     <string name="alarm_next_month">Next month</string>
     <string name="alarm_selected">Selected</string>
@@ -40,7 +46,10 @@
     <string name="alarm_choose_days">Choose at least one day</string>
     <string name="alarm_no_next">No upcoming alarm date. Check the repeat rule and selected dates.</string>
     <string name="alarm_holiday_coverage">Statutory holidays and adjusted workdays use published 2025–2027 schedules. Unpublished years are not inferred.</string>
-    <string name="alarm_queue_count">%1$d alarms waiting</string>
+    <plurals name="alarm_queue_count">
+        <item quantity="one">%1$d alarm waiting</item>
+        <item quantity="other">%1$d alarms waiting</item>
+    </plurals>
     <string name="alarm_exact_access_required">Allow exact alarms for on-time alerts</string>
     <string name="alarm_full_screen_access_required">Allow full-screen alerts to show alarms on the lock screen</string>
     <string name="alarm_notification_access_required">Allow alarm notifications to view and dismiss alerts</string>

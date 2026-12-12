@@ -17,7 +17,9 @@
     <string name="calendar_import_delete_confirm">删除“%1$s”及其所有导入日程？手动添加的日程会保留。</string>
     <string name="calendar_import_deleted">已删除日历文件及其日程。</string>
     <string name="calendar_import_delete_failed">删除失败，请重试。</string>
-    <string name="calendar_import_count">%1$d 个日程 · %2$s</string>
+    <plurals name="calendar_import_count">
+        <item quantity="other">%1$d 个日程 · %2$s</item>
+    </plurals>
     <string name="calendar_import_source">来源：%1$s</string>
     <string name="calendar_import_untitled">未命名日程</string>
     <string name="calendar_import_query_error">部分日期的日程无法展开。请检查重复规则或重新导入。</string>

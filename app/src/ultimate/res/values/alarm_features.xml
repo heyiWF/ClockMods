@@ -12,7 +12,9 @@
     <string name="alarm_shift">轮班制</string>
     <string name="alarm_cycle_length">轮班周期</string>
     <string name="alarm_cycle_start">轮班开始日</string>
-    <string name="alarm_days">%1$d 天</string>
+    <plurals name="alarm_days">
+        <item quantity="other">%1$d 天</item>
+    </plurals>
     <string name="alarm_cycle_day">第 %1$d 天</string>
     <string name="alarm_today">今天</string>
     <string name="alarm_rest_day">休息，不响铃</string>
@@ -21,7 +23,9 @@
     <string name="alarm_extra_dates">预定启用日期</string>
     <string name="alarm_excluded_dates">暂时禁用日期</string>
     <string name="alarm_dates_help">可跨月选择多个日期。预定启用日期增加响铃；暂时禁用日期优先跳过。保存后生效。</string>
-    <string name="alarm_date_count">已选 %1$d 个日期</string>
+    <plurals name="alarm_date_count">
+        <item quantity="other">已选 %1$d 个日期</item>
+    </plurals>
     <string name="alarm_previous_month">上个月</string>
     <string name="alarm_next_month">下个月</string>
     <string name="alarm_selected">已选择</string>
@@ -40,7 +44,9 @@
     <string name="alarm_choose_days">请至少选择一天</string>
     <string name="alarm_no_next">没有可用的未来响铃日期，请检查重复规则或已选日期</string>
     <string name="alarm_holiday_coverage">法定节假日和调休工作日使用已发布的 2025–2027 年安排；未发布年份不会推测排班。</string>
-    <string name="alarm_queue_count">共有 %1$d 个闹钟等待处理</string>
+    <plurals name="alarm_queue_count">
+        <item quantity="other">共有 %1$d 个闹钟等待处理</item>
+    </plurals>
     <string name="alarm_exact_access_required">允许精确闹钟，以便准时响铃</string>
     <string name="alarm_full_screen_access_required">允许全屏提醒，以显示锁屏闹钟</string>
     <string name="alarm_notification_access_required">允许闹钟通知，以便查看和停止响铃</string>

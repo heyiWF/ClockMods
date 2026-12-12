@@ -1356,6 +1356,10 @@ public class UltimateSettingsActivity extends AppCompatActivity {
         return scrollable(body);
     }
 
+    private String worldClockCount(int count) {
+        return getResources().getQuantityString(R.plurals.ultimate_world_clock_count, count, count);
+    }
+
     private void addWorldClockSettings(LinearLayout body) {
         addSectionLabel(body, R.string.ultimate_world_clock_section, 22);
         WorldClockRepository worldRepository = new WorldClockRepository(this);
@@ -1365,8 +1369,7 @@ public class UltimateSettingsActivity extends AppCompatActivity {
                     worldRepository.setEnabled(enabled);
                     if (enabled && worldRepository.getSelected().isEmpty()) {
                         worldRepository.save(WorldClockCatalog.defaults());
-                        CharSequence summary = getString(R.string.ultimate_world_clock_count,
-                                worldRepository.getSelected().size());
+                        CharSequence summary = worldClockCount(worldRepository.getSelected().size());
                         count[0].setText(summary);
                         View row = (View) count[0].getParent().getParent();
                         row.setContentDescription(getString(R.string.ultimate_world_clock_manage) + ", " + summary);
@@ -1374,7 +1377,7 @@ public class UltimateSettingsActivity extends AppCompatActivity {
                     markChanged("world_clock_enabled");
                 });
         addActionRow(body, getString(R.string.ultimate_world_clock_manage),
-                getString(R.string.ultimate_world_clock_count, worldRepository.getSelected().size()),
+                worldClockCount(worldRepository.getSelected().size()),
                 R.drawable.ultimate_ic_chevron_right, this::showWorldClockDialog, count);
     }
 
@@ -1467,8 +1470,7 @@ public class UltimateSettingsActivity extends AppCompatActivity {
             list.removeAllViews();
             counter.setText(getString(R.string.ultimate_world_clock_counter, draft.size()));
             String query = search.getText() == null ? "" : search.getText().toString().trim();
-            TextView selectedTitle = label(getString(R.string.ultimate_world_clock_selected,
-                    draft.size()), 14, true);
+            TextView selectedTitle = label(getResources().getQuantityString(R.plurals.ultimate_world_clock_selected, draft.size(), draft.size()), 14, true);
             list.addView(selectedTitle, bottomMargin(wrapParams(), dp(8)));
             if (draft.isEmpty()) {
                 TextView empty = label(R.string.ultimate_world_clock_empty, 14, false);

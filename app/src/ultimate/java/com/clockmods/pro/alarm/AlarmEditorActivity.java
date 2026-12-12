@@ -75,12 +75,12 @@ public final class AlarmEditorActivity extends AlarmUi {
             row(R.string.alarm_big_days, AlarmLabels.weekdays(this, draft.bigWeekDays), () -> weekPicker(true));
             row(R.string.alarm_small_days, AlarmLabels.weekdays(this, draft.smallWeekDays), () -> weekPicker(false));
         }
-        if (draft.repeat == AlarmSpec.Repeat.SHIFT) row(R.string.alarm_shift, getString(R.string.alarm_days, draft.cycleLength), () -> openChild("shift"));
+        if (draft.repeat == AlarmSpec.Repeat.SHIFT) row(R.string.alarm_shift, getResources().getQuantityString(R.plurals.alarm_days, draft.cycleLength, draft.cycleLength), () -> openChild("shift"));
         if (draft.repeat == AlarmSpec.Repeat.HOLIDAYS || draft.repeat == AlarmSpec.Repeat.WORKDAYS)
             body.addView(text(getString(R.string.alarm_holiday_coverage), 14));
         space(12);
-        row(R.string.alarm_extra_dates, getString(R.string.alarm_date_count, draft.extraDates.size()), () -> openChild("extra"));
-        row(R.string.alarm_excluded_dates, getString(R.string.alarm_date_count, draft.excludedDates.size()), () -> openChild("excluded"));
+        row(R.string.alarm_extra_dates, getResources().getQuantityString(R.plurals.alarm_date_count, draft.extraDates.size(), draft.extraDates.size()), () -> openChild("extra"));
+        row(R.string.alarm_excluded_dates, getResources().getQuantityString(R.plurals.alarm_date_count, draft.excludedDates.size(), draft.excludedDates.size()), () -> openChild("excluded"));
         space(12);
         row(R.string.alarm_label, draft.label, () -> {
             com.google.android.material.textfield.TextInputLayout field = new com.google.android.material.textfield.TextInputLayout(this);

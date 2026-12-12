@@ -253,13 +253,17 @@
     <string name="ultimate_world_clock_enabled">显示世界时钟</string>
     <string name="ultimate_world_clock_summary">在迁移主题底部显示城市时间</string>
     <string name="ultimate_world_clock_manage">管理城市</string>
-    <string name="ultimate_world_clock_count">已选择 %1$d 个城市</string>
+    <plurals name="ultimate_world_clock_count">
+        <item quantity="other">已选择 %1$d 个城市</item>
+    </plurals>
     <string name="ultimate_world_clock_title">世界时钟</string>
     <string name="ultimate_world_clock_dialog_summary">搜索城市或国家，最多选择 6 个</string>
     <string name="ultimate_world_clock_counter">%1$d / 6</string>
     <string name="ultimate_world_clock_close">关闭世界时钟</string>
     <string name="ultimate_world_clock_search_hint">搜索城市、国家或时区</string>
-    <string name="ultimate_world_clock_selected">已选择 %1$d 个城市</string>
+    <plurals name="ultimate_world_clock_selected">
+        <item quantity="other">已选择 %1$d 个城市</item>
+    </plurals>
     <string name="ultimate_world_clock_results">可添加城市</string>
     <string name="ultimate_world_clock_add">添加城市</string>
     <string name="ultimate_world_clock_remove">删除城市</string>

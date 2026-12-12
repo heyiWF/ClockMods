@@ -4,190 +4,182 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@drawable/widget_card_bg_night"
-    android:orientation="vertical"
+    android:orientation="horizontal"
+    android:baselineAligned="false"
+    android:gravity="center_vertical"
     android:paddingStart="8dp"
     android:paddingEnd="8dp"
     android:paddingTop="2dp"
     android:paddingBottom="2dp">
 
-    <LinearLayout android:baselineAligned="false"
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:orientation="horizontal"
-        android:gravity="center_vertical"
-        android:layout_weight="1">
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1"
+        android:orientation="vertical"
+        android:gravity="center"
+        android:layout_marginHorizontal="1dp">
 
-        <LinearLayout
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
+        <TextView style="@style/Widget.WeatherCard.ForecastLocation"
+            android:layout_width="match_parent"
+            android:layout_height="14dp"
+            android:id="@+id/widget_card_day_date_0"
+            android:text="@string/widget_card_example_location" />
+        <ImageView
+            android:id="@+id/widget_card_day_icon_0"
+            android:layout_width="24dp"
+            android:layout_height="0dp"
             android:layout_weight="1"
-            android:orientation="vertical"
-            android:gravity="center"
-            android:layout_marginHorizontal="1dp">
-
-            <TextView style="@style/Widget.WeatherCard.ForecastLocation"
-                android:layout_width="match_parent"
-                android:layout_height="14dp"
-                android:id="@+id/widget_card_day_date_0"
-                android:text="@string/widget_card_example_location" />
-            <ImageView
-                android:id="@+id/widget_card_day_icon_0"
-                android:layout_width="24dp"
-                android:layout_height="0dp"
-                android:layout_weight="1"
-                android:layout_gravity="center_horizontal"
-                android:scaleType="fitCenter"
-                android:src="@drawable/widget_card_partly_cloudy"
-                android:importantForAccessibility="no" />
-            <TextView style="@style/Widget.WeatherCard.Condition"
-                android:id="@+id/widget_card_day_condition_0"
-                android:layout_width="match_parent"
-                android:layout_height="12dp"
-                android:text="@string/widget_card_example_condition" />
-            <TextView style="@style/Widget.WeatherCard.ForecastRange"
-                android:layout_width="match_parent"
-                android:layout_height="12dp"
-                android:id="@+id/widget_card_day_range_0"
-                android:text="@string/widget_card_example_range" />
-
-        </LinearLayout>
-        <LinearLayout
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:orientation="vertical"
-            android:gravity="center"
-            android:layout_marginHorizontal="1dp">
-
-            <TextView style="@style/Widget.WeatherCard.ForecastHeading"
-                android:layout_width="match_parent"
-                android:layout_height="14dp"
-                android:id="@+id/widget_card_day_date_1"
-                android:text="@string/widget_card_example_day_1" />
-            <ImageView
-                android:id="@+id/widget_card_day_icon_1"
-                android:layout_width="24dp"
-                android:layout_height="0dp"
-                android:layout_weight="1"
-                android:layout_gravity="center_horizontal"
-                android:scaleType="fitCenter"
-                android:src="@drawable/widget_card_sunny"
-                android:importantForAccessibility="no" />
-            <TextView style="@style/Widget.WeatherCard.Condition"
-                android:id="@+id/widget_card_day_condition_1"
-                android:layout_width="match_parent"
-                android:layout_height="12dp"
-                android:text="@string/widget_card_example_condition" />
-            <TextView style="@style/Widget.WeatherCard.ForecastRange"
-                android:layout_width="match_parent"
-                android:layout_height="12dp"
-                android:id="@+id/widget_card_day_range_1"
-                android:text="@string/widget_card_example_range" />
-
-        </LinearLayout>
-        <LinearLayout
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:orientation="vertical"
-            android:gravity="center"
-            android:layout_marginHorizontal="1dp">
-
-            <TextView style="@style/Widget.WeatherCard.ForecastHeading"
-                android:layout_width="match_parent"
-                android:layout_height="14dp"
-                android:id="@+id/widget_card_day_date_2"
-                android:text="@string/widget_card_example_day_2" />
-            <ImageView
-                android:id="@+id/widget_card_day_icon_2"
-                android:layout_width="24dp"
-                android:layout_height="0dp"
-                android:layout_weight="1"
-                android:layout_gravity="center_horizontal"
-                android:scaleType="fitCenter"
-                android:src="@drawable/widget_card_partly_cloudy"
-                android:importantForAccessibility="no" />
-            <TextView style="@style/Widget.WeatherCard.Condition"
-                android:id="@+id/widget_card_day_condition_2"
-                android:layout_width="match_parent"
-                android:layout_height="12dp"
-                android:text="@string/widget_card_example_condition" />
-            <TextView style="@style/Widget.WeatherCard.ForecastRange"
-                android:layout_width="match_parent"
-                android:layout_height="12dp"
-                android:id="@+id/widget_card_day_range_2"
-                android:text="@string/widget_card_example_range" />
-
-        </LinearLayout>
-        <LinearLayout
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:orientation="vertical"
-            android:gravity="center"
-            android:layout_marginHorizontal="1dp">
-
-            <TextView style="@style/Widget.WeatherCard.ForecastHeading"
-                android:layout_width="match_parent"
-                android:layout_height="14dp"
-                android:id="@+id/widget_card_day_date_3"
-                android:text="@string/widget_card_example_day_3" />
-            <ImageView
-                android:id="@+id/widget_card_day_icon_3"
-                android:layout_width="24dp"
-                android:layout_height="0dp"
-                android:layout_weight="1"
-                android:layout_gravity="center_horizontal"
-                android:scaleType="fitCenter"
-                android:src="@drawable/widget_card_sunny"
-                android:importantForAccessibility="no" />
-            <TextView style="@style/Widget.WeatherCard.Condition"
-                android:id="@+id/widget_card_day_condition_3"
-                android:layout_width="match_parent"
-                android:layout_height="12dp"
-                android:text="@string/widget_card_example_condition" />
-            <TextView style="@style/Widget.WeatherCard.ForecastRange"
-                android:layout_width="match_parent"
-                android:layout_height="12dp"
-                android:id="@+id/widget_card_day_range_3"
-                android:text="@string/widget_card_example_range" />
-
-        </LinearLayout>
-        <LinearLayout
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:orientation="vertical"
-            android:gravity="center"
-            android:layout_marginHorizontal="1dp">
-
-            <TextView style="@style/Widget.WeatherCard.ForecastHeading"
-                android:layout_width="match_parent"
-                android:layout_height="14dp"
-                android:id="@+id/widget_card_day_date_4"
-                android:text="@string/widget_card_example_day_4" />
-            <ImageView
-                android:id="@+id/widget_card_day_icon_4"
-                android:layout_width="24dp"
-                android:layout_height="0dp"
-                android:layout_weight="1"
-                android:layout_gravity="center_horizontal"
-                android:scaleType="fitCenter"
-                android:src="@drawable/widget_card_partly_cloudy"
-                android:importantForAccessibility="no" />
-            <TextView style="@style/Widget.WeatherCard.Condition"
-                android:id="@+id/widget_card_day_condition_4"
-                android:layout_width="match_parent"
-                android:layout_height="12dp"
-                android:text="@string/widget_card_example_condition" />
-            <TextView style="@style/Widget.WeatherCard.ForecastRange"
-                android:layout_width="match_parent"
-                android:layout_height="12dp"
-                android:id="@+id/widget_card_day_range_4"
-                android:text="@string/widget_card_example_range" />
-
-        </LinearLayout>
+            android:layout_gravity="center_horizontal"
+            android:scaleType="fitCenter"
+            android:src="@drawable/widget_card_partly_cloudy"
+            android:importantForAccessibility="no" />
+        <TextView style="@style/Widget.WeatherCard.Condition"
+            android:id="@+id/widget_card_day_condition_0"
+            android:layout_width="match_parent"
+            android:layout_height="12dp"
+            android:text="@string/widget_card_example_condition" />
+        <TextView style="@style/Widget.WeatherCard.ForecastRange"
+            android:layout_width="match_parent"
+            android:layout_height="12dp"
+            android:id="@+id/widget_card_day_range_0"
+            android:text="@string/widget_card_example_range" />
 
     </LinearLayout>
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1"
+        android:orientation="vertical"
+        android:gravity="center"
+        android:layout_marginHorizontal="1dp">
 
+        <TextView style="@style/Widget.WeatherCard.ForecastHeading"
+            android:layout_width="match_parent"
+            android:layout_height="14dp"
+            android:id="@+id/widget_card_day_date_1"
+            android:text="@string/widget_card_example_day_1" />
+        <ImageView
+            android:id="@+id/widget_card_day_icon_1"
+            android:layout_width="24dp"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:layout_gravity="center_horizontal"
+            android:scaleType="fitCenter"
+            android:src="@drawable/widget_card_sunny"
+            android:importantForAccessibility="no" />
+        <TextView style="@style/Widget.WeatherCard.Condition"
+            android:id="@+id/widget_card_day_condition_1"
+            android:layout_width="match_parent"
+            android:layout_height="12dp"
+            android:text="@string/widget_card_example_condition" />
+        <TextView style="@style/Widget.WeatherCard.ForecastRange"
+            android:layout_width="match_parent"
+            android:layout_height="12dp"
+            android:id="@+id/widget_card_day_range_1"
+            android:text="@string/widget_card_example_range" />
+
+    </LinearLayout>
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1"
+        android:orientation="vertical"
+        android:gravity="center"
+        android:layout_marginHorizontal="1dp">
+
+        <TextView style="@style/Widget.WeatherCard.ForecastHeading"
+            android:layout_width="match_parent"
+            android:layout_height="14dp"
+            android:id="@+id/widget_card_day_date_2"
+            android:text="@string/widget_card_example_day_2" />
+        <ImageView
+            android:id="@+id/widget_card_day_icon_2"
+            android:layout_width="24dp"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:layout_gravity="center_horizontal"
+            android:scaleType="fitCenter"
+            android:src="@drawable/widget_card_partly_cloudy"
+            android:importantForAccessibility="no" />
+        <TextView style="@style/Widget.WeatherCard.Condition"
+            android:id="@+id/widget_card_day_condition_2"
+            android:layout_width="match_parent"
+            android:layout_height="12dp"
+            android:text="@string/widget_card_example_condition" />
+        <TextView style="@style/Widget.WeatherCard.ForecastRange"
+            android:layout_width="match_parent"
+            android:layout_height="12dp"
+            android:id="@+id/widget_card_day_range_2"
+            android:text="@string/widget_card_example_range" />
+
+    </LinearLayout>
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1"
+        android:orientation="vertical"
+        android:gravity="center"
+        android:layout_marginHorizontal="1dp">
+
+        <TextView style="@style/Widget.WeatherCard.ForecastHeading"
+            android:layout_width="match_parent"
+            android:layout_height="14dp"
+            android:id="@+id/widget_card_day_date_3"
+            android:text="@string/widget_card_example_day_3" />
+        <ImageView
+            android:id="@+id/widget_card_day_icon_3"
+            android:layout_width="24dp"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:layout_gravity="center_horizontal"
+            android:scaleType="fitCenter"
+            android:src="@drawable/widget_card_sunny"
+            android:importantForAccessibility="no" />
+        <TextView style="@style/Widget.WeatherCard.Condition"
+            android:id="@+id/widget_card_day_condition_3"
+            android:layout_width="match_parent"
+            android:layout_height="12dp"
+            android:text="@string/widget_card_example_condition" />
+        <TextView style="@style/Widget.WeatherCard.ForecastRange"
+            android:layout_width="match_parent"
+            android:layout_height="12dp"
+            android:id="@+id/widget_card_day_range_3"
+            android:text="@string/widget_card_example_range" />
+
+    </LinearLayout>
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1"
+        android:orientation="vertical"
+        android:gravity="center"
+        android:layout_marginHorizontal="1dp">
+
+        <TextView style="@style/Widget.WeatherCard.ForecastHeading"
+            android:layout_width="match_parent"
+            android:layout_height="14dp"
+            android:id="@+id/widget_card_day_date_4"
+            android:text="@string/widget_card_example_day_4" />
+        <ImageView
+            android:id="@+id/widget_card_day_icon_4"
+            android:layout_width="24dp"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:layout_gravity="center_horizontal"
+            android:scaleType="fitCenter"
+            android:src="@drawable/widget_card_partly_cloudy"
+            android:importantForAccessibility="no" />
+        <TextView style="@style/Widget.WeatherCard.Condition"
+            android:id="@+id/widget_card_day_condition_4"
+            android:layout_width="match_parent"
+            android:layout_height="12dp"
+            android:text="@string/widget_card_example_condition" />
+        <TextView style="@style/Widget.WeatherCard.ForecastRange"
+            android:layout_width="match_parent"
+            android:layout_height="12dp"
+            android:id="@+id/widget_card_day_range_4"
+            android:text="@string/widget_card_example_range" />
+
+    </LinearLayout>
 </LinearLayout>

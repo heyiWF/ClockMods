@@ -17,7 +17,10 @@
     <string name="calendar_import_delete_confirm">Delete “%1$s” and all its imported events? Manually added events will be kept.</string>
     <string name="calendar_import_deleted">Calendar file and its events deleted.</string>
     <string name="calendar_import_delete_failed">Could not delete the file. Try again.</string>
-    <string name="calendar_import_count">%1$d events · %2$s</string>
+    <plurals name="calendar_import_count">
+        <item quantity="one">%1$d event · %2$s</item>
+        <item quantity="other">%1$d events · %2$s</item>
+    </plurals>
     <string name="calendar_import_source">Source: %1$s</string>
     <string name="calendar_import_untitled">Untitled event</string>
     <string name="calendar_import_query_error">Some dates could not be expanded. Check recurrence rules or import the file again.</string>
