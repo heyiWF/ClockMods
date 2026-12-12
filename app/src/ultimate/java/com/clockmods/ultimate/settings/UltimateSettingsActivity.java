@@ -1100,9 +1100,8 @@ public class UltimateSettingsActivity extends AppCompatActivity {
         back.setContentDescription(getString(R.string.ultimate_back_to_settings));
         back.setOnClickListener(v -> themeStoreDialog.dismiss());
         header.addView(back, new LinearLayout.LayoutParams(dp(56), dp(56)));
-        header.addView(label(R.string.theme_store, 22, false), wrapParams());
+        header.addView(label(R.string.theme_store, 22, false), new LinearLayout.LayoutParams(0, -2, 1f));
         if (!com.clockmods.BuildConfig.THEME_ORIGIN.isEmpty()) {
-            header.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1f));
             MaterialButton sync = new MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle);
             sync.setText(syncingThemes ? R.string.theme_sync_busy : R.string.theme_sync);
             sync.setEnabled(!syncingThemes);
