@@ -1,6 +1,8 @@
 # ClockMods Ultimate 主题目录
 
-两个 Ultimate 分支共用 [ClockMods-Backend](https://github.com/heyiWF/ClockMods-Backend) 的 /v1/catalog。构建时传入 `-Pthemes.baseUrl=https://themes.example.org`，末尾不加斜杠。未配置时不联网。进入商店或点击同步发起条件请求，304 复用本地目录。完整快照须先通过产品、版本、类型及渲染器校验，再用 AtomicFile 持久化并替换内存目录。
+两个 Ultimate 分支的默认构建和 CI 均未配置主题服务地址。主题库和商店使用本地数据，不显示同步按钮，也不请求主题目录。已缓存的主题样式和个人设置仍然可用。
+
+以后启用时，在构建命令中显式传入 `-Pthemes.baseUrl=https://themes.example.org/clockmods`（统一部署示例，末尾不加斜杠）。客户端只访问 [ClockMods-Backend](https://github.com/heyiWF/ClockMods-Backend) 的 HTTPS 接口，数据库和访问凭据留在服务端。进入商店或点击同步时向 `/v1/catalog` 发起条件请求，304 复用本地目录。完整快照须先通过产品、版本、类型及渲染器校验，再用 AtomicFile 持久化并替换内存目录。
 
 ## 发布规则
 

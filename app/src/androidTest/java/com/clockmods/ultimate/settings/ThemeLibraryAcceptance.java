@@ -132,6 +132,12 @@ public final class ThemeLibraryAcceptance extends Instrumentation {
             check(library.installed().size() == 1, "last theme retained");
             click("主题商店");
             check(findText("主题商店") != null, "store opens");
+            if (com.clockmods.BuildConfig.THEME_ORIGIN.isEmpty()) {
+                check(!com.clockmods.ultimate.themes.StoreThemes.refresh(), "offline refresh is a no-op");
+                check(find(root(), context.getString(R.string.theme_sync)) == null
+                        && find(root(), context.getString(R.string.theme_sync_busy)) == null,
+                        "no sync action without a configured endpoint");
+            }
             if (!com.clockmods.BuildConfig.THEME_ORIGIN.isEmpty()) {
                 AccessibilityNodeInfo sync = findText(context.getString(R.string.theme_sync));
                 Rect bounds = new Rect();

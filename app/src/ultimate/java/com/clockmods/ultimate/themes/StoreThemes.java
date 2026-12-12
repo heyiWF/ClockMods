@@ -162,6 +162,7 @@ public final class StoreThemes {
 
     /** Serialize the two stores. Publish a complete immutable snapshot only after disk commit. */
     public static synchronized boolean refresh() throws Exception {
+        if (BuildConfig.THEME_ORIGIN.isEmpty()) return false;
         awaitCache();
         ThemeFeed previous = current.feed;
         ThemeFeed next = ThemeFeed.fetch(BuildConfig.THEME_ORIGIN, PRODUCT, previous);
