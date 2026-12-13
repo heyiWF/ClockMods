@@ -21,4 +21,5 @@
     <string name="theme_sync_current">テーマは最新です</string>
     <string name="theme_sync_updated">テーマを更新しました</string>
     <string name="theme_sync_failed">同期できませんでした。ローカルのテーマは保持されます。</string>
+    <string name="studio_preview">プレビュー</string>
 </resources>

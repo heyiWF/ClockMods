@@ -2,3 +2,4 @@
 # regardless of the committer's core.autocrlf setting.
 gradlew      text eol=lf
 gradlew.bat  text eol=crlf
+app/src/*/assets/mods_studio/* text eol=lf

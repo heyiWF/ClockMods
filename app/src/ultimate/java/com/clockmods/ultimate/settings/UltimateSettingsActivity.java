@@ -1096,6 +1096,10 @@ public class UltimateSettingsActivity extends AppCompatActivity {
         back.setOnClickListener(v -> themeStoreDialog.dismiss());
         header.addView(back, new LinearLayout.LayoutParams(dp(56), dp(56)));
         header.addView(label(R.string.theme_store, 22, false), new LinearLayout.LayoutParams(0, -2, 1f));
+        MaterialButton preview = new MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle);
+        preview.setText(R.string.studio_preview);
+        preview.setOnClickListener(view -> org.mods.themes.StudioPreviewActivity.open(this, calendar ? "calendar" : "clock"));
+        header.addView(preview);
         if (!com.clockmods.BuildConfig.THEME_ORIGIN.isEmpty()) {
             MaterialButton sync = new MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle);
             sync.setText(syncingThemes ? R.string.theme_sync_busy : R.string.theme_sync);

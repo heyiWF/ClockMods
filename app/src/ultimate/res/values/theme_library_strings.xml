@@ -21,4 +21,5 @@
     <string name="theme_sync_current">主题已是最新</string>
     <string name="theme_sync_updated">主题已更新</string>
     <string name="theme_sync_failed">同步失败，已保留本地主题</string>
+    <string name="studio_preview">预览</string>
 </resources>
