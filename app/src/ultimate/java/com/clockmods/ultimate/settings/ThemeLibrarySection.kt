@@ -188,6 +188,11 @@ private fun ThemeStoreDialog(calendar: Boolean, library: ThemeLibrary, tab: Int,
                     IconButton(onClick = onClose) { Icon(Icons.AutoMirrored.Filled.ArrowBack,
                         stringResource(R.string.ultimate_back_to_settings)) }
                 }, actions = {
+                    TextButton(onClick = {
+                        org.mods.themes.StudioPreviewActivity.open(context, if (calendar) "calendar" else "clock")
+                    }, modifier = Modifier.testTag("studio-preview")) {
+                        Text(stringResource(R.string.studio_preview))
+                    }
                     if (online) TextButton(enabled = !syncing, onClick = { sync(true) }) {
                         Text(stringResource(if (syncing) R.string.theme_sync_busy else R.string.theme_sync))
                     }
