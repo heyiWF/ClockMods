@@ -22,4 +22,7 @@
     <string name="theme_sync_updated">테마 업데이트 완료</string>
     <string name="theme_sync_failed">동기화 실패. 기존 테마가 유지됩니다.</string>
     <string name="studio_preview">미리보기</string>
+    <string name="studio_defaults">기본값 복원</string>
+    <string name="studio_fonts">글꼴</string>
+    <string name="studio_theme_fonts">테마 글꼴</string>
 </resources>

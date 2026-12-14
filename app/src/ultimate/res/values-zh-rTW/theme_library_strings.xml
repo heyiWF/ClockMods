@@ -22,4 +22,7 @@
     <string name="theme_sync_updated">主題已更新</string>
     <string name="theme_sync_failed">同步失敗，已保留本機主題</string>
     <string name="studio_preview">預覽</string>
+    <string name="studio_defaults">恢復預設</string>
+    <string name="studio_fonts">字型</string>
+    <string name="studio_theme_fonts">主題字型</string>
 </resources>

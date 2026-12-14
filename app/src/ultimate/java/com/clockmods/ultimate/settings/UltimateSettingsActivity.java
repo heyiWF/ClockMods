@@ -1097,6 +1097,13 @@ public class UltimateSettingsActivity extends AppCompatActivity {
         header.addView(back, new LinearLayout.LayoutParams(dp(56), dp(56)));
         header.addView(label(R.string.theme_store, 22, false), new LinearLayout.LayoutParams(0, -2, 1f));
         MaterialButton preview = new MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle);
+        if (!com.clockmods.BuildConfig.THEME_ORIGIN.isEmpty()) {
+            MaterialButton shelf = new MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle);
+            shelf.setText(R.string.studio_fonts);
+            shelf.setOnClickListener(view -> org.mods.themes.StudioUi.shelf(this,
+                    com.clockmods.BuildConfig.THEME_ORIGIN, "clockmods", () -> themeLibraryChanged(calendar)));
+            header.addView(shelf);
+        }
         preview.setText(R.string.studio_preview);
         preview.setOnClickListener(view -> org.mods.themes.StudioPreviewActivity.open(this, calendar ? "calendar" : "clock"));
         header.addView(preview);
@@ -1175,6 +1182,16 @@ public class UltimateSettingsActivity extends AppCompatActivity {
         preview.setBackground(roundedRectangle(surfaceContainerColor(), dp(14)));
         preview.setClipToOutline(true);
         preview.addView(themePreview(calendar, id), new FrameLayout.LayoutParams(-1, -1));
+        preview.setContentDescription(themeName(calendar,id));
+        preview.setOnClickListener(ignored -> {
+            StoreThemes.Variant item = StoreThemes.find(id);
+            int version = StoreThemes.version(id);
+            View hero = org.mods.themes.StudioFiles.installed(this,id,version)
+                    ? new org.mods.themes.StudioSurface(this,id,version) : themePreview(calendar,id);
+            org.mods.themes.ThemeDetails.show(this,hero,id,themeName(calendar,id),
+                    item == null ? "ClockMods" : item.author,version,
+                    item == null ? null : item.entry.details,item == null,0);
+        });
         boolean favoriteSelected = library.isFavorite(id);
         android.widget.ImageButton favorite = new android.widget.ImageButton(this);
         favorite.setImageResource(favoriteSelected ? R.drawable.theme_favorite_filled : R.drawable.theme_favorite_outline);
@@ -1206,11 +1223,37 @@ public class UltimateSettingsActivity extends AppCompatActivity {
         action.setEnabled(tab != 2 || !library.selected().equals(id));
         action.setOnClickListener(v -> {
             if (tab != 2 && present) { confirmThemeDelete(calendar, id, refresh); return; }
-            if (present) library.select(id); else library.install(id);
+            if (!present) {
+                StoreThemes.install(this,library,id,()->{
+                    if (!isFinishing() && !isDestroyed()) { themeLibraryChanged(calendar); refresh.run(); }
+                });
+                return;
+            }
+            library.select(id);
             themeLibraryChanged(calendar);
             refresh.run();
         });
         content.addView(action, topMargin(new LinearLayout.LayoutParams(-1, dp(48)), dp(4)));
+    }
+
+    private boolean addThemeDefaults(LinearLayout body, boolean calendar, String id) {
+        boolean studio = StoreThemes.studio(id);
+        if (studio) {
+            MaterialButton fonts = new MaterialButton(this);
+            fonts.setText(R.string.studio_theme_fonts);
+            fonts.setOnClickListener(v -> org.mods.themes.StudioUi.fonts(this,id,
+                    com.clockmods.BuildConfig.THEME_ORIGIN,"clockmods",()->themeLibraryChanged(calendar)));
+            body.addView(fonts);
+        }
+        MaterialButton reset = new MaterialButton(this,null,
+                com.google.android.material.R.attr.materialButtonOutlinedStyle);
+        reset.setText(R.string.studio_defaults);
+        reset.setOnClickListener(v -> org.mods.themes.StudioUi.confirmReset(this,()-> {
+            themeLibrary(calendar).resetStyle(id);
+            themeLibraryChanged(calendar);
+        }));
+        body.addView(reset);
+        return studio;
     }
 
     private View stylePage(int previousGalleryScrollX) {
@@ -1294,6 +1337,7 @@ public class UltimateSettingsActivity extends AppCompatActivity {
         body.addView(label(R.string.theme_library_hint, 12, false), topMargin(wrapParams(), dp(16)));
         updateStyleCards(selectedId);
         View cardToReveal = selectedCard;
+        if (addThemeDefaults(body,false,selectedId)) return scrollable(body);
         galleryScroll.post(() -> {
             if (galleryScroll != currentStyleGalleryScroll) return;
             if (previousGalleryScrollX < 0 && cardToReveal == null) return;
@@ -2315,6 +2359,7 @@ public class UltimateSettingsActivity extends AppCompatActivity {
         LinearLayout body = pageBody(0);
         addSectionLabel(body, R.string.ultimate_calendar_style_section);
         String selectedId = addCalendarThemes(body);
+        if (addThemeDefaults(body,true,selectedId)) return scrollable(body);
         String scopeId = ClockPreferences.calendarScope(selectedId);
         addTypographySettings(body, scopeId, Page.CALENDAR_STYLE);
         return scrollable(body);

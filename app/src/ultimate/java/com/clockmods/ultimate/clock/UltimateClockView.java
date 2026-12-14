@@ -228,6 +228,7 @@ public class UltimateClockView extends FrameLayout {
         if (preferences == null) return;
         String previousStyleId = styleId;
         styleId = preferences.getStyleId();
+        org.mods.themes.StudioSurface.bind(this,styleId,StoreThemes.version(styleId));
         secondHandMotion = preferences.getSecondHandMotion();
         backgroundMode = preferences.getBackgroundMode();
         reloadDigitTransition();
@@ -602,6 +603,7 @@ public class UltimateClockView extends FrameLayout {
 
     @Override protected void onDraw(Canvas canvas) {
         super.onDraw(canvas);
+        if (StoreThemes.studio(styleId) && getChildAt(getChildCount()-1) instanceof org.mods.themes.StudioSurface) return;
         if (getWidth() <= 0 || getHeight() <= 0) return;
         long now = currentTimeMillis();
         ClockStyle style = styleRegistry.resolveForApi(StoreThemes.renderer(styleId), Build.VERSION.SDK_INT);

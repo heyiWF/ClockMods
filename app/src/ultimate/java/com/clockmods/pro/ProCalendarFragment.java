@@ -166,6 +166,7 @@ public final class ProCalendarFragment extends Fragment implements CalendarLayou
         }
         layout = null;
         style = null;
+        if (styleHost != null) org.mods.themes.StudioSurface.bind(styleHost,"",1);
         styleHost = null;
         pageState = null;
         almanacCache.clear();
@@ -188,7 +189,9 @@ public final class ProCalendarFragment extends Fragment implements CalendarLayou
 
     private void refreshSettings(View root) {
         preferences = new ClockPreferences(requireContext());
-        installStyle(preferences.getCalendarTheme());
+        String activeId = preferences.getCalendarTheme();
+        installStyle(activeId);
+        org.mods.themes.StudioSurface.bind(styleHost,activeId,com.clockmods.ultimate.themes.StoreThemes.version(activeId));
         styleHost.setBackground(style.getTheme().newPageBackground());
         applyDisplaySafeArea(root, root.getRootWindowInsets());
         BackgroundRepository background = new BackgroundRepository(requireContext());
@@ -239,6 +242,7 @@ public final class ProCalendarFragment extends Fragment implements CalendarLayou
         if (layout != null) {
             layout.setActive(false);
             layout.onDestroyView();
+            org.mods.themes.StudioSurface.bind(styleHost, "", 1);
             styleHost.removeAllViews();
         }
         style = resolved;

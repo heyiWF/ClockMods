@@ -18,11 +18,13 @@ public final class ThemeLibrary {
     private final SharedPreferences store;
     private final SharedPreferences typography;
     private final boolean calendar;
+    private Context application;
     private final List<String> bundled;
 
     public ThemeLibrary(Context context, boolean calendar, List<String> catalog) {
         this(context.getSharedPreferences(calendar ? "clock_prefs" : "clockmods_ultimate_style", 0),
                 context.getSharedPreferences("clock_prefs", 0), calendar, catalog);
+        application = context.getApplicationContext();
     }
 
     public ThemeLibrary(SharedPreferences store, SharedPreferences typography,
@@ -103,6 +105,13 @@ public final class ThemeLibrary {
         if (!catalog().contains(id)) return;
         List<String> ids = installed();
         if (ids.contains(id)) return;
+        resetStyle(id);
+        ids.add(id);
+        store.edit().putString(ORDER, encode(ids)).apply();
+    }
+
+    public void resetStyle(String id) {
+        requireKnown(id);
         clearTypography(id);
         SharedPreferences.Editor editor = store.edit();
         clearStyle(editor, id);
@@ -114,8 +123,7 @@ public final class ThemeLibrary {
                 .putFloat("time_font_scale__" + scope, 0f)
                 .putFloat("date_font_scale__" + scope, 0f)
                 .putFloat("supporting_font_scale__" + scope, 0f).apply();
-        ids.add(id);
-        editor.putString(ORDER, encode(ids)).apply();
+        editor.apply();
     }
 
     /** Returns false for the last installed theme, without changing any settings. */
@@ -143,6 +151,7 @@ public final class ThemeLibrary {
     }
 
     private void clearTypography(String id) {
+        if (application != null) org.mods.themes.StudioFiles.reset(application,id);
         String scope = calendar ? "calendar:" + id : id;
         SharedPreferences.Editor editor = typography.edit();
         for (String key : typography.getAll().keySet()) {
