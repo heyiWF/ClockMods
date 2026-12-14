@@ -5,6 +5,7 @@ import com.clockmods.ultimate.navigation.predictiveBackProgress
 import com.clockmods.ultimate.navigation.PredictiveDialogBack
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.*
@@ -105,6 +106,15 @@ internal fun ThemeLibrarySection(calendar: Boolean, onChanged: () -> Unit) {
             library.remove(id); deleting = null; editingId = null; changed()
         }
     }
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        val id = library.selected()
+        if (StoreThemes.studio(id)) TextButton(onClick = {
+            org.mods.themes.StudioUi.fonts(context, id, com.clockmods.BuildConfig.THEME_ORIGIN, "clockmods") { changed() }
+        }) { Text(stringResource(R.string.studio_theme_fonts)) }
+        OutlinedButton(onClick = {
+            org.mods.themes.StudioUi.confirmReset(context) { library.resetStyle(id); changed() }
+        }, modifier = Modifier.testTag("reset-style")) { Text(stringResource(R.string.studio_defaults)) }
+    }
     if (storeTab >= 0) {
         ThemeStoreDialog(calendar, library, storeTab, { storeTab = it },
             onChanged = { changed() }, onClose = { storeTab = -1 })
@@ -188,6 +198,9 @@ private fun ThemeStoreDialog(calendar: Boolean, library: ThemeLibrary, tab: Int,
                     IconButton(onClick = onClose) { Icon(Icons.AutoMirrored.Filled.ArrowBack,
                         stringResource(R.string.ultimate_back_to_settings)) }
                 }, actions = {
+                    if (online) TextButton(onClick = {
+                        org.mods.themes.StudioUi.shelf(context, com.clockmods.BuildConfig.THEME_ORIGIN, "clockmods") { changed() }
+                    }) { Text(stringResource(R.string.studio_fonts)) }
                     TextButton(onClick = {
                         org.mods.themes.StudioPreviewActivity.open(context, if (calendar) "calendar" else "clock")
                     }, modifier = Modifier.testTag("studio-preview")) {
@@ -219,7 +232,18 @@ private fun ThemeStoreDialog(calendar: Boolean, library: ThemeLibrary, tab: Int,
                         val favorite = library.isFavorite(id)
                         Column(Modifier.fillMaxWidth().testTag("store-$id"),
                             horizontalAlignment = Alignment.CenterHorizontally) {
-                            Box(Modifier.fillMaxWidth().aspectRatio(previewRatio).clip(RoundedCornerShape(14.dp))) {
+                            val title = themeName(calendar, id)
+                            Box(Modifier.fillMaxWidth().aspectRatio(previewRatio).clip(RoundedCornerShape(14.dp)).clickable {
+                                val item = StoreThemes.find(id)
+                                val version = StoreThemes.version(id)
+                                val hero = if (org.mods.themes.StudioFiles.installed(context, id, version))
+                                    org.mods.themes.StudioSurface(context,id,version)
+                                else androidx.compose.ui.platform.ComposeView(context).apply {
+                                    setContent { ThemePreview(calendar, id, Modifier.fillMaxSize()) }
+                                }
+                                org.mods.themes.ThemeDetails.show(context,hero,id,title,item?.author ?: "ClockMods",
+                                    version,item?.entry?.details,item == null,0)
+                            }) {
                                 key(revision) { ThemePreview(calendar, id, Modifier.fillMaxSize()) }
                                 IconToggleButton(checked = favorite, onCheckedChange = { library.favorite(id); changed() },
                                     modifier = Modifier.align(Alignment.TopEnd).size(48.dp)) {
@@ -239,7 +263,7 @@ private fun ThemeStoreDialog(calendar: Boolean, library: ThemeLibrary, tab: Int,
                             val action = {
                                 if (tab == 2) { library.select(id); changed() }
                                 else if (present) deleting = id
-                                else { library.install(id); changed() }
+                                else { StoreThemes.install(context, library, id) { changed() } }
                             }
                             if (present) OutlinedButton(onClick = action, modifier = buttonModifier,
                                 enabled = tab != 2 || library.selected() != id,

@@ -41,6 +41,7 @@ public final class StoreThemes {
             "avoid", "selectionFill", "selectionStroke");
     private static volatile StoreThemes current = new StoreThemes();
     private static AtomicFile cache;
+    private static android.app.Application app;
     private static volatile java.util.concurrent.FutureTask<Void> loading;
     private final ThemeFeed feed;
     private final Map<String, Variant> variants;
@@ -63,7 +64,9 @@ public final class StoreThemes {
         public final boolean calendar, listed;
         private final Map<String, Integer> values = new HashMap<>();
 
+        public final ThemeFeed.Item entry;
         private Variant(ThemeFeed.Item item) throws JSONException {
+            entry = item;
             JSONObject m = item.manifest;
             ThemeFeed.only(m, "schemaVersion", "id", "version", "title", "author", "renderer", "options");
             require(Integer.valueOf(1).equals(m.get("schemaVersion")) && item.assets.length() == 0);
@@ -122,6 +125,7 @@ public final class StoreThemes {
     }
 
     public static void initialize(Context context) {
+        app = (android.app.Application) context.getApplicationContext();
         cache = new AtomicFile(new File(context.getFilesDir(), "theme-catalog-v1.json"));
         if (!cache.getBaseFile().exists()) return;
         loading = new java.util.concurrent.FutureTask<>(() -> {
@@ -149,7 +153,7 @@ public final class StoreThemes {
     private static void loadCache() {
         try (FileInputStream input = cache.openRead()) {
             long size = input.getChannel().size();
-            if (size > ThemeFeed.MAX_BYTES) throw new java.io.IOException("Catalog too large");
+            if (size > 2 * ThemeFeed.MAX_BYTES) throw new java.io.IOException("Catalog too large");
             byte[] bytes = new byte[(int) size];
             new java.io.DataInputStream(input).readFully(bytes);
             current = new StoreThemes(new ThemeFeed(PRODUCT, new String(bytes, StandardCharsets.UTF_8), null));
@@ -166,8 +170,16 @@ public final class StoreThemes {
         awaitCache();
         ThemeFeed previous = current.feed;
         ThemeFeed next = ThemeFeed.fetch(BuildConfig.THEME_ORIGIN, PRODUCT, previous);
-        if (next == previous || (previous != null && previous.revision == next.revision)) return false;
+        if (next == previous || (previous != null && previous.schema == next.schema && previous.revision == next.revision)) return false;
         StoreThemes validated = new StoreThemes(next);
+        // Stage every installed update before the catalog points at it. On failure the
+        // current version and all user overrides remain valid.
+        for (Variant value : validated.variants.values()) {
+            if (!value.listed || value.entry.details.optString("design").isEmpty()) continue;
+            String prefs = value.calendar ? "clock_prefs" : "clockmods_ultimate_style";
+            String order = app.getSharedPreferences(prefs, 0).getString("theme_library_order", "");
+            if (Arrays.asList(order.split("[^a-z0-9.-]+")).contains(value.id)) prepare(value);
+        }
         FileOutputStream output = cache.startWrite();
         try {
             output.write(next.json.getBytes(StandardCharsets.UTF_8));
@@ -184,6 +196,48 @@ public final class StoreThemes {
         if (id == null || !id.startsWith("remote.")) return null;
         awaitCache();
         return current.variants.get(id);
+    }
+
+    private static void prepare(Variant variant) throws Exception {
+        org.mods.themes.StudioFiles.prepare(app, BuildConfig.THEME_ORIGIN, variant.entry,
+                variant.calendar ? "calendar" : "clock", Collections.emptyMap());
+    }
+
+    public static synchronized void acquire(String id) throws Exception {
+        Variant value = find(id);
+        if (value == null || !value.listed) throw new java.io.IOException("No longer available");
+        prepare(value);
+    }
+
+    public static int version(String id) {
+        Variant value = find(id);
+        return value == null ? 1 : value.version;
+    }
+
+    public static boolean studio(String id) {
+        Variant value = find(id);
+        return value != null && !value.entry.details.optString("design").isEmpty();
+    }
+
+    public static void install(Context context, com.clockmods.background.ThemeLibrary library,
+                               String id, Runnable done) {
+        if (!studio(id)) { library.install(id); done.run(); return; }
+        new Thread(() -> {
+            try {
+                acquire(id);
+                new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
+                    synchronized (StoreThemes.class) {
+                        if (!org.mods.themes.StudioFiles.installed(context,id,version(id))) return;
+                        library.install(id);
+                    }
+                    done.run();
+                });
+            } catch (Exception e) {
+                new android.os.Handler(android.os.Looper.getMainLooper()).post(() ->
+                        android.widget.Toast.makeText(context, com.clockmods.R.string.theme_sync_failed,
+                                android.widget.Toast.LENGTH_LONG).show());
+            }
+        }, "InstallStudio").start();
     }
 
     public static String renderer(String id) {

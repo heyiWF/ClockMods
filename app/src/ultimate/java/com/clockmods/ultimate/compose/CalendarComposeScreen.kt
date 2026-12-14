@@ -1,4 +1,5 @@
 package com.clockmods.ultimate.compose
+import androidx.compose.foundation.layout.fillMaxSize
 
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.Animatable
@@ -135,6 +136,19 @@ internal fun CalendarScreen(
 ) {
     val context = LocalContext.current
     val preferences = remember(context, refreshGeneration) { ClockPreferences(context) }
+    val studioId = preferences.getCalendarTheme()
+    val studioVersion = com.clockmods.ultimate.themes.StoreThemes.version(studioId)
+    if (org.mods.themes.StudioFiles.installed(context,studioId,studioVersion)) {
+        androidx.compose.runtime.key(studioId, studioVersion, refreshGeneration) {
+            androidx.compose.ui.viewinterop.AndroidView(
+                factory = { org.mods.themes.StudioSurface(it, studioId, studioVersion) },
+                modifier = modifier.fillMaxSize().pointerInput(Unit) {
+                    detectTapGestures(onTap = { onToggleChrome() })
+                }, onRelease = { it.release() }, update = {}
+            )
+        }
+        return
+    }
     val scheduleStore = remember(context) { ScheduleStore(context) }
     val calendarStore = remember(context) { com.clockmods.calendar.imports.UserCalendarStore.get(context) }
     var importRevision by remember { mutableLongStateOf(0L) }

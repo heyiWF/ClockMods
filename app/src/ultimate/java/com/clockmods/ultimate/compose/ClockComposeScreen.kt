@@ -333,6 +333,19 @@ internal fun ClockScreen(
     val safeArea = displaySafeArea(repository.isAvoidDisplayCutout(), immersive)
     val statusIconStyle = remember(context, refreshGeneration) { StatusIconStyle.read(context) }
     val appearance = remember(context, refreshGeneration) { UltimateClockPreferences(context) }
+    val studioId = appearance.getStyleId()
+    val studioVersion = com.clockmods.ultimate.themes.StoreThemes.version(studioId)
+    if (org.mods.themes.StudioFiles.installed(context,studioId,studioVersion)) {
+        androidx.compose.runtime.key(studioId, studioVersion, refreshGeneration) {
+            androidx.compose.ui.viewinterop.AndroidView(
+                factory = { org.mods.themes.StudioSurface(it, studioId, studioVersion) },
+                modifier = modifier.fillMaxSize().pointerInput(Unit) {
+                    detectTapGestures(onTap = { onToggleChrome() }, onDoubleTap = { onOpenSettings() })
+                }, onRelease = { it.release() }, update = {}
+            )
+        }
+        return
+    }
     val networkTime = remember { NetworkTimeProvider() }
     val worldClockRepository = remember(context) { WorldClockRepository(context) }
     val styleId = appearance.getStyleId()

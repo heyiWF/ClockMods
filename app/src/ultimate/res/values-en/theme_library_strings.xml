@@ -22,4 +22,7 @@
     <string name="theme_sync_updated">Themes updated</string>
     <string name="theme_sync_failed">Sync failed. Local themes are unchanged.</string>
     <string name="studio_preview">Preview</string>
+    <string name="studio_defaults">Restore defaults</string>
+    <string name="studio_fonts">Fonts</string>
+    <string name="studio_theme_fonts">Theme fonts</string>
 </resources>

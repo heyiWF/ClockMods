@@ -1230,6 +1230,7 @@ internal fun CalendarSettingsPage(modifier: Modifier, settingsGeneration: Int) {
         SettingSection(R.string.ultimate_style_gallery) {
             ThemeLibrarySection(calendar = true, onChanged = { libraryRevision++ })
         }
+        if (com.clockmods.ultimate.themes.StoreThemes.studio(themeId)) return@SettingsColumn
 
         SettingSection(R.string.ultimate_calendar_week_section) {
             SettingChoices(

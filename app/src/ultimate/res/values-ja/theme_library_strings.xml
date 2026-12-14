@@ -22,4 +22,7 @@
     <string name="theme_sync_updated">テーマを更新しました</string>
     <string name="theme_sync_failed">同期できませんでした。ローカルのテーマは保持されます。</string>
     <string name="studio_preview">プレビュー</string>
+    <string name="studio_defaults">初期設定に戻す</string>
+    <string name="studio_fonts">フォント</string>
+    <string name="studio_theme_fonts">テーマのフォント</string>
 </resources>
