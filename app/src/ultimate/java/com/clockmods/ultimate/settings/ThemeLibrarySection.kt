@@ -244,7 +244,14 @@ private fun ThemeStoreDialog(calendar: Boolean, library: ThemeLibrary, tab: Int,
                                 org.mods.themes.ThemeDetails.show(context,hero,id,title,item?.author ?: "ClockMods",
                                     version,item?.entry?.details,item == null,0)
                             }) {
-                                key(revision) { ThemePreview(calendar, id, Modifier.fillMaxSize()) }
+                                key(revision) {
+                                    ThemePreview(calendar, id, Modifier.fillMaxSize())
+                                    StoreThemes.find(id)?.entry?.takeIf { it.details.optString("design").isNotEmpty() }?.let { item ->
+                                        androidx.compose.ui.viewinterop.AndroidView(
+                                            factory = { org.mods.themes.StudioThumbnail(it,id,item.version,item.details) },
+                                            modifier = Modifier.fillMaxSize())
+                                    }
+                                }
                                 IconToggleButton(checked = favorite, onCheckedChange = { library.favorite(id); changed() },
                                     modifier = Modifier.align(Alignment.TopEnd).size(48.dp)) {
                                     Surface(shape = CircleShape, color = if (favorite) MaterialTheme.colorScheme.primaryContainer
