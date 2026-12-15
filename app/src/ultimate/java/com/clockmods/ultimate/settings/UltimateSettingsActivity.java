@@ -1182,6 +1182,11 @@ public class UltimateSettingsActivity extends AppCompatActivity {
         preview.setBackground(roundedRectangle(surfaceContainerColor(), dp(14)));
         preview.setClipToOutline(true);
         preview.addView(themePreview(calendar, id), new FrameLayout.LayoutParams(-1, -1));
+        StoreThemes.Variant artwork = StoreThemes.find(id);
+        if (artwork != null && !artwork.entry.details.optString("design").isEmpty()) {
+            preview.addView(new org.mods.themes.StudioThumbnail(this,id,artwork.entry.version,artwork.entry.details),
+                    new FrameLayout.LayoutParams(-1,-1));
+        }
         preview.setContentDescription(themeName(calendar,id));
         preview.setOnClickListener(ignored -> {
             StoreThemes.Variant item = StoreThemes.find(id);
