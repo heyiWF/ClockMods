@@ -226,7 +226,7 @@ open class ClockPreferences(context: Context) {
             clearPerThemeTypography(this)
             DatePatternPreferences.clearAdditionalLanguages(this)
             preferences.all.keys.filter { it.startsWith("calendar_marquee__") }.forEach(this::remove)
-            StatusIconStyle.reset(this)
+            StatusIconStyle.reset(preferences, this)
             putString(KEY_BACKGROUND_MODE, MODE_COLOR).putInt(KEY_BACKGROUND_COLOR, DEFAULT_BACKGROUND_COLOR)
                 .putBoolean(KEY_DIM_BACKGROUND, DEFAULT_DIM_BACKGROUND).putBoolean(KEY_SCHEDULE_DIM_BACKGROUND, DEFAULT_SCHEDULE_DIM_BACKGROUND)
                 .putInt(KEY_DIM_START_MINUTES, DEFAULT_DIM_START_MINUTES).putInt(KEY_DIM_END_MINUTES, DEFAULT_DIM_END_MINUTES)

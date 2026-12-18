@@ -331,7 +331,6 @@ internal fun ClockScreen(
     val context = LocalContext.current
     val repository = remember(context) { BackgroundRepository(context) }
     val safeArea = displaySafeArea(repository.isAvoidDisplayCutout(), immersive)
-    val statusIconStyle = remember(context, refreshGeneration) { StatusIconStyle.read(context) }
     val appearance = remember(context, refreshGeneration) { UltimateClockPreferences(context) }
     val studioId = appearance.getStyleId()
     val studioVersion = com.clockmods.ultimate.themes.StoreThemes.version(studioId)
@@ -413,7 +412,8 @@ internal fun ClockScreen(
     val weatherLine = rememberWeatherLine(weatherItems, repository.getCustomMessage().isNotBlank(),
         messageLayout, weatherTransition, styleId)
     val deviceStatus = rememberDeviceStatus()
-    val showStatusIcons = repository.isShowStatusIcons()
+    val statusIconStyle = remember(context, styleId, refreshGeneration) { StatusIconStyle.read(context, styleId) }
+    val showStatusIcons = StatusIconStyle.visible(context, styleId)
     val statusFontFamily = repository.getRenderFontFamily(styleId)
     val statusFontWeight = repository.getFontWeight(styleId)
     val statusTextScale = repository.getSupportingFontScale(styleId)
@@ -505,7 +505,7 @@ internal fun ClockScreen(
             DeviceStatusPill(
                 status = deviceStatus,
                 scale = fitStatusPillScale(
-                    repository.getStatusIconScale(),
+                    StatusIconStyle.scale(context, styleId),
                     faceWidth / density.density - 32f,
                     statusTextScale,
                 ),
@@ -1440,7 +1440,7 @@ internal fun DeviceStatusPill(
     faceColor: Color,
     batteryTextStyle: TextStyle,
     modifier: Modifier = Modifier,
-    style: StatusIconStyle = StatusIconStyle.read(LocalContext.current),
+    style: StatusIconStyle,
 ) {
     val normalizedScale = ClockPreferences.normalizeStatusIconScale(scale)
     val iconSize = 20.dp * normalizedScale

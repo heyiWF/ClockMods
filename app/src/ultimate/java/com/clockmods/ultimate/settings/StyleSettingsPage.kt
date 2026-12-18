@@ -185,6 +185,7 @@ internal fun StyleSettingsPage(modifier: Modifier, settingsGeneration: Int) {
             ThemeLibrarySection(calendar = false, onChanged = { libraryRevision++ })
         }
         if (com.clockmods.ultimate.themes.StoreThemes.studio(styleId)) return@SettingsColumn
+        statusIconSettings(styleId, generation)
 
         if (UltimateSettingsActivity.shouldShowSecondMotionControls(activeStyle)) {
             SettingSection(R.string.ultimate_style_second_motion) {

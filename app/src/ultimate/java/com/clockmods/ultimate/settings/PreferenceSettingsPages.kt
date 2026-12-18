@@ -319,6 +319,107 @@ private fun ColorDialog(
 
 private enum class BackgroundTime { DIM_START, DIM_END }
 
+internal fun androidx.compose.foundation.lazy.LazyListScope.statusIconSettings(scope: String, generation: Int) {
+    SettingSection(R.string.ultimate_status_icon_style) {
+        val context = LocalContext.current
+        var showStatus by remember(scope, generation) { mutableStateOf(StatusIconStyle.visible(context, scope)) }
+        var statusScale by remember(scope, generation) { mutableFloatStateOf(StatusIconStyle.scale(context, scope)) }
+        var statusStyle by remember(scope, generation) { mutableStateOf(StatusIconStyle.read(context, scope)) }
+        val updateStatusStyle: (StatusIconStyle) -> Unit = { updated ->
+            statusStyle = updated
+            updated.save(context, scope)
+        }
+        SettingSwitch(
+            stringResource(R.string.ultimate_show_status_icons),
+            showStatus,
+            stringResource(R.string.ultimate_show_status_icons_summary),
+        ) {
+            showStatus = it
+            StatusIconStyle.visible(context, scope, it)
+        }
+        SettingSlider(
+            label = stringResource(R.string.ultimate_status_icon_size),
+            value = statusScale,
+            range = ClockPreferences.MIN_STATUS_ICON_SCALE..ClockPreferences.MAX_STATUS_ICON_SCALE,
+            valueLabel = stringResource(
+                R.string.ultimate_percent_value,
+                (statusScale * 100).roundToInt(),
+            ),
+            enabled = showStatus,
+        ) {
+            statusScale = it
+            StatusIconStyle.scale(context, scope, it)
+        }
+        Row(
+            Modifier.fillMaxWidth().padding(vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(stringResource(R.string.ultimate_status_icon_preview),
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            val previewColor = MaterialTheme.colorScheme.primary
+            StatusSymbolIcon(StatusSymbolRenderer.WIFI_FULL, statusStyle, previewColor,
+                Modifier.size(28.dp), fallbackDrawable = R.drawable.ic_signal_wifi_4_bar)
+            StatusSymbolIcon(StatusSymbolRenderer.BATTERY_BOLT, statusStyle, previewColor,
+                Modifier.size(28.dp), fallbackDrawable = R.drawable.ic_battery_android_bolt)
+        }
+        Text(stringResource(R.string.ultimate_status_icon_shape),
+            style = MaterialTheme.typography.titleSmall)
+        SettingChoices(
+            options = listOf(
+                SettingOption(StatusIconStyle.OUTLINED, stringResource(R.string.ultimate_status_icon_outlined)),
+                SettingOption(StatusIconStyle.ROUNDED, stringResource(R.string.ultimate_status_icon_rounded)),
+                SettingOption(StatusIconStyle.SHARP, stringResource(R.string.ultimate_status_icon_sharp)),
+            ),
+            selected = statusStyle.family,
+            enabled = showStatus,
+        ) { updateStatusStyle(statusStyle.withFamily(it)) }
+        Text(stringResource(R.string.ultimate_status_icon_fill),
+            style = MaterialTheme.typography.titleSmall,
+            modifier = Modifier.padding(top = 12.dp))
+        SettingChoices(
+            options = listOf(
+                SettingOption(StatusIconStyle.FILL_AUTO, stringResource(R.string.ultimate_status_icon_fill_auto)),
+                SettingOption(StatusIconStyle.FILL_OUTLINE, stringResource(R.string.ultimate_status_icon_outlined)),
+                SettingOption(StatusIconStyle.FILL_SOLID, stringResource(R.string.ultimate_status_icon_solid)),
+            ),
+            selected = statusStyle.fill,
+            enabled = showStatus,
+        ) { updateStatusStyle(statusStyle.withFill(it)) }
+        SettingSlider(
+            label = stringResource(R.string.ultimate_status_icon_weight),
+            value = statusStyle.weight.toFloat(),
+            range = 100f..700f,
+            valueLabel = statusStyle.weight.toString(),
+            enabled = showStatus,
+            steps = 5,
+        ) { updateStatusStyle(statusStyle.withWeight((it / 100f).roundToInt() * 100)) }
+        SettingSlider(
+            label = stringResource(R.string.ultimate_status_icon_grade),
+            value = statusStyle.grade.toFloat(),
+            range = -50f..200f,
+            valueLabel = statusStyle.grade.toString(),
+            enabled = showStatus,
+            steps = 9,
+        ) { updateStatusStyle(statusStyle.withGrade(((it + 50f) / 25f).roundToInt() * 25 - 50)) }
+        SettingSlider(
+            label = stringResource(R.string.ultimate_status_icon_optical_size),
+            value = statusStyle.opticalSize.toFloat(),
+            range = 20f..48f,
+            valueLabel = statusStyle.opticalSize.toString(),
+            enabled = showStatus,
+            steps = 6,
+        ) { updateStatusStyle(statusStyle.withOpticalSize(((it - 20f) / 4f).roundToInt() * 4 + 20)) }
+        Text(stringResource(R.string.ultimate_status_icon_optical_size_summary),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.bodySmall)
+        SettingAction(
+            stringResource(R.string.ultimate_status_icon_reset),
+            enabled = showStatus,
+        ) { updateStatusStyle(StatusIconStyle.defaults()) }
+    }
+}
+
 @Composable
 internal fun BackgroundSettingsPage(modifier: Modifier, generation: Int) {
     val context = LocalContext.current
@@ -335,14 +436,7 @@ internal fun BackgroundSettingsPage(modifier: Modifier, generation: Int) {
     var mode by remember(generation) { mutableStateOf(initialMode) }
     var hasImage by remember(generation) { mutableStateOf(repository.hasImage()) }
     var color by remember(generation) { mutableIntStateOf(repository.getCurrentColor()) }
-    var showStatus by remember(generation) { mutableStateOf(repository.isShowStatusIcons()) }
     var avoidDisplayCutout by remember(generation) { mutableStateOf(repository.isAvoidDisplayCutout()) }
-    var statusScale by remember(generation) { mutableFloatStateOf(repository.getStatusIconScale()) }
-    var statusStyle by remember(generation) { mutableStateOf(StatusIconStyle.read(context)) }
-    val updateStatusStyle: (StatusIconStyle) -> Unit = { updated ->
-        statusStyle = updated
-        updated.save(context)
-    }
     var dim by remember(generation) { mutableStateOf(repository.isDimBackground()) }
     var scheduleDim by remember(generation) {
         mutableStateOf(repository.isScheduleDimBackground())
@@ -448,97 +542,6 @@ internal fun BackgroundSettingsPage(modifier: Modifier, generation: Int) {
                 avoidDisplayCutout = it
                 repository.setAvoidDisplayCutout(it)
             }
-            SettingSwitch(
-                stringResource(R.string.ultimate_show_status_icons),
-                showStatus,
-                stringResource(R.string.ultimate_show_status_icons_summary),
-            ) {
-                showStatus = it
-                repository.setShowStatusIcons(it)
-            }
-            SettingSlider(
-                label = stringResource(R.string.ultimate_status_icon_size),
-                value = statusScale,
-                range = ClockPreferences.MIN_STATUS_ICON_SCALE..ClockPreferences.MAX_STATUS_ICON_SCALE,
-                valueLabel = stringResource(
-                    R.string.ultimate_percent_value,
-                    (statusScale * 100).roundToInt(),
-                ),
-                enabled = showStatus,
-            ) {
-                statusScale = it
-                repository.setStatusIconScale(it)
-            }
-        }
-
-        SettingSection(R.string.ultimate_status_icon_style) {
-            Row(
-                Modifier.fillMaxWidth().padding(vertical = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(stringResource(R.string.ultimate_status_icon_preview),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-                val previewColor = MaterialTheme.colorScheme.primary
-                StatusSymbolIcon(StatusSymbolRenderer.WIFI_FULL, statusStyle, previewColor,
-                    Modifier.size(28.dp), fallbackDrawable = R.drawable.ic_signal_wifi_4_bar)
-                StatusSymbolIcon(StatusSymbolRenderer.BATTERY_BOLT, statusStyle, previewColor,
-                    Modifier.size(28.dp), fallbackDrawable = R.drawable.ic_battery_android_bolt)
-            }
-            Text(stringResource(R.string.ultimate_status_icon_shape),
-                style = MaterialTheme.typography.titleSmall)
-            SettingChoices(
-                options = listOf(
-                    SettingOption(StatusIconStyle.OUTLINED, stringResource(R.string.ultimate_status_icon_outlined)),
-                    SettingOption(StatusIconStyle.ROUNDED, stringResource(R.string.ultimate_status_icon_rounded)),
-                    SettingOption(StatusIconStyle.SHARP, stringResource(R.string.ultimate_status_icon_sharp)),
-                ),
-                selected = statusStyle.family,
-                enabled = showStatus,
-            ) { updateStatusStyle(statusStyle.withFamily(it)) }
-            Text(stringResource(R.string.ultimate_status_icon_fill),
-                style = MaterialTheme.typography.titleSmall,
-                modifier = Modifier.padding(top = 12.dp))
-            SettingChoices(
-                options = listOf(
-                    SettingOption(StatusIconStyle.FILL_AUTO, stringResource(R.string.ultimate_status_icon_fill_auto)),
-                    SettingOption(StatusIconStyle.FILL_OUTLINE, stringResource(R.string.ultimate_status_icon_outlined)),
-                    SettingOption(StatusIconStyle.FILL_SOLID, stringResource(R.string.ultimate_status_icon_solid)),
-                ),
-                selected = statusStyle.fill,
-                enabled = showStatus,
-            ) { updateStatusStyle(statusStyle.withFill(it)) }
-            SettingSlider(
-                label = stringResource(R.string.ultimate_status_icon_weight),
-                value = statusStyle.weight.toFloat(),
-                range = 100f..700f,
-                valueLabel = statusStyle.weight.toString(),
-                enabled = showStatus,
-                steps = 5,
-            ) { updateStatusStyle(statusStyle.withWeight((it / 100f).roundToInt() * 100)) }
-            SettingSlider(
-                label = stringResource(R.string.ultimate_status_icon_grade),
-                value = statusStyle.grade.toFloat(),
-                range = -50f..200f,
-                valueLabel = statusStyle.grade.toString(),
-                enabled = showStatus,
-                steps = 9,
-            ) { updateStatusStyle(statusStyle.withGrade(((it + 50f) / 25f).roundToInt() * 25 - 50)) }
-            SettingSlider(
-                label = stringResource(R.string.ultimate_status_icon_optical_size),
-                value = statusStyle.opticalSize.toFloat(),
-                range = 20f..48f,
-                valueLabel = statusStyle.opticalSize.toString(),
-                enabled = showStatus,
-                steps = 6,
-            ) { updateStatusStyle(statusStyle.withOpticalSize(((it - 20f) / 4f).roundToInt() * 4 + 20)) }
-            Text(stringResource(R.string.ultimate_status_icon_optical_size_summary),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                style = MaterialTheme.typography.bodySmall)
-            SettingAction(
-                stringResource(R.string.ultimate_status_icon_reset),
-                enabled = showStatus,
-            ) { updateStatusStyle(StatusIconStyle.defaults()) }
         }
 
         SettingSection(R.string.ultimate_dimming_section) {
@@ -1231,6 +1234,7 @@ internal fun CalendarSettingsPage(modifier: Modifier, settingsGeneration: Int) {
             ThemeLibrarySection(calendar = true, onChanged = { libraryRevision++ })
         }
         if (com.clockmods.ultimate.themes.StoreThemes.studio(themeId)) return@SettingsColumn
+        statusIconSettings(typographyScope, generation)
 
         SettingSection(R.string.ultimate_calendar_week_section) {
             SettingChoices(

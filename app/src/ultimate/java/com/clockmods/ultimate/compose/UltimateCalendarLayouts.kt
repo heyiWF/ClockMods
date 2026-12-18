@@ -1,5 +1,6 @@
 package com.clockmods.ultimate.compose
 
+import com.clockmods.ui.StatusIconStyle
 import android.graphics.Paint
 import android.graphics.Rect
 import android.view.ContextThemeWrapper
@@ -465,18 +466,22 @@ private fun DashboardReadings(theme: ComposeCalendarTheme, typography: CalendarT
     preferences: ClockPreferences, weather: WeatherModels.WeatherState?, forecast: WeatherModels.DailyForecastData?,
     forecastLoading: Boolean, forecastFailed: Boolean,
     tick: () -> Long, zone: TimeZone, landscape: Boolean, gutter: Float, modifier: Modifier) {
+    val statusScope = ClockPreferences.calendarScope(theme.id)
+    val statusContext = LocalContext.current
+    val statusVisible = StatusIconStyle.visible(statusContext, statusScope)
+    val iconScale = StatusIconStyle.scale(statusContext, statusScope)
     val batteryTextStyle = typography.supportingStyle(
         TextStyle(fontSize = MaterialTheme.typography.labelMedium.fontSize), "100%",
     )
     Column(modifier.testTag("dashboard-readings"), verticalArrangement = Arrangement.spacedBy(gutter.dp)) {
         BoxWithConstraints(Modifier.fillMaxWidth().weight(if (landscape) 1.06f else .98f).calendarPanel(theme)) {
             val statusScale = minOf(
-                fitStatusPillScale(preferences.getStatusIconScale(), maxWidth.value - 24f,
+                fitStatusPillScale(iconScale, maxWidth.value - 24f,
                     typography.supportingScale),
                 ((maxHeight.value - 20f) / 68f).coerceAtLeast(ClockPreferences.MIN_STATUS_ICON_SCALE),
             )
             val clockHeight = maxHeight.value -
-                if (preferences.isShowStatusIcons())
+                if (statusVisible)
                     maxOf(34f, 14f + 16f * typography.supportingScale) * statusScale + 10f
                 else 0f
             val clockSize = minOf(
@@ -484,8 +489,9 @@ private fun DashboardReadings(theme: ComposeCalendarTheme, typography: CalendarT
                 maxWidth.value / if (preferences.isShowSeconds()) 5.3f else 3.7f,
             )
             Column(Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 5.dp)) {
-                if (preferences.isShowStatusIcons()) DeviceStatusPill(rememberDeviceStatus(), statusScale, true,
-                    Color(preferences.getTimeColor()), Color(theme.panel), batteryTextStyle)
+                if (statusVisible) DeviceStatusPill(rememberDeviceStatus(), statusScale, true,
+                    Color(preferences.getTimeColor()), Color(theme.panel), batteryTextStyle,
+                    style = StatusIconStyle.read(statusContext, statusScope))
                 val clock = Calendar.getInstance(zone).apply { timeInMillis = tick() }
                 val time = SimpleDateFormat(if (preferences.isUse24Hour()) "HH:mm" else "hh:mm", Locale.US).apply { timeZone = zone }.format(clock.time)
                 Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
@@ -679,6 +685,10 @@ private fun AgendaCalendar(theme: ComposeCalendarTheme, typography: CalendarTypo
     val panelHeight = LocalConfiguration.current.screenHeightDp - if (landscape) 28f else 32f
     val chromeSize = Sizing.monthTitleSize(Sizing.monthToolbarHeight(panelHeight, 1f), 1f)
     val supportSize = Sizing.agendaSubheadingSize(Sizing.monthFooterHeight(panelHeight, 1f), 1f)
+    val statusScope = ClockPreferences.calendarScope(theme.id)
+    val statusContext = LocalContext.current
+    val statusVisible = StatusIconStyle.visible(statusContext, statusScope)
+    val iconScale = StatusIconStyle.scale(statusContext, statusScope)
     val batteryTextStyle = typography.supportingStyle(
         TextStyle(fontSize = MaterialTheme.typography.labelMedium.fontSize), "100%",
     )
@@ -692,8 +702,9 @@ private fun AgendaCalendar(theme: ComposeCalendarTheme, typography: CalendarTypo
         Row(verticalAlignment = Alignment.CenterVertically) {
             CalendarText(stringResource(R.string.calendar_today), supportSize, theme.accent, typography,
                 Modifier.clickable(onClick = today).padding(horizontal = 8.dp).heightIn(min = if (landscape) 32.dp else 36.dp))
-            if (preferences.isShowStatusIcons()) DeviceStatusPill(rememberDeviceStatus(), statusScale,
-                true, Color(theme.text), Color(theme.backgroundStart), batteryTextStyle)
+            if (statusVisible) DeviceStatusPill(rememberDeviceStatus(), statusScale,
+                true, Color(theme.text), Color(theme.backgroundStart), batteryTextStyle,
+                    style = StatusIconStyle.read(statusContext, statusScope))
         }
     }
     val strip: @Composable (Modifier) -> Unit = { stripModifier ->
@@ -726,23 +737,23 @@ private fun AgendaCalendar(theme: ComposeCalendarTheme, typography: CalendarTypo
     if (landscape) Row(Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 14.dp), horizontalArrangement = Arrangement.spacedBy(18.dp)) {
         Column(Modifier.weight(.36f).fillMaxHeight()) { header(); Spacer(Modifier.height(12.dp)); strip(Modifier.weight(1f).fillMaxWidth()) }
         Column(Modifier.weight(.64f).fillMaxHeight()) { BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
-                actions(fitStatusPillScale(preferences.getStatusIconScale(), maxWidth.value - 60f,
+                actions(fitStatusPillScale(iconScale, maxWidth.value - 60f,
                     typography.supportingScale))
             }
             Spacer(Modifier.height(8.dp)); AgendaCard(selection, theme, typography, preferences, weather, forecast, showForecastLoading, forecastFailed, schedule, add, edit, Modifier.fillMaxWidth().weight(1f)) }
     } else Column(Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 16.dp)) {
         BoxWithConstraints(Modifier.fillMaxWidth()) {
             val availableWidth = maxWidth.value
-            if (preferences.isShowStatusIcons() && maxWidth < 420.dp) {
+            if (statusVisible && maxWidth < 420.dp) {
                 Column(Modifier.fillMaxWidth()) {
                     header()
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                        actions(fitStatusPillScale(preferences.getStatusIconScale(), availableWidth - 60f,
+                        actions(fitStatusPillScale(iconScale, availableWidth - 60f,
                             typography.supportingScale))
                     }
                 }
             } else {
-                val statusScale = fitStatusPillScale(preferences.getStatusIconScale(),
+                val statusScale = fitStatusPillScale(iconScale,
                     availableWidth - 110f, typography.supportingScale)
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.weight(1f)) { header() }
