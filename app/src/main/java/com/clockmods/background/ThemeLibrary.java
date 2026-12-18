@@ -2,6 +2,7 @@ package com.clockmods.background;
 
 import com.clockmods.ultimate.themes.StoreThemes;
 import android.content.Context;
+import com.clockmods.ui.StatusIconStyle;
 import android.content.SharedPreferences;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -118,7 +119,10 @@ public final class ThemeLibrary {
         String scope = calendar ? "calendar:" + id : id;
         boolean bold = Arrays.asList("ultimate.dual_blocks", "ultimate.orbit", "ultimate.bubbles",
                 "ultimate.blend", "ultimate.ribbon").contains(StoreThemes.renderer(id));
-        typography.edit().putString("font_family__" + scope, ClockPreferences.FONT_SYSTEM)
+        StatusIconStyle.defaults().write(typography.edit(), scope)
+                .putBoolean("show_status_icons__" + scope, ClockPreferences.DEFAULT_SHOW_STATUS_ICONS)
+                .putFloat("status_icon_scale__" + scope, ClockPreferences.DEFAULT_STATUS_ICON_SCALE)
+                .putString("font_family__" + scope, ClockPreferences.FONT_SYSTEM)
                 .putInt("font_weight__" + scope, bold ? 700 : 400)
                 .putFloat("time_font_scale__" + scope, 0f)
                 .putFloat("date_font_scale__" + scope, 0f)
@@ -155,7 +159,7 @@ public final class ThemeLibrary {
         String scope = calendar ? "calendar:" + id : id;
         SharedPreferences.Editor editor = typography.edit();
         for (String key : typography.getAll().keySet()) {
-            if (isTypographyKey(key, scope)) editor.remove(key);
+            if (isTypographyKey(key, scope) || StatusIconStyle.belongsTo(key, scope)) editor.remove(key);
         }
         // Pro Classic owns the original (unscoped) face controls.
         if (!calendar && "pro.classic".equals(id)) {

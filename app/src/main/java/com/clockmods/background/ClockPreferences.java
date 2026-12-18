@@ -1064,7 +1064,7 @@ public class ClockPreferences {
         for (String key : preferences.getAll().keySet()) {
             if (key.startsWith("calendar_marquee__")) editor.remove(key);
         }
-        StatusIconStyle.reset(editor);
+        StatusIconStyle.reset(preferences, editor);
         editor
                 .putString(KEY_BACKGROUND_MODE, MODE_COLOR)
                 .putInt(KEY_BACKGROUND_COLOR, DEFAULT_BACKGROUND_COLOR)

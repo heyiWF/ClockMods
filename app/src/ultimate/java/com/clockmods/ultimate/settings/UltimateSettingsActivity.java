@@ -1,5 +1,6 @@
 package com.clockmods.ultimate.settings;
 
+import com.clockmods.ui.StatusIconStyle;
 import com.clockmods.ultimate.themes.StoreThemes;
 import android.annotation.SuppressLint;
 import android.content.Context;
@@ -1241,6 +1242,32 @@ public class UltimateSettingsActivity extends AppCompatActivity {
         content.addView(action, topMargin(new LinearLayout.LayoutParams(-1, dp(48)), dp(4)));
     }
 
+    private void addStatusSettings(LinearLayout body, String scope, Page page) {
+        addSectionLabel(body, R.string.ultimate_status_icon_style, 22);
+        View[] statusRows = new View[2];
+        addSwitch(body, R.string.ultimate_show_status_icons,
+                R.string.ultimate_show_status_icons_summary, StatusIconStyle.visible(this, scope), value -> {
+                    StatusIconStyle.visible(this, scope, value);
+                    markChanged("show_status_icons");
+                    for (View row : statusRows) setViewTreeEnabled(row, value);
+                });
+        View statusScale = addScaleSlider(body, R.string.ultimate_status_icon_size,
+                StatusIconStyle.scale(this, scope), ClockPreferences.MIN_STATUS_ICON_SCALE,
+                ClockPreferences.MAX_STATUS_ICON_SCALE,
+                value -> StatusIconStyle.scale(this, scope, value), "status_icon_scale", page);
+        setViewTreeEnabled(statusScale, StatusIconStyle.visible(this, scope));
+        View statusStyle = addActionRow(body, R.string.ultimate_status_icon_style,
+                getString(R.string.ultimate_status_icon_style_summary),
+                R.drawable.ultimate_ic_chevron_right,
+                () -> StatusIconStyleDialog.show(this, scope, () -> {
+                    markChanged("status_symbol_style");
+                    showPage(page);
+                }));
+        setViewTreeEnabled(statusStyle, StatusIconStyle.visible(this, scope));
+        statusRows[0] = statusScale;
+        statusRows[1] = statusStyle;
+    }
+
     private boolean addThemeDefaults(LinearLayout body, boolean calendar, String id) {
         boolean studio = StoreThemes.studio(id);
         if (studio) {
@@ -1343,6 +1370,7 @@ public class UltimateSettingsActivity extends AppCompatActivity {
         updateStyleCards(selectedId);
         View cardToReveal = selectedCard;
         if (addThemeDefaults(body,false,selectedId)) return scrollable(body);
+        addStatusSettings(body, selectedId, Page.STYLE);
         galleryScroll.post(() -> {
             if (galleryScroll != currentStyleGalleryScroll) return;
             if (previousGalleryScrollX < 0 && cardToReveal == null) return;
@@ -2138,29 +2166,6 @@ public class UltimateSettingsActivity extends AppCompatActivity {
                     repository.setAvoidDisplayCutout(value);
                     markChanged("avoid_display_cutout");
                 });
-        View[] statusRows = new View[2];
-        addSwitch(body, R.string.ultimate_show_status_icons,
-                R.string.ultimate_show_status_icons_summary, repository.isShowStatusIcons(), value -> {
-                    repository.setShowStatusIcons(value);
-                    markChanged("show_status_icons");
-                    for (View row : statusRows) setViewTreeEnabled(row, value);
-                });
-        View statusScale = addScaleSlider(body, R.string.ultimate_status_icon_size,
-                repository.getStatusIconScale(), ClockPreferences.MIN_STATUS_ICON_SCALE,
-                ClockPreferences.MAX_STATUS_ICON_SCALE,
-                repository::setStatusIconScale, "status_icon_scale", Page.BACKGROUND);
-        setViewTreeEnabled(statusScale, repository.isShowStatusIcons());
-        View statusStyle = addActionRow(body, R.string.ultimate_status_icon_style,
-                getString(R.string.ultimate_status_icon_style_summary),
-                R.drawable.ultimate_ic_chevron_right,
-                () -> StatusIconStyleDialog.show(this, () -> {
-                    markChanged("status_symbol_style");
-                    showPage(Page.BACKGROUND);
-                }));
-        setViewTreeEnabled(statusStyle, repository.isShowStatusIcons());
-        statusRows[0] = statusScale;
-        statusRows[1] = statusStyle;
-
         addSectionLabel(body, R.string.ultimate_dimming_section, 22);
         addSwitch(body, R.string.ultimate_dim_background,
                 R.string.ultimate_dim_background_summary, repository.isDimBackground(), value -> {
@@ -2366,6 +2371,7 @@ public class UltimateSettingsActivity extends AppCompatActivity {
         String selectedId = addCalendarThemes(body);
         if (addThemeDefaults(body,true,selectedId)) return scrollable(body);
         String scopeId = ClockPreferences.calendarScope(selectedId);
+        addStatusSettings(body, scopeId, Page.CALENDAR_STYLE);
         addTypographySettings(body, scopeId, Page.CALENDAR_STYLE);
         return scrollable(body);
     }

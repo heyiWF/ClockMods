@@ -1,5 +1,6 @@
 package com.clockmods.pro;
 
+import com.clockmods.ui.StatusIconStyle;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import android.Manifest;
@@ -102,7 +103,6 @@ public final class UltimateClockFragment extends Fragment implements SettingsRef
         BackgroundRepository repository = new BackgroundRepository(requireContext());
         statusOverlayRepository = new UltimateStatusOverlayRepository(requireContext());
         applyClockStyle(repository);
-        statusBarView.setVisibility(repository.isShowStatusIcons() ? View.VISIBLE : View.GONE);
         // The style places the capsule from the host's own size, which is only known once it has
         // been laid out; this first call covers the case where the view tree is already measured.
         updateStatusOverlayPlacement();
@@ -213,7 +213,6 @@ public final class UltimateClockFragment extends Fragment implements SettingsRef
         if (statusOverlayRepository == null) {
             statusOverlayRepository = new UltimateStatusOverlayRepository(requireContext());
         }
-        statusBarView.setVisibility(repository.isShowStatusIcons() ? View.VISIBLE : View.GONE);
         statusBarView.invalidate();
         applyDisplaySafeArea(clockHost.getRootWindowInsets());
         updateStatusOverlayPlacement();
@@ -232,8 +231,11 @@ public final class UltimateClockFragment extends Fragment implements SettingsRef
             statusBarView.setBackgroundRepository(
                     proClassicActive ? repository : statusOverlayRepository);
             statusBarView.setTypographyScope(styleId);
+            boolean nativeIcons = !com.clockmods.ultimate.themes.StoreThemes.studio(styleId)
+                    && StatusIconStyle.visible(requireContext(), styleId);
+            statusBarView.setVisibility(nativeIcons ? View.VISIBLE : View.GONE);
             float textScale = repository.getSupportingFontScale(styleId);
-            float iconScale = repository.getStatusIconScale();
+            float iconScale = StatusIconStyle.scale(requireContext(), styleId);
             int capsuleHeight = dp(Math.round(Math.max(28f, 14f + 16f * textScale)
                     * iconScale));
             ViewGroup.LayoutParams statusParams = statusBarView.getLayoutParams();

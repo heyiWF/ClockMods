@@ -24,8 +24,8 @@ import java.util.function.IntConsumer;
 final class StatusIconStyleDialog {
     private StatusIconStyleDialog() {}
 
-    static void show(AppCompatActivity activity, Runnable onSaved) {
-        StatusIconStyle[] draft = {StatusIconStyle.read(activity)};
+    static void show(AppCompatActivity activity, String scope, Runnable onSaved) {
+        StatusIconStyle[] draft = {StatusIconStyle.read(activity, scope)};
         LinearLayout content = new LinearLayout(activity);
         content.setOrientation(LinearLayout.VERTICAL);
         content.setPadding(dp(activity, 24), dp(activity, 8), dp(activity, 24), dp(activity, 12));
@@ -88,11 +88,11 @@ final class StatusIconStyleDialog {
                 .setView(scroll)
                 .setNegativeButton(R.string.ultimate_cancel, null)
                 .setNeutralButton(R.string.ultimate_status_icon_reset, (dialog, which) -> {
-                    StatusIconStyle.defaults().save(activity);
+                    StatusIconStyle.defaults().save(activity, scope);
                     onSaved.run();
                 })
                 .setPositiveButton(R.string.ultimate_apply, (dialog, which) -> {
-                    draft[0].save(activity);
+                    draft[0].save(activity, scope);
                     onSaved.run();
                 })
                 .show();

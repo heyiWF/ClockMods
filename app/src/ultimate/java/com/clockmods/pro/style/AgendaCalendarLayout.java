@@ -1,5 +1,6 @@
 package com.clockmods.pro.style;
 
+import com.clockmods.ui.StatusIconStyle;
 import com.clockmods.sdk.style.FontScalePolicy;
 
 import android.content.Context;
@@ -230,11 +231,11 @@ public final class AgendaCalendarLayout implements CalendarLayout, CalendarPager
         statusBar.setTypographyScope(ClockPreferences.calendarScope(theme.id));
         statusBar.setContentAlignedStart(false);
         statusBar.setTintOverride(theme.followsUserTimeColor ? 0 : theme.secondary);
-        statusBar.setVisibility(preferences.isShowStatusIcons() ? View.VISIBLE : View.GONE);
+        statusBar.setVisibility(StatusIconStyle.visible(context, ClockPreferences.calendarScope(theme.id)) ? View.VISIBLE : View.GONE);
         float supportingScale = preferences.getSupportingFontScale(
                 ClockPreferences.calendarScope(theme.id));
         int statusHeight = Math.round(Math.max(24f, 14f + 16f * supportingScale)
-                * preferences.getStatusIconScale() * density);
+                * StatusIconStyle.scale(context, ClockPreferences.calendarScope(theme.id)) * density);
         ViewGroup.LayoutParams statusParams = statusBar.getLayoutParams();
         if (statusParams.height != statusHeight) {
             statusParams.height = statusHeight;

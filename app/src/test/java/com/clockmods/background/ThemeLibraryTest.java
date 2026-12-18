@@ -1,10 +1,29 @@
 package com.clockmods.background;
 import com.clockmods.testing.MemorySharedPreferences;
 import org.junit.Test;
+import android.content.SharedPreferences;
+import com.clockmods.ui.StatusIconStyle;
 import static org.junit.Assert.*;
 import java.util.*;
 
 public class ThemeLibraryTest {
+    @Test public void statusStylesAreScopedAndResetIndependently() {
+        MemorySharedPreferences prefs = new MemorySharedPreferences();
+        prefs.edit().putInt("status_symbol_weight", 500).apply();
+        ThemeLibrary library = new ThemeLibrary(prefs, prefs, false, Arrays.asList("a", "b"));
+        StatusIconStyle.read(prefs, "a").withWeight(700).write(prefs.edit(), "a").apply();
+        StatusIconStyle.read(prefs, "b").withWeight(200).write(prefs.edit(), "b").apply();
+        assertEquals(700, StatusIconStyle.read(prefs, "a").weight);
+        assertEquals(500, StatusIconStyle.read(prefs, "calendar:a").weight);
+        library.resetStyle("a");
+        assertEquals(400, StatusIconStyle.read(prefs, "a").weight);
+        assertEquals(200, StatusIconStyle.read(prefs, "b").weight);
+        SharedPreferences.Editor edit = prefs.edit();
+        StatusIconStyle.reset(prefs, edit);
+        edit.apply();
+        assertEquals(400, StatusIconStyle.read(prefs, "b").weight);
+    }
+
     @Test public void deletionReinstallationAndSelectionSurviveRecreation() {
         MemorySharedPreferences store = new MemorySharedPreferences();
         MemorySharedPreferences fonts = new MemorySharedPreferences();

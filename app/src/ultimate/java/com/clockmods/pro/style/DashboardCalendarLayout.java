@@ -1,5 +1,6 @@
 package com.clockmods.pro.style;
 
+import com.clockmods.ui.StatusIconStyle;
 import com.clockmods.sdk.style.FontScalePolicy;
 
 import android.content.Context;
@@ -238,7 +239,7 @@ public class DashboardCalendarLayout implements CalendarLayout, CalendarPager {
         statusBar.setTypographyScope(ClockPreferences.calendarScope(theme.id));
         statusBar.setContentAlignedStart(true);
         statusBar.setTintOverride(theme.followsUserTimeColor ? 0 : theme.text);
-        statusBar.setVisibility(preferences.isShowStatusIcons() ? View.VISIBLE : View.GONE);
+        statusBar.setVisibility(StatusIconStyle.visible(context, ClockPreferences.calendarScope(theme.id)) ? View.VISIBLE : View.GONE);
         timeView.setTextColor(theme.followsUserTimeColor ? preferences.getTimeColor() : theme.text);
         currentWeatherIcon.setIconColor(preferences.isWeatherIconDynamicColor()
                 ? ExperienceBridge.resolveAccentColor(context, theme.weatherIcon)
@@ -365,7 +366,7 @@ public class DashboardCalendarLayout implements CalendarLayout, CalendarPager {
     private void applyClockSizing() {
         if (clockCard == null || clockCard.getWidth() <= 0 || clockCard.getHeight() <= 0) return;
         float density = context.getResources().getDisplayMetrics().density;
-        float iconScale = preferences.getStatusIconScale();
+        float iconScale = StatusIconStyle.scale(context, ClockPreferences.calendarScope(theme.id));
         float supportingScale = preferences.getSupportingFontScale(
                 ClockPreferences.calendarScope(theme.id));
         int statusHeight = Math.round(Math.min(clockCard.getHeight() * .30f,
@@ -375,7 +376,7 @@ public class DashboardCalendarLayout implements CalendarLayout, CalendarPager {
                 Math.round(clockCard.getWidth() * .38f),
                 Math.round((134f + 26f * Math.max(0f, supportingScale - 1f))
                         * iconScale * density)));
-        float timeHeight = clockCard.getHeight() - (preferences.isShowStatusIcons()
+        float timeHeight = clockCard.getHeight() - (StatusIconStyle.visible(context, ClockPreferences.calendarScope(theme.id))
                 ? statusHeight + dp(10) : 0);
         float timeSize = CalendarDashboardSizing.clockTimeSize(clockCard.getWidth(),
                 Math.max(1f, timeHeight), preferences.isShowSeconds(), density);

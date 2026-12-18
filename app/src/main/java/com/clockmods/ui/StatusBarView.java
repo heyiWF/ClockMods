@@ -428,7 +428,7 @@ public class StatusBarView extends View {
     private float resolveStatusIconScale() {
         return backgroundRepository == null
                 ? ClockPreferences.DEFAULT_STATUS_ICON_SCALE
-                : backgroundRepository.getStatusIconScale();
+                : StatusIconStyle.scale(getContext(), typographyScope);
     }
 
     static float calculateStatusIconHeight(float viewHeight, float density, float scale) {
@@ -466,7 +466,7 @@ public class StatusBarView extends View {
     @Override
     protected void onDraw(Canvas canvas) {
         super.onDraw(canvas);
-        statusIconStyle = StatusIconStyle.read(getContext());
+        statusIconStyle = StatusIconStyle.read(getContext(), typographyScope);
         if (batteryLevel < 0 && !hasNetworkInfo()) {
             return;
         }

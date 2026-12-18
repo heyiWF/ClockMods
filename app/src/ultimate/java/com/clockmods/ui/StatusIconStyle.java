@@ -1,5 +1,6 @@
 package com.clockmods.ui;
 
+import com.clockmods.background.ClockPreferences;
 import android.content.Context;
 import android.content.SharedPreferences;
 
@@ -37,27 +38,71 @@ public final class StatusIconStyle {
         return new StatusIconStyle(OUTLINED, FILL_AUTO, 400, 0, 24);
     }
 
-    public static StatusIconStyle read(Context context) {
-        SharedPreferences p = context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE);
+    private static SharedPreferences store(Context context) {
+        return context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE);
+    }
+
+    // Global preferences from earlier releases seed untouched themes only.
+    public static StatusIconStyle read(Context context, String scope) {
+        return read(store(context), scope);
+    }
+
+    public static StatusIconStyle read(SharedPreferences p, String scope) {
+        String suffix = "__" + scope;
         return new StatusIconStyle(
-                p.getString(KEY_FAMILY, OUTLINED),
-                p.getString(KEY_FILL, FILL_AUTO),
-                p.getInt(KEY_WEIGHT, 400),
-                p.getInt(KEY_GRADE, 0),
-                p.getInt(KEY_OPTICAL_SIZE, 24));
+                p.getString(KEY_FAMILY + suffix, p.getString(KEY_FAMILY, OUTLINED)),
+                p.getString(KEY_FILL + suffix, p.getString(KEY_FILL, FILL_AUTO)),
+                p.getInt(KEY_WEIGHT + suffix, p.getInt(KEY_WEIGHT, 400)),
+                p.getInt(KEY_GRADE + suffix, p.getInt(KEY_GRADE, 0)),
+                p.getInt(KEY_OPTICAL_SIZE + suffix, p.getInt(KEY_OPTICAL_SIZE, 24)));
     }
 
-    public void save(Context context) {
-        context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE).edit()
-                .putString(KEY_FAMILY, family)
-                .putString(KEY_FILL, fill)
-                .putInt(KEY_WEIGHT, weight)
-                .putInt(KEY_GRADE, grade)
-                .putInt(KEY_OPTICAL_SIZE, opticalSize)
-                .apply();
+    public void save(Context context, String scope) {
+        write(store(context).edit(), scope).apply();
     }
 
-    public static void reset(SharedPreferences.Editor editor) {
+    public SharedPreferences.Editor write(SharedPreferences.Editor editor, String scope) {
+        String suffix = "__" + scope;
+        return editor
+                .putString(KEY_FAMILY + suffix, family)
+                .putString(KEY_FILL + suffix, fill)
+                .putInt(KEY_WEIGHT + suffix, weight)
+                .putInt(KEY_GRADE + suffix, grade)
+                .putInt(KEY_OPTICAL_SIZE + suffix, opticalSize);
+    }
+
+    public static boolean visible(Context context, String scope) {
+        SharedPreferences p = store(context);
+        return p.getBoolean("show_status_icons__" + scope,
+                p.getBoolean("show_status_icons", ClockPreferences.DEFAULT_SHOW_STATUS_ICONS));
+    }
+
+    public static void visible(Context context, String scope, boolean value) {
+        store(context).edit().putBoolean("show_status_icons__" + scope, value).apply();
+    }
+
+    public static float scale(Context context, String scope) {
+        SharedPreferences p = store(context);
+        return ClockPreferences.normalizeStatusIconScale(p.getFloat("status_icon_scale__" + scope,
+                p.getFloat("status_icon_scale", ClockPreferences.DEFAULT_STATUS_ICON_SCALE)));
+    }
+
+    public static void scale(Context context, String scope, float value) {
+        store(context).edit().putFloat("status_icon_scale__" + scope,
+                ClockPreferences.normalizeStatusIconScale(value)).apply();
+    }
+
+    public static boolean belongsTo(String key, String scope) {
+        return isStatusKey(key) && key.substring(key.indexOf("__") + 2).equals(scope);
+    }
+
+    private static boolean isStatusKey(String key) {
+        return key.startsWith("status_symbol_") && key.contains("__")
+                || key.startsWith("show_status_icons__") || key.startsWith("status_icon_scale__");
+    }
+
+    public static void reset(SharedPreferences p, SharedPreferences.Editor editor) {
+        for (String key : p.getAll().keySet()) if (isStatusKey(key)) editor.remove(key);
         editor.remove(KEY_FAMILY).remove(KEY_FILL).remove(KEY_WEIGHT)
                 .remove(KEY_GRADE).remove(KEY_OPTICAL_SIZE);
     }
