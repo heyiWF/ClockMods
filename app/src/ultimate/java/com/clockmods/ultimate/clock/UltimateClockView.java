@@ -114,6 +114,7 @@ public class UltimateClockView extends FrameLayout {
     private ClockRenderContext worldClockContext;
     private ClockThemeTokens worldClockTheme;
     private GestureDetector gestureDetector;
+    private boolean controlGesture;
     private String fontFamily = ClockPreferences.DEFAULT_FONT_FAMILY;
     private int fontWeight = FontCatalog.DEFAULT_WEIGHT;
     private float timeScale = 1f;
@@ -778,7 +779,12 @@ public class UltimateClockView extends FrameLayout {
     }
 
     @Override public boolean dispatchTouchEvent(MotionEvent event) {
-        if (gestureDetector != null) gestureDetector.onTouchEvent(event);
+        if (event.getActionMasked() == MotionEvent.ACTION_DOWN) {
+            android.view.View top = getChildAt(getChildCount()-1);
+            controlGesture = top instanceof org.mods.themes.StudioSurface
+                    && ((org.mods.themes.StudioSurface)top).handlesTouch(event.getX()-top.getLeft(),event.getY()-top.getTop());
+        }
+        if (!controlGesture && gestureDetector != null) gestureDetector.onTouchEvent(event);
         if (event.getActionMasked() == MotionEvent.ACTION_DOWN
                 && worldClockScroller.getVisibility() == VISIBLE
                 && worldClockStripBounds().contains(event.getX(), event.getY())

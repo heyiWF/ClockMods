@@ -287,6 +287,13 @@ public final class QWeatherClient {
         return json;
     }
 
+    /** Full v1 fields for Studio. No external URLs or arbitrary API paths. */
+    public JSONObject fetchStudio(String path) throws Exception {
+        if (!path.startsWith("/weather/v1/") && !path.startsWith("/geo/v2/city/lookup?"))
+            throw new IllegalArgumentException("Not a Studio weather request");
+        return requestRaw(path);
+    }
+
     private JSONObject requestRaw(String path) throws Exception {
         HttpURLConnection connection = (HttpURLConnection) new URL("https://" + host + path).openConnection();
         try {
