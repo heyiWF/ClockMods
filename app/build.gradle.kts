@@ -7,7 +7,7 @@ plugins {
 }
 
 val qweatherProperties = Properties()
-val qweatherFile = rootProject.file("qweather.properties")
+val qweatherFile = rootProject.file(providers.gradleProperty("qweather.file").getOrElse("qweather.properties"))
 if (qweatherFile.isFile) {
     qweatherFile.inputStream().use(qweatherProperties::load)
 }

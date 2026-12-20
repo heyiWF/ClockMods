@@ -40,6 +40,13 @@ class QWeatherClient @JvmOverloads constructor(context: Context, private val hos
     }
     private fun getLocation(latitude: Double, longitude: Double): JSONObject { val locations = request("/geo/v2/city/lookup?location=${formatLocation(latitude, longitude)}&range=cn&number=1&lang=$lang").getJSONArray("location"); if (locations.length() == 0) throw IOException("No QWeather location"); return locations.getJSONObject(0) }
     private fun request(path: String): JSONObject = requestRaw(path).also { if (it.optString("code") != "200") throw IOException("QWeather error: ${it.optString("code")}") }
+    /** Full v1 fields for Studio. No external URLs or arbitrary API paths. */
+    @Throws(Exception::class)
+    fun fetchStudio(path: String): JSONObject {
+        require(path.startsWith("/weather/v1/") || path.startsWith("/geo/v2/city/lookup?"))
+        return requestRaw(path)
+    }
+
     private fun requestRaw(path: String): JSONObject { val connection = URL("https://$host$path").openConnection() as HttpURLConnection; try { if (connection is HttpsURLConnection && socketFactory != null) connection.sslSocketFactory = socketFactory; connection.requestMethod = "GET"; connection.instanceFollowRedirects = false; connection.connectTimeout = timeoutMs; connection.readTimeout = timeoutMs; connection.setRequestProperty("Authorization", "Bearer " + QWeatherSigner.token(QWeatherConfig.credentialId(), QWeatherConfig.developerId(), QWeatherConfig.projectId(), QWeatherConfig.privateKeyBase64(), System.currentTimeMillis() / 1000L)); val status = connection.responseCode; if (status in 300..399) throw IOException("QWeather redirect rejected"); val response = read(if (status in 200..299) connection.inputStream else connection.errorStream); val json = JSONObject(response); if (status !in 200..299) throw IOException("QWeather error: ${json.optString("code", status.toString())}"); return json } finally { connection.disconnect() } }
 
     companion object {
