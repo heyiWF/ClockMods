@@ -87,6 +87,7 @@ https://github.com/user-attachments/assets/714dace3-ffd4-47db-b358-f9ab2ad05e62
 设置与选取的背景图片保存在设备上，打开应用即可使用和调整。
 
 仅自动定位天气需要位置权限，也可以手动选城市。天气和校时会连接对应服务；闹钟提醒的呈现方式受 Android 权限与后台策略影响。
+
 ## 更多
 
 - [反馈问题与建议](https://github.com/heyiWF/ClockMods/issues)
@@ -96,3 +97,5 @@ https://github.com/user-attachments/assets/714dace3-ffd4-47db-b358-f9ab2ad05e62
 ## 许可与致谢
 
 项目采用 [MIT 许可证](LICENSE)。天气数据来自 [QWeather](https://www.qweather.com)，[QWeather Icons](https://icons.qweather.com) 图标采用 CC BY 4.0；农历引擎 [tyme4j](https://github.com/6tail/tyme4j) 与节假日数据 [holiday-cn](https://github.com/NateScarlet/holiday-cn) 采用 MIT。字体及其他资源以各自随附许可为准。
+
+🤝 友情社区 [LINUXDO](https://linux.do)
