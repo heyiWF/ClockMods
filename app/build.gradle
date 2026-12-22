@@ -14,14 +14,13 @@ def qweatherValue = { String key, String fallback ->
 
 android {
     namespace 'com.clockmods'
-    compileSdk = 36
-    compileSdkMinor = 1
+    compileSdk = 37
 
     buildFeatures {
         resValues = true
         buildConfig = true
     }
-    buildToolsVersion = '36.1.0'
+    buildToolsVersion = '37.0.0'
 
     def themeOrigin = providers.gradleProperty("themes.baseUrl").getOrElse("")
     if (themeOrigin && !(themeOrigin ==~ /https:\/\/[A-Za-z0-9.-]+(:[0-9]+)?(\/[A-Za-z0-9._-]+)*/)) {
@@ -31,7 +30,7 @@ android {
         buildConfigField 'String', 'THEME_ORIGIN', '"' + themeOrigin + '"'
         applicationId providers.gradleProperty('clockmods.auditApplicationId').getOrElse('com.clockmods')
         minSdk = 31
-        targetSdk = 36
+        targetSdk = 37
         testInstrumentationRunner providers.gradleProperty('clockmods.testRunner')
                 .getOrElse('com.clockmods.widget.WidgetAcceptanceInstrumentation')
         versionCode = 1
