@@ -14,18 +14,17 @@ def qweatherValue = { String key, String fallback ->
 
 android {
     namespace 'com.clockmods'
-    compileSdk = 36
-    compileSdkMinor = 1
+    compileSdk = 37
 
     buildFeatures {
         resValues = true
     }
-    buildToolsVersion = '36.1.0'
+    buildToolsVersion = '37.0.0'
 
     defaultConfig {
         applicationId "com.clockmods"
         minSdk = 14
-        targetSdk = 36
+        targetSdk = 37
         testInstrumentationRunner providers.gradleProperty("clockmods.testRunner").getOrElse("com.clockmods.ui.FlavorSettingsAcceptance")
         versionCode = 1
         versionName = "1.0"
