@@ -1,6 +1,5 @@
 package com.clockmods.pro.schedule
 
-import androidx.core.content.edit
 import android.content.Context
 import android.content.SharedPreferences
 import org.json.JSONArray
@@ -8,8 +7,11 @@ import org.json.JSONException
 import org.json.JSONObject
 import java.util.Locale
 
-/** Daily schedule persistence, keyed by civil date. */
-class ScheduleStore(context: Context) {
+/**
+ * Daily schedule persistence, keyed by civil date. Background requests can wait for disk
+ * before acknowledging an edit. The normal UI path stays asynchronous.
+ */
+class ScheduleStore @JvmOverloads constructor(context: Context, private val waitForDisk: Boolean = false) {
     private val preferences: SharedPreferences =
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
@@ -68,7 +70,13 @@ class ScheduleStore(context: Context) {
             }
             array.put(obj)
         }
-        preferences.edit { putString(key, array.toString()) }
+        val editor = preferences.edit()
+        if (items.isEmpty()) editor.remove(key) else editor.putString(key, array.toString())
+        if (waitForDisk) {
+            check(editor.commit()) { "Could not persist schedule" }
+        } else {
+            editor.apply()
+        }
     }
 
     companion object {

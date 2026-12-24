@@ -163,13 +163,15 @@ public final class StudioFiles {
             if(font)linkToLocalLibrary(context,hash,title);
         }
         check(count==item.details.getInt("fonts"));
+        String settings = StudioStyles.describe(context, doc);
         StudioThumbnail.cache(context,doc,digest);
         doc.remove("previews");
         JSONObject meta=new JSONObject().put("doc",doc).put("kind",kind).put("resources",resources);
         byte[] header=meta.toString().getBytes(StandardCharsets.UTF_8);
         check(header.length<=MIB);
         replace(header(context,item.id,item.version), header);
-        index.putString("info."+item.id+"."+item.version,item.details.toString()).apply();
+        index.putString("options."+item.id+"."+item.version,settings)
+                .putString("info."+item.id+"."+item.version,item.details.toString()).apply();
     }
 
     public static JSONObject info(Context context, String id, int version) {
@@ -276,7 +278,7 @@ public final class StudioFiles {
         preferences(context).edit().putString("zh."+id,zh).putString("other."+id,other).apply();
     }
     public static void reset(Context context,String id){
-        preferences(context).edit().remove("zh."+id).remove("other."+id).remove("text."+id).apply();
+        preferences(context).edit().remove("zh."+id).remove("other."+id).remove("text."+id).remove("style."+id).apply();
     }
     public static Typeface typeface(Context context,String hash){
         return hash.isEmpty()?Typeface.DEFAULT:new Typeface.Builder(asset(context,hash)).build();

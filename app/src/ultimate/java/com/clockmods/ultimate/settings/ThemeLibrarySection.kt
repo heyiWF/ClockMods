@@ -106,8 +106,18 @@ internal fun ThemeLibrarySection(calendar: Boolean, onChanged: () -> Unit) {
             library.remove(id); deleting = null; editingId = null; changed()
         }
     }
+    val selected = library.selected()
+    if (StoreThemes.studio(selected)) {
+        val version = StoreThemes.version(selected)
+        key(selected, version, revision) {
+            androidx.compose.ui.viewinterop.AndroidView(
+                factory = { org.mods.themes.StudioStyles.panel(it, selected, version) { changed() } },
+                modifier = Modifier.fillMaxWidth().testTag("studio-settings")
+            )
+        }
+    }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        val id = library.selected()
+        val id = selected
         if (StoreThemes.studio(id)) TextButton(onClick = {
             org.mods.themes.StudioUi.fonts(context, id, com.clockmods.BuildConfig.THEME_ORIGIN, "clockmods") { changed() }
         }) { Text(stringResource(R.string.studio_theme_fonts)) }
