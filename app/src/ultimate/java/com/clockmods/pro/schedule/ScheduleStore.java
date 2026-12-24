@@ -31,8 +31,16 @@ public final class ScheduleStore {
 
     private final SharedPreferences preferences;
 
+    private final boolean waitForDisk;
+
     public ScheduleStore(Context context) {
+        this(context, false);
+    }
+
+    /** A background request can require durable completion before it acknowledges an edit. */
+    public ScheduleStore(Context context, boolean waitForDisk) {
         preferences = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        this.waitForDisk = waitForDisk;
     }
 
     public static String keyFor(int year, int month0, int dayOfMonth) {
@@ -103,7 +111,14 @@ public final class ScheduleStore {
             }
             array.put(obj);
         }
-        preferences.edit().putString(key, array.toString()).apply();
+        SharedPreferences.Editor editor = preferences.edit();
+        if (items.isEmpty()) editor.remove(key);
+        else editor.putString(key, array.toString());
+        if (waitForDisk) {
+            if (!editor.commit()) throw new IllegalStateException("Could not persist schedule");
+        } else {
+            editor.apply();
+        }
     }
 
     private static List<ScheduleItem> decode(String stored) {

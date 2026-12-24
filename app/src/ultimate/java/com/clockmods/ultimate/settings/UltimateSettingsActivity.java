@@ -1271,6 +1271,8 @@ public class UltimateSettingsActivity extends AppCompatActivity {
     private boolean addThemeDefaults(LinearLayout body, boolean calendar, String id) {
         boolean studio = StoreThemes.studio(id);
         if (studio) {
+            body.addView(org.mods.themes.StudioStyles.panel(this, id, StoreThemes.version(id),
+                    () -> themeLibraryChanged(calendar)));
             MaterialButton fonts = new MaterialButton(this);
             fonts.setText(R.string.studio_theme_fonts);
             fonts.setOnClickListener(v -> org.mods.themes.StudioUi.fonts(this,id,
