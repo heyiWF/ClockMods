@@ -20,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.platform.LocalDensity
@@ -145,6 +146,10 @@ internal fun StopwatchLaps(
     animatePlacement: Boolean,
     modifier: Modifier = Modifier,
 ) {
+    val splits = remember(laps) { StopwatchSplits(laps) }
+    val light = MaterialTheme.colorScheme.surface.luminance() > 0.5f
+    val fastest = if (light) Color(0xFF137333) else Color(0xFF65DC91)
+    val slowest = if (light) Color(0xFFC5221F) else Color(0xFFFF8078)
     Column(modifier.padding(bottom = 16.dp)) {
         Row(Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
             Text(stringResource(R.string.stopwatch_lap), Modifier.width(48.dp), style = MaterialTheme.typography.labelMedium)
@@ -163,8 +168,13 @@ internal fun StopwatchLaps(
                 ),
                     verticalAlignment = Alignment.CenterVertically) {
                     Text((laps.size - index).toString(), Modifier.width(48.dp), style = MaterialTheme.typography.bodyMedium)
-                    TimeText(formatStopwatch((lap - (laps.getOrNull(index + 1) ?: 0)).coerceAtLeast(0)),
-                        Modifier.weight(1f), textAlign = TextAlign.End, style = MaterialTheme.typography.bodyMedium, maxLines = 1)
+                    val splitColor = when (splits.highlightAt(index)) {
+                        StopwatchSplits.Highlight.FASTEST -> fastest
+                        StopwatchSplits.Highlight.SLOWEST -> slowest
+                        StopwatchSplits.Highlight.NONE -> Color.Unspecified
+                    }
+                    TimeText(formatStopwatch(splits.millisAt(index)), Modifier.weight(1f),
+                        color = splitColor, textAlign = TextAlign.End, style = MaterialTheme.typography.bodyMedium, maxLines = 1)
                     TimeText(formatStopwatch(lap), Modifier.weight(1f), textAlign = TextAlign.End,
                         style = MaterialTheme.typography.bodyMedium, maxLines = 1)
                 }

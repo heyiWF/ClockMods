@@ -312,7 +312,7 @@ internal fun StopwatchScreen(modifier: Modifier) {
         modifier = modifier,
         time = formatStopwatch(elapsed),
         detailsVisible = laps.isNotEmpty(),
-        details = { StopwatchLaps(laps, listState, animateLapPlacement, Modifier.fillMaxSize()) },
+        details = { StopwatchLaps(laps.toList(), listState, animateLapPlacement, Modifier.fillMaxSize()) },
         actions = {
             ToolActions(running, showSecondary = running || elapsed > 0,
                 onToggle = {
