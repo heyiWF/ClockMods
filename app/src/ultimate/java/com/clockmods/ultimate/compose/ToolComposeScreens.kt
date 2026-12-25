@@ -364,11 +364,13 @@ private fun formatPomodoro(millis: Long): String {
 
 internal fun formatStopwatch(millis: Long): String {
     val centiseconds = millis / 10L
-    return String.format(
+    val hours = centiseconds / 360_000L
+    val remainder = String.format(
         Locale.US,
         "%02d:%02d.%02d",
-        centiseconds / 6000L,
+        centiseconds / 6000L % 60L,
         centiseconds / 100L % 60L,
         centiseconds % 100L,
     )
+    return if (hours == 0L) remainder else "$hours:$remainder"
 }

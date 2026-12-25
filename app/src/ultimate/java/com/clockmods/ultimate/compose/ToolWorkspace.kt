@@ -52,11 +52,13 @@ internal fun ToolWorkspace(
                 if (phase != null) Text(phase, color = MaterialTheme.colorScheme.primary,
                     style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp))
                 BoxWithConstraints(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
-                    val size = (maxWidth.value / (time.length * .59f) / LocalDensity.current.fontScale)
-                        .coerceAtMost(96f).coerceAtLeast(24f)
-                    if (rollDigits) RollingTime(time, size) else
-                        TimeText(time, Modifier.fillMaxWidth(), fontSize = size.sp,
-                            fontWeight = FontWeight.Light, maxLines = 1, textAlign = TextAlign.Center)
+                    if (rollDigits) {
+                        val size = (maxWidth.value / (time.length * .59f) / LocalDensity.current.fontScale)
+                            .coerceIn(24f, 96f)
+                        RollingTime(time, size)
+                    } else {
+                        StopwatchFace(time, maxWidth)
+                    }
                 }
             }
         }

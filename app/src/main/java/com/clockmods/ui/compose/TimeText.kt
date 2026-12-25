@@ -38,17 +38,29 @@ fun TimeText(
     color: Color = Color.Unspecified,
     textAlign: TextAlign? = null,
     style: TextStyle = LocalTextStyle.current,
+    fractionFontWeight: FontWeight? = null,
 ) {
     val actual = timeTextStyle(style, fontSize, fontWeight)
+    // Resolve both faces for fonts that ship each weight in a separate file.
+    val fraction = if (fractionFontWeight != null) {
+        timeTextStyle(style, fontSize, fractionFontWeight)
+    } else null
     val shift = if (':' in text) {
         val paint = rememberTimePaint(actual)
         remember(paint) {
             if (paint.ascent() == 0f) 0f else ClockTimeText.colonBaselineOffset(paint) / paint.ascent()
         }
     } else 0f
-    val aligned = remember(text, shift) {
+    val aligned = remember(text, shift, fraction) {
         buildAnnotatedString {
             append(text)
+            if (fraction != null) {
+                val decimal = text.lastIndexOf('.')
+                if (decimal >= 0) {
+                    addStyle(SpanStyle(fontFamily = fraction.fontFamily, fontWeight = fraction.fontWeight),
+                        decimal, text.length)
+                }
+            }
             text.forEachIndexed { index, character ->
                 if (character == ':') {
                     addStyle(SpanStyle(baselineShift = BaselineShift(shift)), index, index + 1)
