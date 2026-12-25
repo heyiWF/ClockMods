@@ -65,7 +65,11 @@
 .timer-phase { font-size: 16px; font-weight: 600; padding-top: 8px; color: var(--md-sys-color-primary); }
 .timer-display { font-weight: 300; font-variant-numeric: tabular-nums; white-space: nowrap; line-height: 1.15; text-align: center; }
 .tool-face .timer-display { margin: auto 0; font-size: clamp(24px, 33cqw, 96px); }
-[data-page=stopwatch] .tool-face .timer-display { font-size: clamp(24px, 21cqw, 96px); }
+[data-page=stopwatch] .tool-face .timer-display { font-size: min(96px, calc(168cqw / var(--stopwatch-length, 8))); }
+.stopwatch-hours { display: inline-block; overflow: hidden; vertical-align: bottom; }
+@media (prefers-reduced-motion: no-preference) {
+  [data-page=stopwatch] .tool-face .timer-display { transition: font-size 360ms cubic-bezier(.4, 0, .2, 1); }
+}
 .tool-digit .outgoing-digit { position: absolute; inset: 0; opacity: 0; }
 .outgoing-digit::before { content: attr(data-digit); }
 .tool-digit { position: relative; display: inline-block; overflow: hidden; vertical-align: bottom; }

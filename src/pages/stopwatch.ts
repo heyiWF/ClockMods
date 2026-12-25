@@ -2,13 +2,16 @@ import { motionEnabled, toolEasing } from '../ui/tool-motion';
 import type { Page } from '../app/router';
 import { t } from '../core/i18n';
 import { twoDigits } from '../format/time-formatter';
+import { StopwatchDisplay } from '../ui/stopwatch-display';
 import { setAlignedTime } from '../ui/clock-face';
 import { element, readStored, workspace, writeStored } from '../ui/tool-controls';
 
 function format(ms: number) {
   const cs = Math.floor(ms / 10);
+  const hours = Math.floor(cs / 360000);
   return (
-    twoDigits(Math.floor(cs / 6000)) +
+    (hours ? hours + ':' : '') +
+    twoDigits(Math.floor(cs / 6000) % 60) +
     ':' +
     twoDigits(Math.floor(cs / 100) % 60) +
     '.' +
@@ -26,6 +29,7 @@ export class StopwatchPage implements Page {
   private laps = readStored<number[]>(prefix + 'laps', []);
   private ticker = 0;
   private ui: ReturnType<typeof workspace>;
+  private display: StopwatchDisplay;
   private header = element('div', 'lap-header');
   private list = element('ol', 'stopwatch-laps');
 
@@ -57,6 +61,7 @@ export class StopwatchPage implements Page {
       () => this.lap(),
       'stopwatch_lap',
     );
+    this.display = new StopwatchDisplay(this.ui.display);
     this.ui.phase.hidden = true;
     this.ui.details.classList.add('lap-panel');
     this.ui.details.append(this.header, this.list);
@@ -149,7 +154,7 @@ export class StopwatchPage implements Page {
     return row;
   }
   private renderTime() {
-    setAlignedTime(this.ui.display, format(this.elapsed()));
+    this.display.update(format(this.elapsed()));
   }
   private render() {
     this.renderTime();
