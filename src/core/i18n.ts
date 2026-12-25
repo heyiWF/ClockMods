@@ -108,8 +108,6 @@ const WEB_MESSAGES: Record<string, Record<string, string>> = {
     schedule_limit: "每天最多添加 %1$d 条日程",
     schedule_save_error: "保存失败，请检查浏览器存储空间后重试",
     schedule_name_required: "请输入日程标题",
-    alarm_open_to_dismiss: '打开 ClockMods Web 停止闹钟',
-    timer_complete_open: '打开 ClockMods Web 查看',
     // The browser cannot speak NTP (no UDP), so the wording and mechanism differ.
     use_network_time: '使用网络时间',
     use_network_time_desc: '按 HTTP 响应的 Date 头校准，精度约 1 秒；未获取到有效响应时使用设备时间',
@@ -226,8 +224,6 @@ const WEB_MESSAGES: Record<string, Record<string, string>> = {
     schedule_limit: "每天最多新增 %1$d 條日程",
     schedule_save_error: "儲存失敗，請檢查瀏覽器儲存空間後重試",
     schedule_name_required: "請輸入日程標題",
-    alarm_open_to_dismiss: '開啟 ClockMods Web 停止鬧鐘',
-    timer_complete_open: '開啟 ClockMods Web 查看',
     use_network_time: '使用網路時間',
     use_network_time_desc: '依 HTTP 回應的 Date 標頭校準，精度約 1 秒；未取得有效回應時使用裝置時間',
     time_source_url: '校時位址',
@@ -343,8 +339,6 @@ const WEB_MESSAGES: Record<string, Record<string, string>> = {
     schedule_limit: "Up to %1$d events per day",
     schedule_save_error: "Could not save. Check browser storage and try again.",
     schedule_name_required: "Enter an event title",
-    alarm_open_to_dismiss: 'Open ClockMods Web to dismiss the alarm',
-    timer_complete_open: 'Open ClockMods Web to view',
     use_network_time: 'Use network time',
     use_network_time_desc:
       "Calibrates from the HTTP Date header (about 1s accuracy); uses device time when no valid response is available",
