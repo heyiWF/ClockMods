@@ -426,7 +426,7 @@ public final class TimingAcceptance extends Instrumentation {
     }
     private void checkStopwatchText() {
         android.content.Context context = getTargetContext();
-        context.getSharedPreferences("pro_stopwatch", 0).edit().clear().putLong("accumulated", 5_999_200L).commit();
+        context.getSharedPreferences("pro_stopwatch", 0).edit().clear().putLong("accumulated", 3_599_200L).commit();
         activity = startActivitySync(new Intent(context, UltimateMainActivity.class)
                 .putExtra(TimingLiveUpdates.EXTRA_DESTINATION, "stopwatch").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         try {
@@ -444,8 +444,8 @@ public final class TimingAcceptance extends Instrumentation {
                 });
                 SystemClock.sleep(70);
             }
-            check(times.size() > 10 && times.stream().anyMatch(time -> time.startsWith("100:")),
-                    "stopwatch ticks through the third minute digit");
+            check(times.size() > 10 && times.stream().anyMatch(time -> time.startsWith("1:00:00.")),
+                    "stopwatch keeps ticking as the hour appears");
             check(sizes.size() == 1 && sizes.contains(startingSize[0]), "stopwatch font size stays constant while ticking");
             clickWhenReady(activity.getString(R.string.timer_pause));
             runOnMainSync(() -> {
