@@ -1,7 +1,7 @@
 {
-  "name": "clockmods-web",
+  "name": "clockmods-web-legacy",
   "version": "1.0.0",
-  "description": "ClockMods Pro — a highly customizable full-screen clock PWA",
+  "description": "ClockMods Web Legacy for IE 11 and Trident",
   "private": true,
   "type": "module",
   "scripts": {
@@ -12,16 +12,11 @@
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit"
   },
-  "dependencies": {
-    "@noble/ed25519": "^2.3.0",
-    "lunar-javascript": "^1.7.7"
-  },
   "devDependencies": {
     "@types/node": "^26.2.0",
     "jsdom": "^26.1.0",
     "typescript": "^5.9.3",
     "vite": "^7.1.7",
-    "vite-plugin-pwa": "^1.0.3",
     "vitest": "^3.2.4"
   }
 }

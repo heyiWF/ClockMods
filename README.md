@@ -68,4 +68,4 @@ ClockMods Web Legacy 是面向 IE 11 / Trident 及相应旧版浏览器宿主的
 
 ## 许可与致谢
 
-ClockMods 项目采用 [MIT 许可证](https://github.com/heyiWF/ClockMods/blob/main/LICENSE)。兼容入口的农历引擎为 [lunar-javascript](https://github.com/6tail/lunar-javascript)，许可见 [lunar-LICENSE.txt](public/licenses/lunar-LICENSE.txt)。天气数据来自 [QWeather](https://www.qweather.com)，图标采用 [QWeather Icons](https://icons.qweather.com) 的 CC BY 4.0 许可；其他资源以随附许可为准。
+ClockMods 项目采用 [MIT 许可证](https://github.com/heyiWF/ClockMods/blob/main/LICENSE)。兼容入口使用随页面发布的 [lunar-javascript](https://github.com/6tail/lunar-javascript) 农历引擎，许可见 [lunar-LICENSE.txt](public/licenses/lunar-LICENSE.txt)。繁体字转换使用 [OpenCC 字符表](public/licenses/opencc.txt)。示例天气代理接入 [QWeather](https://www.qweather.com)。

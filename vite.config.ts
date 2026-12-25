@@ -14,8 +14,5 @@ export default defineConfig({
   test: {
     environment: 'node',
     include: ['tests/**/*.test.ts'],
-    // The legacy branch deliberately has no calendar page. Calendar model and
-    // lunar tests still run; only the removed page integration is out of scope.
-    exclude: ['tests/calendar-page.test.ts'],
   },
 });
