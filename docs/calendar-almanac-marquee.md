@@ -4,7 +4,7 @@ The calendar uses softly filled circular 宜/忌 labels and ` · ` between alman
 The label stays pinned while the body scrolls at its configured font size. Localized labels
 fit their glyphs inside the circle without changing the body size.
 
-`CalendarMarqueeTiming` preserves the Ultimate timing: 40 dp/s with a one-second pause.
+`MarqueeSpec.DEFAULT` scrolls at 40 dp/s with a one-second pause.
 Permanent lines form a continuous belt; the following copy arrives at the original position
 and pauses before the next lap. Rotating footers pause at the head, scroll once to a readable
 tail, pause again, then slide upward to the next item. Short lines remain still.

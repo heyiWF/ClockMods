@@ -220,7 +220,7 @@ public final class CalendarImportAcceptance extends Instrumentation {
             paint.setTextSize(24f);
             float density = context.getResources().getDisplayMetrics().density;
             float overflow = paint.measureText(title) - (80f - 4f * density);
-            long hold = com.clockmods.ui.CalendarMarqueeTiming.holdMillis(overflow, density);
+            long hold = com.clockmods.sdk.style.MarqueeSpec.DEFAULT.holdMillis(overflow, density);
             try {
                 java.lang.reflect.Field start = timeline.getClass().getDeclaredField("startedAt");
                 start.setAccessible(true);

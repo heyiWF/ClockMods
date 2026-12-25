@@ -34,7 +34,7 @@
 轮播页脚使用 `scrollOffset` / `holdMillis`：头尾停顿后切换项目，短行至少展示 3 秒；接缝间距仅对循环行有效。
 `loopFrameDelay` / `scrollFrameDelay` 返回下一次绘制延时；`IDLE` 表示没有待执行帧，宿主不能把它当作普通延时提交。
 轮播页脚还要取文字下一帧与项目切换边界的较小延时，切换动画期间按帧刷新。
-旧 `CalendarMarqueeTiming` 保留为默认配置适配层。
+日历的展示和滚动测试直接使用 `MarqueeSpec.DEFAULT`。
 
 ## 对外 SDK 前仍需完成
 
