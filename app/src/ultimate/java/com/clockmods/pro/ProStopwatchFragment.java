@@ -3,6 +3,7 @@ package com.clockmods.pro;
 import android.animation.ValueAnimator;
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.content.res.ColorStateList;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -25,6 +26,7 @@ import com.clockmods.ui.ButtonTextSizer;
 import com.clockmods.ui.ClockTimeText;
 import com.clockmods.ui.ClockTextView;
 import com.google.android.material.button.MaterialButton;
+import com.google.android.material.color.MaterialColors;
 
 import java.util.Locale;
 import java.util.ArrayList;
@@ -133,8 +135,10 @@ public final class ProStopwatchFragment extends Fragment {
         records.setVisibility(View.VISIBLE);
         workspace.setExpandedDetails(true);
         if (lapScrollAnimator != null) lapScrollAnimator.cancel();
-        View entry = createLapRow(0);
+        StopwatchSplits splits = new StopwatchSplits(lapTimes);
+        View entry = new LapRow(0, splits.millisAt(0));
         laps.addView(entry, 0);
+        updateSplitColors(splits);
         if (animate && !firstLap) {
             OneShotPreDrawListener.add(entry, () -> revealLap(entry));
         } else {
@@ -165,24 +169,42 @@ public final class ProStopwatchFragment extends Fragment {
         laps.removeAllViews();
         records.setVisibility(lapTimes.isEmpty() ? View.GONE : View.VISIBLE);
         workspace.setExpandedDetails(!lapTimes.isEmpty());
+        StopwatchSplits splits = new StopwatchSplits(lapTimes);
         for (int index = 0; index < lapTimes.size(); index++) {
-            laps.addView(createLapRow(index));
+            laps.addView(new LapRow(index, splits.millisAt(index)));
+        }
+        updateSplitColors(splits);
+    }
+
+    private void updateSplitColors(StopwatchSplits splits) {
+        boolean light = MaterialColors.isColorLight(MaterialColors.getColor(laps,
+                com.google.android.material.R.attr.colorSurface));
+        ColorStateList fastest = ColorStateList.valueOf(light ? 0xFF137333 : 0xFF65DC91);
+        ColorStateList slowest = ColorStateList.valueOf(light ? 0xFFC5221F : 0xFFFF8078);
+        for (int i = 0; i < laps.getChildCount(); i++) {
+            LapRow row = (LapRow) laps.getChildAt(i);
+            StopwatchSplits.Highlight highlight = splits.highlightAt(i);
+            ColorStateList colors = highlight == StopwatchSplits.Highlight.FASTEST ? fastest
+                    : highlight == StopwatchSplits.Highlight.SLOWEST ? slowest : row.defaultColors;
+            if (row.split.getTextColors() != colors) row.split.setTextColor(colors);
         }
     }
 
-    private View createLapRow(int index) {
-        long total = lapTimes.get(index);
-        long previous = index + 1 < lapTimes.size() ? lapTimes.get(index + 1) : 0;
-        LinearLayout row = new LinearLayout(requireContext());
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setMinimumHeight(dp(48));
-        row.addView(lapCell(Integer.toString(lapTimes.size() - index), false),
-                new LinearLayout.LayoutParams(dp(48), -2));
-        row.addView(lapCell(format(Math.max(0, total - previous)), true),
-                new LinearLayout.LayoutParams(0, -2, 1));
-        row.addView(lapCell(format(total), true), new LinearLayout.LayoutParams(0, -2, 1));
-        ProFontApplier.apply(row);
-        return row;
+    private final class LapRow extends LinearLayout {
+        final TextView split;
+        final ColorStateList defaultColors;
+
+        LapRow(int index, long splitMillis) {
+            super(ProStopwatchFragment.this.requireContext());
+            setGravity(Gravity.CENTER_VERTICAL);
+            setMinimumHeight(dp(48));
+            split = lapCell(format(splitMillis), true);
+            defaultColors = split.getTextColors();
+            addView(lapCell(Integer.toString(lapTimes.size() - index), false), new LayoutParams(dp(48), -2));
+            addView(split, new LayoutParams(0, -2, 1));
+            addView(lapCell(format(lapTimes.get(index)), true), new LayoutParams(0, -2, 1));
+            ProFontApplier.apply(this);
+        }
     }
 
     private TextView lapCell(String value, boolean time) {
