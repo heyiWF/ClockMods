@@ -1,10 +1,8 @@
 /**
- * Optional QWeather signing proxy for ClockMods Web.
+ * Optional QWeather signing proxy for ClockMods Desktop.
  *
- * Deploy this if you would rather not put the Ed25519 private key in a browser,
- * or if the QWeather host does not send CORS headers for your account. The
- * browser then calls `<worker-url>/v7/weather/now?...` with no credentials and
- * the worker signs the request server-side.
+ * This keeps the Ed25519 private key on the server. The desktop app calls
+ * `<worker-url>/v7/weather/now?...` and the worker signs the request.
  *
  * Deploy (Cloudflare Workers):
  *   1. npx wrangler init clockmods-weather --no-git

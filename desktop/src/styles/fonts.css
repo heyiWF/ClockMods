@@ -7,9 +7,6 @@
  * system stacks in src/core/fonts.ts.
  */
 
-
-
-
 @font-face {
   font-family: 'Google Sans Display';
   font-style: normal;
@@ -40,9 +37,6 @@
   src: url('../assets/fonts/GoogleSansText-Bold.ttf') format('truetype');
 }
 
-
-
-
 @font-face {
   font-family: 'Lato';
   font-style: normal;
@@ -57,15 +51,6 @@
   font-display: swap;
   src: url('../assets/fonts/Lato-Bold.ttf') format('truetype');
 }
-
-
-
-
-
-
-
-
-
 
 @font-face {font-family:"Roboto";font-style:normal;font-weight:100 900;font-display:swap;src:url('../assets/fonts/Roboto-Variable.ttf') format('truetype');}
 

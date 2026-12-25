@@ -1,77 +1,36 @@
+# Credentials and local configuration
 .qweather.properties
 qweather.properties
+local.properties
+*.keystore
+*.jks
+.env
+.env.local
 
+# Local workspaces and build caches shared across checkouts
 .codex*/
 .claude/
 .workbuddy/
 .tmp*
-.code-converter-temp/
-.intellij-*/
-.kj2k-temp/
-.kotlin-plugin/
-.kotlin-src-test/
-.kotlin-plugin.zip
-
-# Gradle
+build/
 .gradle/
 .gradle-local/
-**/build/
-.android/
 .kotlin/
-.kotlin-daemon/
-
-# Local Android SDK configuration
-local.properties
+.android/
 .android-local/
 
-# Android Studio / IntelliJ IDEA
-.idea/caches/
-.idea/libraries/
-.idea/modules.xml
-.idea/workspace.xml
-.idea/usage.statistics.xml
-.idea/dictionaries/
-.idea/shelf/
-*.iml
-*.ipr
-*.iws
-
-# VS Code local settings
+# Editors and OS metadata
+.idea/
 .vscode/*
 !.vscode/extensions.json
 !.vscode/tasks.json
 !.vscode/launch.json
-
-# Kotlin / Java / Android generated files
-*.class
-*.log
-captures/
-.externalNativeBuild/
-.cxx/
-
-# Packaging and signing artifacts
-*.apk
-*.aab
-*.ap_
-*.dex
-*.keystore
-*.jks
-
-# Native build outputs
-obj/
-
-# OS metadata
 .DS_Store
 Thumbs.db
 Desktop.ini
-
-# Temporary and editor files
+*.log
 *.tmp
 *.temp
 *.swp
 *.swo
 *~
-
-# Crash reports and profiling output
-hs_err_pid*
-replay_pid*

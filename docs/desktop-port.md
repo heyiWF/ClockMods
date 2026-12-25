@@ -4,7 +4,7 @@
 
 - `desktop` branches from `ultimate-compose` commit `0d60715acee4b334685125ba0a3e67364caf085e`.
 - `desktop/` imports the existing TypeScript renderer and tests from `web` commit `616d3c015921c4db833a0a8bf1541b17be33a3f9`.
-- Android source remains available as a reference. The web branch already translates the clock/calendar designs and core time logic; it is not an Android binary running inside a WebView. Pixel-for-pixel parity is not claimed.
+- The renderer, Rust host, tests and packaging scripts are self-contained in `desktop/`. The original Android sources live on `ultimate-compose`.
 - Tauri uses the installed system WebView instead of bundling Chromium. Package size must be measured on release builds; installed system WebKit/WebView2 dependencies still consume disk space.
 
 ## Feature mapping

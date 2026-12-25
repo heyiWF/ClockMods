@@ -1,6 +1,6 @@
 # ClockMods Desktop
 
-基于 `ultimate-compose` 的 **Tauri 2 桌面移植**。复用仓库 `web` 分支的主题和时间工具，在 Rust 原生进程中实现托盘、提醒调度、独立小组件和窗口控制。
+ClockMods 桌面版使用 **Tauri 2**。TypeScript 前端提供时钟、月历和时间工具，Rust 原生进程负责托盘、提醒调度、独立小组件和窗口控制。
 
 - 十二套时钟主题，五套日历主题，最多六个世界时钟。
 - 离线农历、节气、节日与宜忌；天气、留言轮播、字体与图片背景。
@@ -45,10 +45,12 @@ AppImage 需要赋予执行权限后运行；没有 FUSE 的环境可使用 `APP
 
 应用运行期间由原生进程调度提醒，支持切换页面、最小化和隐藏到托盘；恢复运行后补发到期提醒。
 
-用户设置、背景图和天气缓存保存在本地 WebView 数据目录；提醒和小组件配置保存在系统应用数据目录。天气需在设置中提供自己的 QWeather 配置或 HTTPS 代理；时钟、日历与时间工具支持离线使用。
+用户设置、背景图和天气缓存保存在本地 WebView 数据目录。提醒和小组件配置保存在系统应用数据目录。时钟、日历与时间工具支持离线使用。
+
+天气可在设置中填写 QWeather 凭据，也可填写自建 HTTPS 代理地址。使用 [Cloudflare Worker 示例](desktop/proxy/cloudflare-worker.js) 可将签名密钥保留在服务端。
 
 桌面小组件是可拖动的独立窗口。透明度、托盘、定位、通知、常亮等能力取决于桌面环境；Wayland 特别需要目标环境验收。
 
-Android 原始工程仍保留在 `app/`，开发资料见 [Android 开发说明](docs/product-development-guide.md)。本分支的桌面入口位于 `desktop/`。
+## 许可
 
-MIT；继承资源的字体、QWeather 图标、tyme4ts、holiday-cn、CLDR 和 OpenCC 许可见 `desktop/public/licenses/` 与 `desktop/src/assets/fonts/`。
+本项目使用 [MIT 许可证](LICENSE)。字体、QWeather 图标、tyme4ts、holiday-cn、CLDR 和 OpenCC 许可见 `desktop/public/licenses/` 与 `desktop/src/assets/fonts/`。

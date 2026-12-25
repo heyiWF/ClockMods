@@ -100,11 +100,12 @@ describe('application shell', () => {
     expect(document.querySelector('.cal-clock-panel')).not.toBeNull();
   });
 
-  it('declares the viewport and PWA metadata the install prompt needs', () => {
+  it('loads the desktop shell without mobile installation metadata', () => {
     expect(html).toContain('viewport-fit=cover');
     expect(html).toContain('name="theme-color"');
-    expect(html).toContain('rel="apple-touch-icon"');
-    expect(html).toContain('apple-mobile-web-app-capable');
+    expect(document.title).toBe('ClockMods Desktop');
+    expect(document.querySelector('link[rel="icon"]')?.getAttribute('href')).toBe('./icons/icon-192.png');
+    expect(document.querySelector('link[rel="apple-touch-icon"], meta[name*="mobile-web-app"]')).toBeNull();
   });
 
   it('starts the overlays hidden', () => {
