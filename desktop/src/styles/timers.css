@@ -118,6 +118,12 @@
 .lap-header, .stopwatch-laps li { display: grid; grid-template-columns: 48px 1fr 1fr; align-items: center; text-align: end; min-height: 48px; }
 .lap-header { font-size: 12px; border-bottom: 1px solid var(--md-sys-color-outline-variant); }
 .lap-header :first-child, .stopwatch-laps li :first-child { text-align: start; }
+.lap-split.is-fastest { color: #65dc91; }
+.lap-split.is-slowest { color: #ff8078; }
+@media (prefers-color-scheme: light) {
+  .lap-split.is-fastest { color: #137333; }
+  .lap-split.is-slowest { color: #c5221f; }
+}
 @keyframes tool-appear { from { opacity: 0; transform: translateY(-8px); } }
 @container (min-width: 520px) and (orientation: landscape) {
   .tool-workspace { max-width: 1148px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: 1fr; }
