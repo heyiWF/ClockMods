@@ -598,12 +598,9 @@ internal fun StopwatchScreen(modifier: Modifier) {
         modifier.fillMaxSize().padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        TimeText(
-            formatStopwatch(elapsed),
-            fontSize = 54.sp,
-            fontWeight = FontWeight.Light,
-            maxLines = 1,
-        )
+        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
+            StopwatchFace(formatStopwatch(elapsed), maxWidth)
+        }
         Spacer(Modifier.height(24.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Button(onClick = {
@@ -686,13 +683,15 @@ private fun formatDuration(millis: Long, pomodoro: Boolean): String {
     }
 }
 
-private fun formatStopwatch(millis: Long): String {
+internal fun formatStopwatch(millis: Long): String {
     val centiseconds = millis / 10L
-    return String.format(
+    val hours = centiseconds / 360_000L
+    val remainder = String.format(
         Locale.US,
         "%02d:%02d.%02d",
-        centiseconds / 6000L,
+        centiseconds / 6000L % 60L,
         centiseconds / 100L % 60L,
         centiseconds % 100L,
     )
+    return if (hours == 0L) remainder else "$hours:$remainder"
 }

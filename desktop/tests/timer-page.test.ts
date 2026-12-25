@@ -178,6 +178,25 @@ describe('Countdown', () => {
 });
 
 describe('Stopwatch', () => {
+  it('adds hours while ticking and keeps accumulating past 24 hours', () => {
+    localStorage.setItem('pro_stopwatch.accumulated', '3599999');
+    const page = new StopwatchPage(root);
+    const display = root.querySelector('.timer-display')!;
+    expect(display.textContent).toBe('59:59.99');
+    click('[data-act=toggle]');
+    page.start();
+    vi.advanceTimersByTime(32);
+    expect(display.textContent).toBe('1:00:00.03');
+    click('[data-act=lap]');
+    expect(root.querySelector('.stopwatch-laps li')!.textContent).toContain('1:00:00.03');
+    click('[data-act=reset]');
+    expect(display.textContent).toBe('00:00.00');
+    page.stop();
+    localStorage.setItem('pro_stopwatch.accumulated', '443045678');
+    new StopwatchPage(root);
+    expect(root.querySelector('.timer-display')!.textContent).toBe('123:04:05.67');
+  });
+
   it('updates only the fastest and slowest split cells, including ties and restored laps', () => {
     const page = new StopwatchPage(root);
     const lap = (ms: number) => {
