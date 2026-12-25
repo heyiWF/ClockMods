@@ -28,7 +28,7 @@ public final class ProStopwatchFragment extends Fragment {
         @Override public void run() { render(); handler.postDelayed(this, 32L); }
     };
     private SharedPreferences preferences;
-    private TextView display;
+    private StopwatchDisplay display;
     private MaterialButton startPause;
     private LinearLayout laps;
     private long accumulated;
@@ -94,14 +94,16 @@ public final class ProStopwatchFragment extends Fragment {
 
     private void render() {
         if (display == null) return;
-        display.setText(com.clockmods.ui.ClockTimeText.align(format(elapsed())));
+        display.showTime(format(elapsed()));
         startPause.setText(running ? R.string.timer_pause : R.string.timer_start);
     }
 
-    private String format(long millis) {
+    static String format(long millis) {
         long centiseconds = millis / 10L;
-        return String.format(Locale.US, "%02d:%02d.%02d", centiseconds / 6000L,
+        long hours = centiseconds / 360_000L;
+        String remainder = String.format(Locale.US, "%02d:%02d.%02d", centiseconds / 6000L % 60L,
                 (centiseconds / 100L) % 60L, centiseconds % 100L);
+        return hours == 0L ? remainder : hours + ":" + remainder;
     }
 
     private void persist() {
