@@ -5,7 +5,6 @@
     <color name="calendar_dashboard_panel">#363836</color>
     <color name="calendar_dashboard_text">#F2F3F2</color>
     <color name="calendar_dashboard_secondary">#D0D2D0</color>
-    <color name="calendar_dashboard_muted">#777A77</color>
     <color name="calendar_dashboard_blue">#2693FF</color>
     <color name="calendar_dashboard_green">#16E13B</color>
     <color name="calendar_dashboard_amber">#FFC11A</color>
@@ -37,7 +36,6 @@
     <dimen name="calendar_dashboard_feels_label_size_land">12sp</dimen>
     <dimen name="calendar_dashboard_feels_size_land">22sp</dimen>
     <dimen name="calendar_dashboard_weather_summary_size_land">12sp</dimen>
-    <dimen name="calendar_dashboard_day_size">27sp</dimen>
     <dimen name="calendar_dashboard_lunar_size">14sp</dimen>
     <dimen name="calendar_weekday_text_size">16sp</dimen>
     <dimen name="calendar_forecast_label_size">18sp</dimen>

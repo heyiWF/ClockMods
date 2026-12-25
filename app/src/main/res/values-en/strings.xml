@@ -14,7 +14,6 @@
     <string name="calendar_day_accessibility">Day %1$d, lunar %2$s</string>
     <string name="calendar_day_today_accessibility">Today, day %1$d, lunar %2$s</string>
     <string name="calendar_feels_like">Feels like</string>
-    <string name="calendar_weather_disabled">Weather is off</string>
     <string name="calendar_forecast_loading">Loading forecast</string>
     <string name="calendar_forecast_unavailable">No forecast available</string>
     <string name="calendar_selected_date">%1$s  %2$s</string>
@@ -76,7 +75,6 @@
     <string name="image_saved">Background image updated</string>
     <string name="image_error">Unable to read the selected image</string>
     <string name="select_image_first">Please choose an image first</string>
-    <string name="use_color">Use this color</string>
     <string name="use_color_value">Choose color %1$s</string>
     <string name="background_color_picker">Background color</string>
     <string name="time_color_picker">Time text color</string>
@@ -204,7 +202,6 @@
     <string name="calendar_month_short">%1$d</string>
     <string name="calendar_day_rest">, day off</string>
     <string name="calendar_day_makeup">, make-up workday</string>
-    <string name="calendar_today_prefix">"Today, "</string>
     <string name="calendar_selected_suffix">, selected</string>
     <string name="calendar_suitable_prefix">"Good: "</string>
     <string name="calendar_avoid_prefix">"Avoid: "</string>

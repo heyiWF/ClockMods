@@ -1,5 +1,7 @@
 package com.clockmods.ui;
 
+import com.clockmods.sdk.style.MarqueeSpec;
+
 import android.app.*;
 import android.content.*;
 import android.graphics.*;
@@ -216,8 +218,8 @@ public final class CalendarAlmanacAcceptance extends Instrumentation {
                 check(!head.sameAs(moving), name + " scrolls without reducing type"); moving.recycle();
                 if (name.equals("AlmanacLineView")) {
                     Paint paint = new Paint(); paint.setTextSize(size);
-                    long cycle = 1000L + CalendarMarqueeTiming.scrollMillis(
-                            CalendarMarqueeTiming.loopDistance(paint.measureText(BODY), size,
+                    long cycle = MarqueeSpec.DEFAULT.pauseMillis + MarqueeSpec.DEFAULT.scrollMillis(
+                            MarqueeSpec.DEFAULT.loopDistance(paint.measureText(BODY), size,
                                     context.getResources().getDisplayMetrics().density), context.getResources().getDisplayMetrics().density);
                     Bitmap lap = frame(view, startField, cycle + 300L, width, height);
                     check(head.sameAs(lap), "belt returns seamlessly then pauses"); lap.recycle();

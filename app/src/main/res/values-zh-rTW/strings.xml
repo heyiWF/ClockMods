@@ -14,7 +14,6 @@
     <string name="calendar_day_accessibility">%1$d 日，農曆 %2$s</string>
     <string name="calendar_day_today_accessibility">今天，%1$d 日，農曆 %2$s</string>
     <string name="calendar_feels_like">體感溫度</string>
-    <string name="calendar_weather_disabled">天氣顯示已關閉</string>
     <string name="calendar_forecast_loading">天氣預報載入中</string>
     <string name="calendar_forecast_unavailable">暫無天氣預報</string>
     <string name="calendar_selected_date">%1$s  %2$s</string>
@@ -76,7 +75,6 @@
     <string name="image_saved">背景圖片已更新</string>
     <string name="image_error">無法讀取所選圖片</string>
     <string name="select_image_first">請先選擇一張圖片</string>
-    <string name="use_color">使用此顏色</string>
     <string name="use_color_value">選擇顏色 %1$s</string>
     <string name="background_color_picker">背景顏色</string>
     <string name="time_color_picker">時間文字顏色</string>
@@ -204,7 +202,6 @@
     <string name="calendar_month_short">%1$d 月</string>
     <string name="calendar_day_rest">，休息日</string>
     <string name="calendar_day_makeup">，調休上班</string>
-    <string name="calendar_today_prefix">今天，</string>
     <string name="calendar_selected_suffix">，已選擇</string>
     <string name="calendar_suitable_prefix">"宜 "</string>
     <string name="calendar_avoid_prefix">"忌 "</string>
