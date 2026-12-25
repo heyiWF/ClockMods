@@ -106,6 +106,7 @@ export class StopwatchPage implements Page {
       motionEnabled();
     this.laps.push(elapsed);
     this.list.prepend(this.row(this.laps.length - 1));
+    this.updateSplitColors();
     this.render();
     if (animate) {
       this.list.firstElementChild?.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: 140, easing: toolEasing });
@@ -120,14 +121,31 @@ export class StopwatchPage implements Page {
     this.list.scrollTo?.({ top: 0, behavior: smooth ? 'smooth' : 'instant' });
     this.persist();
   }
+  private split(index: number) {
+    return this.laps[index] - (this.laps[index - 1] ?? 0);
+  }
+  private updateSplitColors() {
+    // Compare at the same precision as the displayed lap times.
+    const splits = this.laps.map((_, i) => Math.floor(this.split(i) / 10));
+    let fastest = Infinity;
+    let slowest = -Infinity;
+    for (const split of splits) {
+      fastest = Math.min(fastest, split);
+      slowest = Math.max(slowest, split);
+    }
+    this.list.querySelectorAll('.lap-split').forEach((cell, row) => {
+      const split = splits[splits.length - 1 - row];
+      cell.classList.toggle('is-fastest', fastest < slowest && split === fastest);
+      cell.classList.toggle('is-slowest', fastest < slowest && split === slowest);
+    });
+  }
   private row(index: number) {
     const row = element('li');
-    row.append(element('span', '', String(index + 1)));
-    for (const value of [this.laps[index] - (this.laps[index - 1] || 0), this.laps[index]]) {
-      const cell = element('span');
-      setAlignedTime(cell, format(value));
-      row.append(cell);
-    }
+    const split = element('span', 'lap-split');
+    const total = element('span');
+    setAlignedTime(split, format(this.split(index)));
+    setAlignedTime(total, format(this.laps[index]));
+    row.append(element('span', '', String(index + 1)), split, total);
     return row;
   }
   private renderTime() {
@@ -155,6 +173,7 @@ export class StopwatchPage implements Page {
       ),
     );
     this.list.replaceChildren(...this.laps.map((_, i) => this.row(i)).reverse());
+    this.updateSplitColors();
     this.render();
   }
 }

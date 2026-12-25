@@ -178,6 +178,39 @@ describe('Countdown', () => {
 });
 
 describe('Stopwatch', () => {
+  it('updates only the fastest and slowest split cells, including ties and restored laps', () => {
+    const page = new StopwatchPage(root);
+    const lap = (ms: number) => {
+      vi.advanceTimersByTime(ms);
+      click('[data-act=lap]');
+    };
+    const highlighted = () => Array.from(
+      root.querySelectorAll('.stopwatch-laps :is(.is-fastest, .is-slowest)'),
+      (cell) => {
+        expect(cell.matches('li > span:nth-child(2)')).toBe(true);
+        return [cell.parentElement!.firstElementChild!.textContent, cell.classList.contains('is-fastest') ? 'fast' : 'slow'];
+      },
+    );
+    click('[data-act=toggle]');
+    lap(1000);
+    expect(highlighted()).toEqual([]);
+    lap(1009);
+    expect(highlighted()).toEqual([]);
+    lap(2000);
+    expect(highlighted()).toEqual([['3', 'slow'], ['2', 'fast'], ['1', 'fast']]);
+    lap(500);
+    expect(highlighted()).toEqual([['4', 'fast'], ['3', 'slow']]);
+    lap(2500);
+    expect(highlighted()).toEqual([['5', 'slow'], ['4', 'fast']]);
+    page.stop();
+    new StopwatchPage(root);
+    expect(highlighted()).toEqual([['5', 'slow'], ['4', 'fast']]);
+    click('[data-act=reset]');
+    click('[data-act=toggle]');
+    lap(800);
+    expect(highlighted()).toEqual([]);
+  });
+
   it('preserves running time and split/total rows through reload', () => {
     const page = new StopwatchPage(root);
     expect(root.querySelector<HTMLElement>('[data-act=lap]')!.hidden).toBe(true);
