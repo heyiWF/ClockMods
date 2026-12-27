@@ -65,6 +65,7 @@
     </style>
     <style name="Widget.WeatherCard.OutlookClock" parent="Widget.WeatherCard.Clock">
         <item name="android:fontFamily">sans-serif</item>
+        <item name="android:fallbackLineSpacing">false</item>
         <item name="android:shadowColor">#36040A17</item>
         <item name="android:shadowDy">1</item>
         <item name="android:shadowRadius">2</item>
