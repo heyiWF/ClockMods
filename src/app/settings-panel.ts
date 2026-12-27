@@ -378,8 +378,9 @@ class SettingsPanel {
         prefs.isWeatherIconDynamicColor(),
         t('weather_icon_dynamic_color_desc')
       ),
-      apiHost: textField(prefs.getQWeatherApiHost(), 'devapi.qweather.com'),
+      apiHost: textField(prefs.getQWeatherApiHost(), 'xxxxxxxx.xx.qweatherapi.com'),
       credentialId: textField(prefs.getQWeatherCredentialId(), '', 'password'),
+      developerId: textField(prefs.getQWeatherDeveloperId(), '', 'password'),
       projectId: textField(prefs.getQWeatherProjectId(), '', 'password'),
       privateKey: textField(prefs.getQWeatherPrivateKey(), '', 'password'),
       proxy: textField(prefs.getQWeatherProxy(), 'https://…', 'url'),
@@ -535,6 +536,8 @@ class SettingsPanel {
       c.apiHost,
       subLabel(t('weather_credential_id')),
       c.credentialId,
+      subLabel(t('weather_developer_id')),
+      c.developerId,
       subLabel(t('weather_project_id')),
       c.projectId,
       subLabel(t('weather_private_key')),
@@ -917,6 +920,7 @@ class SettingsPanel {
     prefs.setQWeatherCredentials(
       c.apiHost.value,
       c.credentialId.value,
+      c.developerId.value,
       c.projectId.value,
       c.privateKey.value,
       c.proxy.value

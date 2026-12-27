@@ -2,17 +2,17 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { WeatherDisplayData, DailyForecastData } from '../src/weather/models';
 
 const mocks = vi.hoisted(() => ({
-  mode: 'manual', weather: vi.fn(), forecast: vi.fn(), saveWeather: vi.fn(), saveForecast: vi.fn(),
+  mode: 'manual', lat: 23, lon: 113, catalog: vi.fn(), weather: vi.fn(), forecast: vi.fn(), saveWeather: vi.fn(), saveForecast: vi.fn(),
 }));
 vi.mock('../src/core/prefs', () => ({
   WEATHER_LOCATION_MANUAL: 'manual', WEATHER_LOCATION_AUTOMATIC: 'automatic',
   prefs: {
     getWeatherLocationMode: () => mocks.mode, getWeatherLocationId: () => 'city',
     getWeatherCity: () => 'City', getWeatherDistrict: () => 'District',
-    getWeatherLatitude: () => 23, getWeatherLongitude: () => 113,
+    getWeatherLatitude: () => mocks.lat, getWeatherLongitude: () => mocks.lon,
     isWeatherConfigured: () => true, isWeatherDetailed: () => false,
     isClockUseEnglish: () => false, getTimeZoneId: () => '',
-    getQWeatherApiHost: () => '', getQWeatherCredentialId: () => '',
+    getQWeatherApiHost: () => '', getQWeatherCredentialId: () => '', getQWeatherDeveloperId: () => '',
     getQWeatherProjectId: () => '', getQWeatherPrivateKey: () => '', getQWeatherProxy: () => '',
   },
 }));
@@ -23,10 +23,12 @@ vi.mock('../src/weather/cache', async (original) => ({
   FORECAST_MAX_AGE_MS: 3600000, getCachedWeather: () => null, getCachedForecast: () => null,
   saveWeather: mocks.saveWeather, saveForecast: mocks.saveForecast,
 }));
-vi.mock('../src/weather/city-catalog', () => ({ catalogIfLoaded: () => null, findById: vi.fn(), loadCatalog: vi.fn() }));
+vi.mock('../src/weather/city-catalog', () => ({ catalogIfLoaded: () => [], findById: mocks.catalog, loadCatalog: vi.fn() }));
 vi.mock('../src/weather/qweather', () => ({
-  fetchWeatherByLocationId: mocks.weather, fetchWeatherByCoordinates: mocks.weather,
-  fetchDailyByLocationId: mocks.forecast, fetchDailyByCoordinates: mocks.forecast,
+  fetchCurrent: mocks.weather, fetchDaily: mocks.forecast,
+  validCoordinates: (lat: number, lon: number) => Number.isFinite(lat) && Number.isFinite(lon),
+  savedLocation: (_config: unknown, point: unknown) => point,
+  locationAt: vi.fn(),
 }));
 import { DailyForecastController, WeatherController } from '../src/weather/controller';
 
@@ -46,7 +48,7 @@ const data = (id: string) => ({ locationId: id, city: '', district: '', updatedA
   }) });
 
 beforeEach(() => {
-  vi.useFakeTimers(); vi.clearAllMocks(); mocks.mode = 'manual';
+  vi.useFakeTimers(); vi.resetAllMocks(); mocks.mode = 'manual'; mocks.lat = 23; mocks.lon = 113;
   vi.stubGlobal('window', { setTimeout });
 });
 afterEach(() => { vi.clearAllTimers(); vi.useRealTimers(); vi.unstubAllGlobals(); });
@@ -62,7 +64,7 @@ for (const kind of ['weather', 'forecast'] as const) {
       const pending = deferred<WeatherDisplayData & DailyForecastData>();
       fetch().mockReturnValueOnce(pending.promise);
       const listener = vi.fn(); const controller = create(listener);
-      controller.start(30); controller.stop();
+      controller.start(30); await flush(); controller.stop();
       pending.resolve(data('stale')); await flush();
       expect(save()).not.toHaveBeenCalled();
       expect(listener.mock.calls.filter(([state]) => state.status === 'success')).toHaveLength(0);
@@ -73,7 +75,7 @@ for (const kind of ['weather', 'forecast'] as const) {
       const old = deferred<WeatherDisplayData & DailyForecastData>();
       const current = deferred<WeatherDisplayData & DailyForecastData>();
       fetch().mockReturnValueOnce(old.promise).mockReturnValueOnce(current.promise);
-      const controller = create(); controller.start(30); controller.refreshNow();
+      const controller = create(); controller.start(30); await flush(); controller.refreshNow();
       current.resolve(data('new')); await flush();
       old.resolve(data('old')); await flush();
       expect(save()).toHaveBeenCalledTimes(1);
@@ -108,7 +110,9 @@ it('requests current weather and fills the new third date at midnight', async ()
   await vi.advanceTimersByTimeAsync(5000);
   expect(mocks.weather).toHaveBeenCalledTimes(2);
   expect(mocks.forecast).toHaveBeenCalledTimes(3);
-  expect(mocks.forecast.mock.calls[2]).toEqual([expect.anything(), 'city', '', '', expect.any(Number), 7]);
+  expect(mocks.forecast.mock.calls[2]).toEqual([expect.anything(),
+    { locationId: 'city', city: 'City', district: 'District', latitude: 23, longitude: 113 }, expect.any(Number), 7]);
+  expect(mocks.forecast.mock.calls[2][1]).toBe(mocks.forecast.mock.calls[1][1]);
   const rows = listener.mock.calls[listener.mock.calls.length - 1][0].data.entries;
   expect(rows.map((row: {fxDate: string}) => row.fxDate)).toContain('2027-01-03');
   weather.stop();
@@ -130,4 +134,19 @@ it('keeps partial rows when the extended request fails and retries in five minut
   expect(listener.mock.calls[listener.mock.calls.length - 1][0].data.entries).toHaveLength(5);
   expect(mocks.forecast).toHaveBeenCalledTimes(3);
   controller.stop();
+});
+
+it('resolves old ID-only settings from the catalog for basic weather and forecasts', async () => {
+  mocks.lat = Number.NaN; mocks.lon = Number.NaN;
+  mocks.catalog.mockReturnValue({ latitude: 22.55, longitude: 114.09 });
+  mocks.weather.mockResolvedValue(data('city'));
+  mocks.forecast.mockResolvedValue(data('city'));
+  const weather = new WeatherController(vi.fn());
+  const forecast = new DailyForecastController(vi.fn());
+  weather.start(60); forecast.start();
+  await flush();
+  for (const request of [mocks.weather, mocks.forecast]) {
+    expect(request.mock.calls[0][1]).toMatchObject({ locationId: 'city', latitude: 22.55, longitude: 114.09 });
+  }
+  weather.stop(); forecast.stop();
 });

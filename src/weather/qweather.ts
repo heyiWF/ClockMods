@@ -7,11 +7,13 @@
  * where Ed25519 is unavailable) using credentials the user entered, or delegates
  * signing entirely to a proxy.
  */
+import { isQWeatherHost } from './host';
 import type { DailyForecast, DailyForecastData, WeatherDetail, WeatherDisplayData } from './models';
 
 export interface QWeatherConfig {
   apiHost: string;
   credentialId: string;
+  developerId: string;
   projectId: string;
   privateKeyBase64: string;
   /** When set, requests go here unsigned and the proxy adds the Authorization header. */
@@ -93,13 +95,14 @@ async function sign(pkcs8: Uint8Array, message: Uint8Array): Promise<Uint8Array>
  */
 export async function createToken(
   credentialId: string,
+  developerId: string,
   projectId: string,
   privateKeyBase64: string,
   nowSeconds: number
 ): Promise<string> {
-  const header = `{"alg":"EdDSA","kid":"${credentialId}"}`;
+  const header = JSON.stringify({ alg: 'EdDSA', kid: credentialId });
   const issuedAt = Math.floor(nowSeconds) - 30;
-  const payload = `{"sub":"${projectId}","iat":${issuedAt},"exp":${issuedAt + 900}}`;
+  const payload = JSON.stringify({ iss: developerId, sub: projectId, iat: issuedAt, exp: issuedAt + 900 });
   const signingInput = `${base64Url(encoder.encode(header))}.${base64Url(encoder.encode(payload))}`;
   const signature = await sign(decodeBase64(privateKeyBase64), encoder.encode(signingInput));
   return `${signingInput}.${base64Url(signature)}`;
@@ -142,9 +145,11 @@ async function requestRaw(
     if (config.proxy) {
       url = config.proxy + path;
     } else {
+      if (!isQWeatherHost(config.apiHost)) throw new QWeatherError('Invalid QWeather API Host');
       url = `https://${config.apiHost}${path}`;
       headers.Authorization = `Bearer ${await createToken(
         config.credentialId,
+        config.developerId,
         config.projectId,
         config.privateKeyBase64,
         nowSeconds
@@ -170,16 +175,6 @@ async function requestRaw(
   }
 }
 
-async function request(
-  config: QWeatherConfig,
-  path: string,
-  nowSeconds: number
-): Promise<Record<string, unknown>> {
-  const body = await requestRaw(config, path, nowSeconds);
-  if (body.code !== '200') throw new QWeatherError(`QWeather error: ${body.code}`);
-  return body;
-}
-
 const str = (value: unknown, fallback = ''): string =>
   typeof value === 'string' ? value : fallback;
 
@@ -191,131 +186,151 @@ export function formatCoordinate(value: number): string {
   return value.toFixed(2);
 }
 
-// ---- Endpoints ----
+// ---- GeoAPI v2 (longitude,latitude) and Weather v1 (latitude/longitude) ----
 
-interface GeoLocation {
-  id: string;
-  adm2: string;
-  name: string;
-  lat: number;
-  lon: number;
+export interface WeatherPoint {
+  locationId: string;
+  city: string;
+  district: string;
+  latitude: number;
+  longitude: number;
 }
 
-async function lookupLocation(
-  config: QWeatherConfig,
-  latitude: number,
-  longitude: number,
-  nowSeconds: number
-): Promise<GeoLocation> {
-  const body = await request(
+type Json = Record<string, unknown>;
+
+function record(value: unknown): Json {
+  return value && typeof value === 'object' && !Array.isArray(value) ? value as Json : {};
+}
+
+export function validCoordinates(latitude: number, longitude: number): boolean {
+  return Number.isFinite(latitude) && Number.isFinite(longitude)
+    && Math.abs(latitude) <= 90 && Math.abs(longitude) <= 180;
+}
+
+function coordinates({ latitude, longitude }: WeatherPoint): string {
+  if (!validCoordinates(latitude, longitude)) throw new QWeatherError('Invalid weather coordinates');
+  return formatCoordinate(latitude) + '/' + formatCoordinate(longitude);
+}
+
+async function lookupLocation(config: QWeatherConfig, query: string, nowSeconds: number): Promise<Json> {
+  const body = await requestRaw(
     config,
-    `/geo/v2/city/lookup?location=${formatLocation(latitude, longitude)}&range=cn&number=1&lang=${
-      config.lang
-    }`,
+    `/geo/v2/city/lookup?location=${query}&range=cn&number=1&lang=${config.lang}`,
     nowSeconds
   );
-  const locations = body.location as Array<Record<string, unknown>> | undefined;
-  if (!locations || locations.length === 0) throw new QWeatherError('No QWeather location');
-  const first = locations[0];
-  return {
-    id: str(first.id),
-    adm2: str(first.adm2),
-    name: str(first.name),
-    lat: Number.parseFloat(str(first.lat)) || latitude,
-    lon: Number.parseFloat(str(first.lon)) || longitude,
-  };
+  if (body.code !== '200') throw new QWeatherError(`QWeather error: ${body.code}`);
+  const first = Array.isArray(body.location) ? record(body.location[0]) : {};
+  if (!str(first.id)) throw new QWeatherError('No QWeather location');
+  return first;
 }
 
-export async function fetchWeatherByCoordinates(
-  config: QWeatherConfig,
-  latitude: number,
-  longitude: number,
-  detailed: boolean,
-  nowSeconds: number
+export async function locationAt(
+  config: QWeatherConfig, latitude: number, longitude: number, nowSeconds: number
+): Promise<WeatherPoint> {
+  if (!validCoordinates(latitude, longitude)) throw new QWeatherError('Invalid weather coordinates');
+  const location = await lookupLocation(config, formatLocation(latitude, longitude), nowSeconds);
+  // The city name and cache ID come from GeoAPI. Keep the actual device coordinates.
+  return { locationId: str(location.id), city: str(location.adm2), district: str(location.name),
+    latitude, longitude };
+}
+
+export async function savedLocation(
+  config: QWeatherConfig, point: WeatherPoint, nowSeconds: number
+): Promise<WeatherPoint> {
+  if (validCoordinates(point.latitude, point.longitude)) return point;
+  const location = await lookupLocation(config, encodeURIComponent(point.locationId), nowSeconds);
+  const latitude = Number.parseFloat(str(location.lat));
+  const longitude = Number.parseFloat(str(location.lon));
+  if (!validCoordinates(latitude, longitude)) throw new QWeatherError('Invalid weather coordinates');
+  return { ...point, latitude, longitude };
+}
+
+function measurement(value: unknown): number | null {
+  const number = record(value).value;
+  return typeof number === 'number' && Number.isFinite(number) ? number : null;
+}
+
+function temperature(value: unknown): string {
+  const celsius = measurement(value);
+  return celsius === null ? '' : String(Math.sign(celsius) * Math.round(Math.abs(celsius)));
+}
+
+function humidity(value: unknown): string {
+  return typeof value === 'number' && value >= 0 && value <= 1 ? String(Math.round(value * 100)) : '';
+}
+
+const WIND_NAMES: Record<string, string> = {
+  n: '北风', nne: '东北偏北风', ne: '东北风', ene: '东北偏东风',
+  e: '东风', ese: '东南偏东风', se: '东南风', sse: '东南偏南风',
+  s: '南风', ssw: '西南偏南风', sw: '西南风', wsw: '西南偏西风',
+  w: '西风', wnw: '西北偏西风', nw: '西北风', nnw: '西北偏北风',
+  none: '无风', vrb: '风向不定',
+};
+
+function windDirection(wind: Json, lang: string): string {
+  const code = str(record(wind.direction).compass).toLowerCase();
+  if (lang !== 'en' && Object.hasOwn(WIND_NAMES, code)) {
+    const name = WIND_NAMES[code];
+    return lang === 'zh-hant' ? name.replace(/风/g, '風').replace(/东/g, '東').replace('无', '無') : name;
+  }
+  return code === 'none' ? 'Calm' : code === 'vrb' ? 'Variable' : code.toUpperCase();
+}
+
+function windScale(wind: Json): string {
+  return typeof wind.scale === 'number' && Number.isFinite(wind.scale) ? String(wind.scale) : '';
+}
+
+// Weather v1 codes have no night variants. Use the API's local 07:00–19:00 daytime interval.
+function currentIcon(code: string, localTime: string): string {
+  const hour = Number(localTime.match(/^\d{4}-\d{2}-\d{2}T([01]\d|2[0-3]):/)?.[1]);
+  if ((hour < 7 || hour >= 19) && /^(10[0-3]|30[01]|40[67])$/.test(code)) {
+    return String(Number(code) + 50);
+  }
+  return code;
+}
+
+export async function fetchCurrent(
+  config: QWeatherConfig, point: WeatherPoint, detailed: boolean, nowSeconds: number
 ): Promise<WeatherDisplayData> {
-  const location = await lookupLocation(config, latitude, longitude, nowSeconds);
-  return fetchNow(
-    config,
-    location.id,
-    location.adm2,
-    location.name,
-    location.lat,
-    location.lon,
-    detailed,
-    nowSeconds
+  const now = await requestRaw(
+    config, `/weather/v1/current/${coordinates(point)}?localTime=true&lang=${config.lang}`, nowSeconds
   );
-}
-
-export async function fetchWeatherByLocationId(
-  config: QWeatherConfig,
-  locationId: string,
-  city: string,
-  district: string,
-  latitude: number,
-  longitude: number,
-  detailed: boolean,
-  nowSeconds: number
-): Promise<WeatherDisplayData> {
-  return fetchNow(config, locationId, city, district, latitude, longitude, detailed, nowSeconds);
-}
-
-async function fetchNow(
-  config: QWeatherConfig,
-  locationId: string,
-  city: string,
-  district: string,
-  latitude: number,
-  longitude: number,
-  detailed: boolean,
-  nowSeconds: number
-): Promise<WeatherDisplayData> {
-  const body = await request(
-    config,
-    `/v7/weather/now?location=${encodeURIComponent(locationId)}&lang=${config.lang}`,
-    nowSeconds
-  );
-  const now = body.now as Record<string, unknown> | undefined;
-  if (!now) throw new QWeatherError('Empty QWeather response');
+  const condition = record(now.condition);
+  const temp = temperature(now.temperature);
+  const text = str(condition.text);
+  const code = str(condition.code);
+  if (!temp && !text && !code) throw new QWeatherError('Empty current weather');
   const detail = detailed
-    ? await buildDetail(config, now, latitude, longitude, nowSeconds)
+    ? await buildDetail(config, now, point.latitude, point.longitude, nowSeconds)
     : null;
   return {
-    locationId,
-    city,
-    district,
-    text: str(now.text),
-    icon: str(now.icon),
-    temperature: str(now.temp, '--'),
+    locationId: point.locationId,
+    city: point.city,
+    district: point.district,
+    text,
+    icon: currentIcon(code, str(now.validTime)),
+    temperature: temp || '--',
     updatedAt: Date.now(),
     detail,
   };
 }
 
 async function buildDetail(
-  config: QWeatherConfig,
-  now: Record<string, unknown>,
-  latitude: number,
-  longitude: number,
-  nowSeconds: number
+  config: QWeatherConfig, now: Json, latitude: number, longitude: number, nowSeconds: number
 ): Promise<WeatherDetail> {
-  let warning: string | null = null;
-  let aqiValue: string | null = null;
-  let aqiCategory: string | null = null;
-  if (Number.isFinite(latitude) && Number.isFinite(longitude)) {
-    warning = await fetchWarning(config, latitude, longitude, nowSeconds);
-    const air = await fetchAirQuality(config, latitude, longitude, nowSeconds);
-    aqiValue = air.value;
-    aqiCategory = air.category;
-  }
+  const warning = await fetchWarning(config, latitude, longitude, nowSeconds);
+  const air = await fetchAirQuality(config, latitude, longitude, nowSeconds);
+  const wind = record(now.wind);
+  const amount = measurement(record(now.precipitation).amount);
   return {
-    feelsLike: str(now.feelsLike),
-    humidity: str(now.humidity),
-    windDir: str(now.windDir),
-    windScale: str(now.windScale),
-    precip: str(now.precip),
+    feelsLike: temperature(now.feelsLike),
+    humidity: humidity(now.humidity),
+    windDir: windDirection(wind, config.lang),
+    windScale: windScale(wind),
+    precip: amount !== null && amount >= 0 ? String(amount) : '',
     warning,
-    aqiValue,
-    aqiCategory,
+    aqiValue: air.value,
+    aqiCategory: air.category,
   };
 }
 
@@ -365,58 +380,42 @@ async function fetchAirQuality(
   }
 }
 
-export async function fetchDailyByCoordinates(
-  config: QWeatherConfig,
-  latitude: number,
-  longitude: number,
-  nowSeconds: number
+export async function fetchDaily(
+  config: QWeatherConfig, point: WeatherPoint, nowSeconds: number, days: 3 | 7 = 3
 ): Promise<DailyForecastData> {
-  const location = await lookupLocation(config, latitude, longitude, nowSeconds);
-  return fetchDailyByLocationId(config, location.id, location.adm2, location.name, nowSeconds);
-}
-
-export async function fetchDailyByLocationId(
-  config: QWeatherConfig,
-  locationId: string,
-  city: string,
-  district: string,
-  nowSeconds: number,
-  days: 3 | 7 = 3
-): Promise<DailyForecastData> {
-  const body = await request(
-    config,
-    `/v7/weather/${days}d?location=${encodeURIComponent(locationId)}&lang=${config.lang}`,
+  const body = await requestRaw(
+    config, `/weather/v1/daily/${coordinates(point)}?localTime=true&lang=${config.lang}&days=${days}`,
     nowSeconds
   );
-  return parseDailyForecast(body, locationId, city, district, Date.now());
+  return parseDailyForecast(body, point, Date.now(), config.lang);
 }
 
 export function parseDailyForecast(
-  body: Record<string, unknown>,
-  locationId: string,
-  city: string,
-  district: string,
-  updatedAt: number
+  body: Json, point: WeatherPoint, updatedAt: number, lang: string
 ): DailyForecastData {
-  const daily = body.daily as Array<Record<string, unknown>> | undefined;
-  if (!daily || daily.length === 0) throw new QWeatherError('Empty daily forecast');
   const entries: DailyForecast[] = [];
-  for (const day of daily) {
-    const fxDate = str(day.fxDate).trim();
+  for (const item of Array.isArray(body.days) ? body.days : []) {
+    const day = record(item);
+    // Preserve the local date even if the user's device is in another time zone.
+    const fxDate = str(day.forecastStartTime).match(/^(\d{4}-\d{2}-\d{2})T.+/)?.[1];
     if (!fxDate) continue;
+    const daytime = record(day.daytime);
+    const condition = record(daytime.condition);
+    const wind = record(daytime.wind);
+    const tempMin = temperature(day.temperatureMin);
+    const tempMax = temperature(day.temperatureMax);
+    if (!tempMin && !tempMax && !str(condition.code) && !str(condition.text)) continue;
     entries.push({
-      fxDate,
-      tempMin: str(day.tempMin),
-      tempMax: str(day.tempMax),
-      iconDay: str(day.iconDay),
-      textDay: str(day.textDay),
-      windDirDay: str(day.windDirDay),
-      windScaleDay: str(day.windScaleDay),
-      humidity: str(day.humidity),
+      fxDate, tempMin, tempMax,
+      iconDay: str(condition.code),
+      textDay: str(condition.text),
+      windDirDay: windDirection(wind, lang),
+      windScaleDay: windScale(wind),
+      humidity: humidity(daytime.humidity),
     });
   }
   if (entries.length === 0) throw new QWeatherError('Empty daily forecast');
-  return { locationId, city, district, updatedAt, entries };
+  return { locationId: point.locationId, city: point.city, district: point.district, updatedAt, entries };
 }
 
 // ---- Warning text ----

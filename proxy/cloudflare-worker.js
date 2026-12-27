@@ -3,7 +3,7 @@
  *
  * Deploy this if you would rather not put the Ed25519 private key in a browser,
  * or if the QWeather host does not send CORS headers for your account. The
- * browser then calls `<worker-url>/v7/weather/now?...` with no credentials and
+ * browser then calls `<worker-url>/weather/v1/current/39.92/116.41?localTime=true` with no credentials and
  * the worker signs the request server-side.
  *
  * Deploy (Cloudflare Workers):
@@ -11,8 +11,10 @@
  *   2. replace src/index.js with this file
  *   3. npx wrangler secret put QWEATHER_PRIVATE_KEY     (PKCS#8 Base64, one line)
  *      npx wrangler secret put QWEATHER_CREDENTIAL_ID
+ *      npx wrangler secret put QWEATHER_DEVELOPER_ID
  *      npx wrangler secret put QWEATHER_PROJECT_ID
- *      (optional) set QWEATHER_API_HOST and ALLOWED_ORIGIN as plain vars
+ *      set QWEATHER_API_HOST to your dedicated hostname (no scheme or path)
+ *      (optional) set ALLOWED_ORIGIN to the clock origin
  *   4. npx wrangler deploy
  *   5. paste the worker URL into ClockMods → 设置 → 天气 → 代理地址
  *
@@ -20,15 +22,12 @@
  * Deploy; only the export wrapper differs.
  */
 
-const DEFAULT_API_HOST = 'devapi.qweather.com';
-
-/** Paths the app is allowed to reach, so the proxy is not an open relay. */
-const ALLOWED_PREFIXES = [
-  '/v7/weather/',
-  '/geo/v2/city/',
-  '/airquality/v1/current/',
-  '/weatheralert/v1/current/',
-];
+/** Only sign the endpoints used by ClockMods, never arbitrary upstream paths. */
+function allowedPath(path) {
+  if (path === '/geo/v2/city/lookup') return true;
+  const match = path.match(/^\/(?:weather\/v1\/(?:current|daily|hourly)|(?:airquality|weatheralert)\/v1\/current)\/(-?\d{1,2}(?:\.\d{1,2})?)\/(-?\d{1,3}(?:\.\d{1,2})?)$/);
+  return match && Math.abs(Number(match[1])) <= 90 && Math.abs(Number(match[2])) <= 180;
+}
 
 export default {
   async fetch(request, env) {
@@ -45,7 +44,7 @@ export default {
     if (request.method === 'HEAD' && url.pathname === '/') {
       return new Response(null, { status: 204, headers: corsHeaders(origin) });
     }
-    if (!ALLOWED_PREFIXES.some((prefix) => url.pathname.startsWith(prefix))) {
+    if (!allowedPath(url.pathname)) {
       return json({ code: '404' }, 404, origin);
     }
 
@@ -55,10 +54,20 @@ export default {
       return new Response(null, { status: 204, headers: corsHeaders(origin) });
     }
 
+    const host = (env.QWEATHER_API_HOST || '').trim();
+    if (host.length > 253 || !/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+qweatherapi\.com$/i.test(host)) {
+      return json({ code: '500', error: 'Configure a dedicated QWEATHER_API_HOST' }, 500, origin);
+    }
+    if (!env.QWEATHER_CREDENTIAL_ID || !env.QWEATHER_DEVELOPER_ID ||
+        !env.QWEATHER_PROJECT_ID || !env.QWEATHER_PRIVATE_KEY) {
+      return json({ code: '500', error: 'Weather proxy signing is not configured' }, 500, origin);
+    }
+
     let token;
     try {
       token = await createToken(
         env.QWEATHER_CREDENTIAL_ID,
+        env.QWEATHER_DEVELOPER_ID,
         env.QWEATHER_PROJECT_ID,
         env.QWEATHER_PRIVATE_KEY,
         Math.floor(Date.now() / 1000)
@@ -67,10 +76,11 @@ export default {
       return json({ code: '401', error: 'Weather proxy signing is not configured' }, 500, origin);
     }
 
-    const upstream = await fetch(`https://${env.QWEATHER_API_HOST || DEFAULT_API_HOST}${path}`, {
+    const get = (route) => fetch(`https://${host}${route}`, {
       headers: { Authorization: `Bearer ${token}` },
       redirect: 'error',
     });
+    const upstream = await get(path);
     const body = await upstream.text();
     return new Response(body, {
       status: upstream.status,
@@ -105,10 +115,10 @@ function json(payload, status, origin) {
 
 // ---- JWT signing (same claims as the in-browser signer) ----
 
-async function createToken(credentialId, projectId, privateKeyBase64, nowSeconds) {
-  const header = `{"alg":"EdDSA","kid":"${credentialId}"}`;
+async function createToken(credentialId, developerId, projectId, privateKeyBase64, nowSeconds) {
+  const header = JSON.stringify({ alg: 'EdDSA', kid: credentialId });
   const issuedAt = nowSeconds - 30;
-  const payload = `{"sub":"${projectId}","iat":${issuedAt},"exp":${issuedAt + 900}}`;
+  const payload = JSON.stringify({ iss: developerId, sub: projectId, iat: issuedAt, exp: issuedAt + 900 });
   const encoder = new TextEncoder();
   const signingInput = `${base64Url(encoder.encode(header))}.${base64Url(encoder.encode(payload))}`;
   const key = await crypto.subtle.importKey(

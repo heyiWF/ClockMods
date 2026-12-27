@@ -47,7 +47,7 @@ export default defineConfig({
           {
             // Weather stays fresh when online and falls back to the last
             // response offline, mirroring the Android cache-then-refresh flow.
-            urlPattern: /^https?:\/\/.*\/(v7|geo|airquality|weatheralert)\//,
+            urlPattern: /^https?:\/\/.*\/(?:weather\/v1|geo\/v2|airquality\/v1|weatheralert\/v1)\//,
             handler: 'NetworkFirst',
             options: {
               cacheName: 'qweather',

@@ -1,3 +1,4 @@
+import { isQWeatherHost } from '../weather/host';
 import { CLOCK_THEMES, clockTheme } from './clock-themes';
 /**
  * User preferences, backed by localStorage.
@@ -96,9 +97,6 @@ export function defaultTextSize(role: 'date' | 'supporting', id: string): number
 const clampTextSize = (value: number, fallback: number) => value === 0 ? 0 : Math.max(MIN_TEXT_FONT_SIZE,Math.min(MAX_TEXT_FONT_SIZE,Number.isFinite(value)?value:fallback));
 const clampSecondaryScale = (value: number, fallback: number) => Math.max(MIN_FONT_SCALE,Math.min(MAX_SECONDARY_FONT_SCALE,Number.isFinite(value)?value:fallback));
 
-/** Default host used when the user has not entered one. */
-export const DEFAULT_QWEATHER_API_HOST = 'devapi.qweather.com';
-
 const PREFIX = 'clock_prefs.';
 
 const K = {
@@ -160,6 +158,7 @@ const K = {
   // Web-only
   qweatherApiHost: 'web_qweather_api_host',
   qweatherCredentialId: 'web_qweather_credential_id',
+  qweatherDeveloperId: 'web_qweather_developer_id',
   qweatherProjectId: 'web_qweather_project_id',
   qweatherPrivateKey: 'web_qweather_private_key',
   qweatherProxy: 'web_qweather_proxy',
@@ -645,8 +644,9 @@ export const prefs = {
   },
 
   // ---- QWeather credentials (web only) ----
-  getQWeatherApiHost: (): string => store.string(K.qweatherApiHost, DEFAULT_QWEATHER_API_HOST),
+  getQWeatherApiHost: (): string => store.string(K.qweatherApiHost, ''),
   getQWeatherCredentialId: (): string => store.string(K.qweatherCredentialId, ''),
+  getQWeatherDeveloperId: (): string => store.string(K.qweatherDeveloperId, ''),
   getQWeatherProjectId: (): string => store.string(K.qweatherProjectId, ''),
   getQWeatherPrivateKey: (): string => store.string(K.qweatherPrivateKey, ''),
   /** Base URL of an optional signing proxy; when set, no key is used in-browser. */
@@ -655,12 +655,14 @@ export const prefs = {
   setQWeatherCredentials: (
     apiHost: string,
     credentialId: string,
+    developerId: string,
     projectId: string,
     privateKey: string,
     proxy: string
   ): void => {
-    store.write(K.qweatherApiHost, apiHost.trim() || DEFAULT_QWEATHER_API_HOST);
+    store.write(K.qweatherApiHost, apiHost.trim());
     store.write(K.qweatherCredentialId, credentialId.trim());
+    store.write(K.qweatherDeveloperId, developerId.trim());
     store.write(K.qweatherProjectId, projectId.trim());
     store.write(K.qweatherPrivateKey, privateKey.trim());
     store.write(K.qweatherProxy, proxy.trim().replace(/\/+$/, ''));
@@ -670,9 +672,11 @@ export const prefs = {
   isWeatherConfigured: (): boolean => {
     if (prefs.getQWeatherProxy().length > 0) return true;
     return (
-      prefs.getQWeatherApiHost().length > 0 &&
+      isQWeatherHost(prefs.getQWeatherApiHost()) &&
       prefs.getQWeatherCredentialId().length > 0 &&
       !prefs.getQWeatherCredentialId().startsWith('replace-') &&
+      prefs.getQWeatherDeveloperId().length > 0 &&
+      !prefs.getQWeatherDeveloperId().startsWith('replace-') &&
       prefs.getQWeatherProjectId().length > 0 &&
       prefs.getQWeatherPrivateKey().length > 0
     );

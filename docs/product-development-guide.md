@@ -6,9 +6,11 @@
 
 ### QWeather 直连或代理
 
-直连模式在设置中填写 API Host、凭据 ID、项目 ID 与 PKCS#8 Ed25519 私钥 Base64，浏览器生成 JWT 请求天气。自动定位需要浏览器位置权限，也可手动选城市。天气支持缓存、更新间隔、详细轮播与摄氏 / 华氏切换。
+直连模式在设置中填写和风控制台「设置」分配的[专属 API Host](https://dev.qweather.com/docs/configuration/api-host/)（仅域名，不含协议和路径）、凭据 ID、开发者 ID、项目 ID 与 PKCS#8 Ed25519 私钥 Base64，浏览器生成 JWT 请求天气。自动定位需要浏览器位置权限，也可手动选城市。天气支持缓存、更新间隔、详细轮播与摄氏 / 华氏切换。
 
-也可配置自己的代理 URL，将签名留在服务端。仓库提供 [Cloudflare Worker 示例](../proxy/cloudflare-worker.js)，部署前按文件说明填写环境变量与允许的来源；其他平台需要适配各自请求入口。代理负责跨域响应与天气接口转换，页面本身仍是静态站点。
+也可配置自己的代理 URL，将签名留在服务端。仓库提供 [Cloudflare Worker 示例](../proxy/cloudflare-worker.js)，部署前按文件说明填写环境变量与允许的来源；其他平台需要适配各自请求入口。页面本身仍是静态站点。
+
+使用自建 Worker 时，请先更新代理并设置 `QWEATHER_API_HOST`，在 Worker Secrets 中添加 `QWEATHER_DEVELOPER_ID`（开发者 ID），并保留 `QWEATHER_CREDENTIAL_ID`、`QWEATHER_PROJECT_ID` 和 `QWEATHER_PRIVATE_KEY`。代理使用天气 v1 和 GeoAPI v2，旧代理的路径白名单需要同步更新。客户端配置代理时只填 Worker 根地址，无需在浏览器中填写主机或签名凭据。
 
 ### HTTP 校时
 
