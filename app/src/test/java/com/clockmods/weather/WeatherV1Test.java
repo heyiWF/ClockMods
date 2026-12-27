@@ -43,6 +43,7 @@ public class WeatherV1Test {
         WeatherModels.WeatherDetail detail = WeatherV1.detail(body, "zh", "预警", new String[]{"50", "优"});
         WeatherModels.WeatherDisplayData now = WeatherV1.current(body, point(), 456L, detail);
         assertEquals("101280601", now.locationId);
+        assertTrue(point().sameLocation(now.point));
         assertEquals("晴", now.text);
         assertEquals("150", now.icon);
         assertEquals("-6", now.temperature);
@@ -61,6 +62,26 @@ public class WeatherV1Test {
         assertEquals("100", WeatherV1.current(body, point(), 0, null).icon);
         body.put("validTime", "2026-12-27T19:00+08:00");
         assertEquals("150", WeatherV1.current(body, point(), 0, null).icon);
+    }
+
+    @Test public void cachedGpsPointKeepsTheRequestCoordinatesInsteadOfTheDistrictCenter() throws Exception {
+        WeatherPoint gps = new WeatherPoint("101280603", "深圳", "福田", 22.541234, 114.059876);
+        JSONObject cache = new JSONObject().put("locationId", "101280603")
+                .put("city", "深圳").put("district", "福田");
+        assertNull(WeatherPoint.fromCache(cache));
+        gps.writeCoordinates(cache);
+        assertEquals(22.54, cache.getDouble("latitude"), 0.0);
+        assertEquals(114.06, cache.getDouble("longitude"), 0.0);
+        WeatherPoint restored = WeatherPoint.fromCache(new JSONObject(cache.toString()));
+        assertTrue(gps.sameLocation(restored));
+        assertEquals("/weather/v1/daily/22.54/114.06?localTime=true&lang=zh&days=7",
+                restored.dailyPath("zh", true));
+        assertFalse(gps.sameLocation(new WeatherPoint("101280603", "深圳", "福田", 22.541, 114.051)));
+        assertFalse(gps.sameLocation(new WeatherPoint("another", "", "", 22.54, 114.06)));
+        assertFalse(gps.sameLocation(null));
+        cache.remove("longitude");
+        assertNull(WeatherPoint.fromCache(cache));
+        assertNull(WeatherPoint.fromCache(cache.put("longitude", 181)));
     }
 
     @Test public void preservesZerosAndDoesNotInventMissingMetrics() throws Exception {
@@ -96,6 +117,7 @@ public class WeatherV1Test {
                 + "\"nighttime\":{\"humidity\":0.85,\"condition\":{\"code\":\"305\"}}}]}");
         WeatherModels.DailyForecastData data = WeatherV1.daily(body, point(), 123L, "zh");
         assertEquals(2, data.entries.size());
+        assertTrue(point().sameLocation(data.point));
         assertEquals("", data.entries.get(0).humidity);
         assertEquals(123L, data.updatedAt);
         WeatherModels.DailyForecast today = data.findByDate("2026-07-28");

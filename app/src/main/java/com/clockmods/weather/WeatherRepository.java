@@ -31,7 +31,8 @@ public final class WeatherRepository {
             if (!currentLanguage().equals(json.optString("lang"))) return null;
             return new WeatherDisplayData(json.optString("locationId"), json.optString("city"),
                     json.optString("district"), json.optString("text"), json.optString("icon"),
-                    json.optString("temperature"), json.optLong("updatedAt"), readDetail(json));
+                    json.optString("temperature"), json.optLong("updatedAt"), readDetail(json),
+                    WeatherPoint.fromCache(json));
         } catch (Exception ignored) { return null; }
     }
     public void save(WeatherDisplayData data, String source) {
@@ -41,6 +42,7 @@ public final class WeatherRepository {
                     .put("text", data.text).put("icon", data.icon).put("temperature", data.temperature)
                     .put("updatedAt", data.updatedAt).put("source", source).put("lang", currentLanguage());
             if (data.detail != null) json.put("detail", writeDetail(data.detail));
+            if (data.point != null) data.point.writeCoordinates(json);
             preferences.edit().putString("data", json.toString()).apply();
             appContext.sendBroadcast(new android.content.Intent("com.clockmods.widget.WEATHER_CHANGED")
                     .setComponent(new android.content.ComponentName(appContext.getPackageName(),

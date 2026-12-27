@@ -61,6 +61,7 @@ public final class DailyForecastRepository {
             json.put("source", source).put("locationId", data.locationId)
                     .put("city", data.city).put("district", data.district)
                     .put("updatedAt", data.updatedAt).put("lang", currentLanguage());
+            if (data.point != null) data.point.writeCoordinates(json);
             JSONArray entries = new JSONArray();
             for (DailyForecast entry : data.entries) {
                 entries.put(new JSONObject().put("fxDate", entry.fxDate)
@@ -106,6 +107,6 @@ public final class DailyForecastRepository {
                     entry.optString("windScaleDay"), entry.optString("humidity")));
         }
         return new DailyForecastData(json.optString("locationId"), json.optString("city"),
-                json.optString("district"), json.optLong("updatedAt"), entries);
+                json.optString("district"), json.optLong("updatedAt"), entries, WeatherPoint.fromCache(json));
     }
 }

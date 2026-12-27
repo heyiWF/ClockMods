@@ -121,6 +121,11 @@ final class StudioWeather {
             }
             com.clockmods.weather.WeatherModels.WeatherDisplayData last =
                     new com.clockmods.weather.WeatherRepository(context).getCached(mode,id);
+            if (last != null && last.point != null) {
+                String name = last.district == null || last.district.isEmpty() ? last.city : last.district;
+                return new JSONObject().put("lat", last.point.latitude).put("lon", last.point.longitude)
+                        .put("name", name);
+            }
             if(last!=null && last.locationId!=null && !last.locationId.isEmpty())
                 return lookup(last.locationId,lang).getJSONObject(0);
         }

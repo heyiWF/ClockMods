@@ -11,15 +11,22 @@ public final class WeatherModels {
         public final String locationId, city, district, text, icon, temperature;
         public final long updatedAt;
         public final WeatherDetail detail;
+        public final WeatherPoint point;
         public WeatherDisplayData(String locationId, String city, String district,
                 String text, String icon, String temperature, long updatedAt) {
             this(locationId, city, district, text, icon, temperature, updatedAt, null);
         }
         public WeatherDisplayData(String locationId, String city, String district,
                 String text, String icon, String temperature, long updatedAt, WeatherDetail detail) {
+            this(locationId, city, district, text, icon, temperature, updatedAt, detail, null);
+        }
+        public WeatherDisplayData(String locationId, String city, String district,
+                String text, String icon, String temperature, long updatedAt, WeatherDetail detail,
+                WeatherPoint point) {
             this.locationId = locationId; this.city = city; this.district = district;
             this.text = text; this.icon = icon; this.temperature = temperature;
             this.updatedAt = updatedAt; this.detail = detail;
+            this.point = point;
         }
 
         public boolean satisfies(boolean detailedRequired) {
@@ -138,11 +145,17 @@ public final class WeatherModels {
         public final String locationId, city, district;
         public final long updatedAt;
         public final List<DailyForecast> entries;
+        public final WeatherPoint point;
 
         public DailyForecastData(String locationId, String city, String district, long updatedAt,
                 List<DailyForecast> entries) {
+            this(locationId, city, district, updatedAt, entries, null);
+        }
+        public DailyForecastData(String locationId, String city, String district, long updatedAt,
+                List<DailyForecast> entries, WeatherPoint point) {
             this.locationId = locationId; this.city = city; this.district = district;
             this.updatedAt = updatedAt;
+            this.point = point;
             this.entries = Collections.unmodifiableList(new ArrayList<>(entries));
         }
 
