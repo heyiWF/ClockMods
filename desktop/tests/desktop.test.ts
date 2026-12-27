@@ -86,16 +86,16 @@ describe("desktop integration", () => {
   it("uses the bounded native HTTPS bridge for the desktop response", async () => {
     ipc.invoke.mockResolvedValue({
       status: 200,
-      body: '{"code":"200"}',
+      body: '{"temperature":{"value":21.4}}',
       date: "Thu, 15 Oct 2026 00:00:00 GMT",
     });
     const response = await desktopFetch(
-      "https://devapi.qweather.com/v7/weather/now",
+      "https://abc.xy.qweatherapi.com/weather/v1/current/39.92/116.41?localTime=true&lang=zh",
       "jwt",
     );
-    expect(await response.json()).toEqual({ code: "200" });
+    expect(await response.json()).toEqual({ temperature: { value: 21.4 } });
     expect(ipc.invoke).toHaveBeenCalledWith("desktop_http", {
-      url: "https://devapi.qweather.com/v7/weather/now",
+      url: "https://abc.xy.qweatherapi.com/weather/v1/current/39.92/116.41?localTime=true&lang=zh",
       token: "jwt",
       head: false,
     });

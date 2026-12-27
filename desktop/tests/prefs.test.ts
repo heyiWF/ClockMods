@@ -119,11 +119,19 @@ describe('weather location mode', () => {
 describe('weather configuration', () => {
   it('requires either a full credential set or a proxy', () => {
     expect(prefs.isWeatherConfigured()).toBe(false);
-    prefs.setQWeatherCredentials('devapi.qweather.com', 'replace-with-id', 'p', 'k', '');
+    prefs.setQWeatherCredentials('example.xy.qweatherapi.com', 'replace-with-id', 'dev', 'p', 'k', '');
     expect(prefs.isWeatherConfigured()).toBe(false);
-    prefs.setQWeatherCredentials('devapi.qweather.com', 'cred', 'proj', 'key', '');
+    for (const host of ['', 'devapi.qweather.com', 'api.qweather.com', 'geoapi.qweather.com',
+      'https://example.xy.qweatherapi.com', 'example.xy.qweatherapi.com/path', 'abc.qweatherapi.com.invalid']) {
+      prefs.setQWeatherCredentials(host, 'cred', 'dev', 'proj', 'key', '');
+      expect(prefs.isWeatherConfigured()).toBe(false);
+    }
+    prefs.setQWeatherCredentials('example.xy.qweatherapi.com', 'cred', '', 'proj', 'key', '');
+    expect(prefs.isWeatherConfigured()).toBe(false);
+    prefs.setQWeatherCredentials('example.xy.qweatherapi.com', 'cred', 'dev', 'proj', 'key', '');
+    expect(prefs.getQWeatherDeveloperId()).toBe('dev');
     expect(prefs.isWeatherConfigured()).toBe(true);
-    prefs.setQWeatherCredentials('', '', '', '', 'https://proxy.example.com/');
+    prefs.setQWeatherCredentials('', '', '', '', '', 'https://proxy.example.com/');
     expect(prefs.isWeatherConfigured()).toBe(true);
     // A trailing slash would double up when paths are appended.
     expect(prefs.getQWeatherProxy()).toBe('https://proxy.example.com');
@@ -137,7 +145,7 @@ describe('restoreDefaults', () => {
     prefs.setWeatherEnabled(true);
     prefs.setSupportingScale(2);
     prefs.setThemeAutoInk(false);
-    prefs.setQWeatherCredentials('host', 'cred', 'proj', 'key', '');
+    prefs.setQWeatherCredentials('host', 'cred', 'dev', 'proj', 'key', '');
 
     prefs.restoreDefaults();
 

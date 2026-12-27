@@ -34,11 +34,7 @@ pub fn validate_url(raw: &str, authorized: bool) -> Result<reqwest::Url, String>
     {
         return Err("A public HTTPS hostname is required".into());
     }
-    if authorized
-        && !(host == "qweather.com"
-            || host.ends_with(".qweather.com")
-            || host.ends_with(".qweatherapi.com"))
-    {
+    if authorized && !host.ends_with(".qweatherapi.com") {
         return Err("Weather tokens may only be sent to QWeather".into());
     }
     Ok(url)
@@ -248,13 +244,21 @@ mod tests {
 
     #[test]
     fn restrict_token_destinations() {
-        assert!(validate_url("https://abc.qweatherapi.com/v7/weather/now", true).is_ok());
+        assert!(validate_url(
+            "https://abc.xy.qweatherapi.com/weather/v1/current/39.92/116.41",
+            true
+        )
+        .is_ok());
         for url in [
             "https://evil.test",
             "https://qweather.com.evil.test",
-            "http://devapi.qweather.com",
+            "https://devapi.qweather.com",
+            "https://api.qweather.com",
+            "https://geoapi.qweather.com",
+            "https://example.qweatherapi.com.evil.test",
+            "http://abc.xy.qweatherapi.com",
             "https://127.0.0.1",
-            "https://user:pass@devapi.qweather.com",
+            "https://user:pass@abc.xy.qweatherapi.com",
         ] {
             assert!(validate_url(url, true).is_err());
         }

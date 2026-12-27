@@ -4,10 +4,14 @@
  * uses WebCrypto, so the test verifies the produced JWT against the matching
  * public key rather than comparing bytes.
  */
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { getPublicKeyAsync, verifyAsync } from '@noble/ed25519';
 import {
   createToken,
+  fetchCurrent,
+  fetchDaily,
+  locationAt,
+  savedLocation,
   formatCoordinate,
   formatLocation,
   formatWarning,
@@ -40,7 +44,7 @@ function decodeJson(value: string): Record<string, unknown> {
 
 describe('createToken', () => {
   it('creates a verifiable QWeather JWT', async () => {
-    const token = await createToken('CREDENTIAL', 'PROJECT', pkcs8Base64(SEED), 1000);
+    const token = await createToken('CREDENTIAL', 'DEVELOPER', 'PROJECT', pkcs8Base64(SEED), 1000);
     const parts = token.split('.');
     expect(parts).toHaveLength(3);
 
@@ -48,6 +52,7 @@ describe('createToken', () => {
     const payload = decodeJson(parts[1]);
     expect(header.alg).toBe('EdDSA');
     expect(header.kid).toBe('CREDENTIAL');
+    expect(payload.iss).toBe('DEVELOPER');
     expect(payload.sub).toBe('PROJECT');
     // iat is backdated 30s and the token lives 900s, matching the Android signer.
     expect(payload.iat).toBe(970);
@@ -62,7 +67,7 @@ describe('createToken', () => {
 
   it('accepts a PEM-wrapped key', async () => {
     const pem = `-----BEGIN PRIVATE KEY-----\n${pkcs8Base64(SEED)}\n-----END PRIVATE KEY-----`;
-    await expect(createToken('C', 'P', pem, 1000)).resolves.toContain('.');
+    await expect(createToken('C', 'D', 'P', pem, 1000)).resolves.toContain('.');
   });
 });
 
@@ -115,31 +120,134 @@ describe('warning text', () => {
   });
 });
 
-describe('parseDailyForecast', () => {
-  it('maps the daily array and keeps source order', () => {
-    const data = parseDailyForecast(
-      {
-        daily: [
-          { fxDate: '2026-08-07', tempMin: '26', tempMax: '33', iconDay: '100', textDay: '晴' },
-          { fxDate: '2026-08-08', tempMin: '27', tempMax: '34', iconDay: '101', textDay: '多云' },
-        ],
-      },
-      '101280601',
-      '深圳市',
-      '宝安',
-      1234
-    );
+const point = {
+  locationId: '101280601', city: '深圳市', district: '宝安', latitude: 22.547, longitude: 114.0859,
+};
 
+const config = {
+  apiHost: '', credentialId: '', developerId: '', projectId: '', privateKeyBase64: '', proxy: 'https://proxy.test', lang: 'zh',
+};
+
+const dailyBody = {
+  days: [
+    null, {}, { forecastStartTime: 'invalid' },
+    { forecastStartTime: '2026-08-07T00:00+08:00',
+      temperatureMin: { value: 25.8 }, temperatureMax: { value: 33.3 },
+      daytime: { temperatureMin: { value: 30 }, condition: { code: '100', text: '晴' },
+        wind: { direction: { compass: 'sw' }, scale: 2 }, humidity: 0.63 },
+      nighttime: { humidity: 0.92, condition: { code: '305', text: '小雨' } } },
+    { forecastStartTime: '2026-08-08T00:00+08:00', temperatureMin: { value: -0.5 },
+      temperatureMax: { value: 0 }, daytime: { condition: { code: '101', text: '多云' } } },
+  ],
+};
+
+const currentBody = {
+  validTime: '2026-12-27T01:30+08:00', condition: { text: '晴', code: '100' },
+  temperature: { value: -6.49 }, feelsLike: { value: -8.5 }, humidity: 0.35,
+  wind: { direction: { compass: 'wsw' }, scale: 2 },
+  precipitation: { amount: { value: 0.05 }, intensity: { value: 2 } },
+};
+
+describe('parseDailyForecast', () => {
+  it('keeps the local day and full-day temperatures with daytime conditions', () => {
+    const data = parseDailyForecast(dailyBody, point, 1234, 'zh');
     expect(data.entries).toHaveLength(2);
-    expect(data.entries[0].fxDate).toBe('2026-08-07');
-    expect(data.entries[1].textDay).toBe('多云');
+    expect(data.entries[0]).toEqual({
+      fxDate: '2026-08-07', tempMin: '26', tempMax: '33', iconDay: '100', textDay: '晴',
+      windDirDay: '西南风', windScaleDay: '2', humidity: '63',
+    });
+    expect(data.entries[1]).toMatchObject({ fxDate: '2026-08-08', textDay: '多云',
+      tempMin: '-1', tempMax: '0', humidity: '' });
     expect(data.locationId).toBe('101280601');
     expect(data.updatedAt).toBe(1234);
+    expect(parseDailyForecast(dailyBody, point, 0, 'zh-hant').entries[0].windDirDay).toBe('西南風');
+    expect(parseDailyForecast(dailyBody, point, 0, 'en').entries[0].windDirDay).toBe('SW');
   });
 
-  it('rejects an empty or dateless payload', () => {
-    expect(() => parseDailyForecast({}, '1', '', '', 0)).toThrow();
-    expect(() => parseDailyForecast({ daily: [] }, '1', '', '', 0)).toThrow();
-    expect(() => parseDailyForecast({ daily: [{ tempMin: '1' }] }, '1', '', '', 0)).toThrow();
+  it('rejects empty, dateless and malformed responses', () => {
+    for (const body of [{}, { days: [] }, { days: [null, {}, { temperatureMin: { value: 1 } }] }]) {
+      expect(() => parseDailyForecast(body, point, 0, 'zh')).toThrow('Empty daily forecast');
+    }
+  });
+});
+
+describe('QWeather requests', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  function mockApi(...bodies: unknown[]) {
+    const request = vi.fn(async (_url: string, _options: RequestInit) => {
+      const body = bodies.shift();
+      return body instanceof Response ? body : Response.json(body);
+    });
+    vi.stubGlobal('fetch', request);
+    return request;
+  }
+
+  it('reverses coordinates only for GeoAPI, then uses actual coordinates for all measurements', async () => {
+    const request = mockApi(
+      { code: '200', location: [{ id: point.locationId, adm2: point.city, name: point.district,
+        lat: '22.43', lon: '114.00' }] },
+      currentBody, { alerts: [{ headline: '台风预警' }] },
+      { indexes: [{ code: 'qaqi', aqiDisplay: '50', category: '优' }] }
+    );
+    const location = await locationAt(config, point.latitude, point.longitude, 1234);
+    expect(location).toEqual(point);
+    const now = await fetchCurrent(config, location, true, 1234);
+    expect(request.mock.calls.map(([url]) => url)).toEqual([
+      'https://proxy.test/geo/v2/city/lookup?location=114.09,22.55&range=cn&number=1&lang=zh',
+      'https://proxy.test/weather/v1/current/22.55/114.09?localTime=true&lang=zh',
+      'https://proxy.test/weatheralert/v1/current/22.55/114.09?lang=zh',
+      'https://proxy.test/airquality/v1/current/22.55/114.09?lang=zh',
+    ]);
+    expect(request.mock.calls[0][1].headers).toEqual({});
+    expect(now).toMatchObject({
+      locationId: point.locationId, city: point.city, text: '晴', icon: '150', temperature: '-6',
+      detail: { feelsLike: '-9', humidity: '35', windDir: '西南偏西风', windScale: '2',
+        precip: '0.05', warning: '台风预警', aqiValue: '50', aqiCategory: '优' },
+    });
+  });
+
+  it('uses stored coordinates including zero and falls back to GeoAPI only for a missing pair', async () => {
+    const request = mockApi(
+      { code: '200', location: [{ id: point.locationId, lat: '22.547', lon: '114.0859' }] },
+      dailyBody, dailyBody
+    );
+    const zero = { ...point, latitude: 0, longitude: 0 };
+    expect(await savedLocation(config, zero, 1000)).toEqual(zero);
+    const location = await savedLocation(config, { ...point, latitude: Number.NaN }, 1000);
+    expect(location).toEqual(point);
+    await fetchDaily(config, location, 1000);
+    await fetchDaily(config, location, 1000, 7);
+    expect(request.mock.calls.map(([url]) => url)).toEqual([
+      'https://proxy.test/geo/v2/city/lookup?location=101280601&range=cn&number=1&lang=zh',
+      'https://proxy.test/weather/v1/daily/22.55/114.09?localTime=true&lang=zh&days=3',
+      'https://proxy.test/weather/v1/daily/22.55/114.09?localTime=true&lang=zh&days=7',
+    ]);
+  });
+
+  it('keeps zero metrics and current conditions if optional requests fail', async () => {
+    mockApi({ ...currentBody, validTime: '2026-12-27T07:00+08:00', temperature: { value: 0 },
+      humidity: 0, feelsLike: null, wind: { scale: 0 }, precipitation: { amount: { value: 0 } } },
+      Response.json({}, { status: 403 }), Response.json({}, { status: 500 }));
+    expect(await fetchCurrent(config, point, true, 1000)).toMatchObject({
+      icon: '100', temperature: '0', detail: { feelsLike: '', humidity: '0', windScale: '0',
+        precip: '0', warning: null, aqiValue: null },
+    });
+  });
+
+  it('signs only direct requests to a dedicated host and checks error responses', async () => {
+    const direct = { ...config, proxy: '', credentialId: 'C', developerId: 'D', projectId: 'P',
+      apiHost: 'abc.xy.qweatherapi.com', privateKeyBase64: pkcs8Base64(SEED) };
+    const request = mockApi(currentBody, {}, Response.json({ error: {} }, { status: 403 }));
+    await expect(fetchCurrent({ ...direct, apiHost: 'devapi.qweather.com' }, point, false, 1000))
+      .rejects.toThrow('Invalid QWeather API Host');
+    await expect(fetchDaily(config, { ...point, latitude: 91 }, 1000)).rejects.toThrow('Invalid weather coordinates');
+    expect(request).not.toHaveBeenCalled();
+    await fetchCurrent(direct, point, false, 1000);
+    expect(request.mock.calls[0][0]).toMatch(/^https:\/\/abc\.xy\.qweatherapi\.com\/weather\/v1\/current\//);
+    expect(request.mock.calls[0][1]).toMatchObject({ redirect: 'error',
+      headers: { Authorization: expect.stringMatching(/^Bearer /) } });
+    await expect(fetchCurrent(config, point, false, 1000)).rejects.toThrow('Empty current weather');
+    await expect(fetchDaily(config, point, 1000)).rejects.toThrow('403');
   });
 });

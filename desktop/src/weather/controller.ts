@@ -21,13 +21,8 @@ import {
 } from './cache';
 import { satisfies } from './models';
 import type { DailyForecastState, WeatherState } from './models';
-import {
-  fetchDailyByCoordinates,
-  fetchDailyByLocationId,
-  fetchWeatherByCoordinates,
-  fetchWeatherByLocationId,
-} from './qweather';
-import type { QWeatherConfig } from './qweather';
+import { fetchCurrent, fetchDaily, locationAt, savedLocation, validCoordinates } from './qweather';
+import type { QWeatherConfig, WeatherPoint } from './qweather';
 import { catalogIfLoaded, findById, loadCatalog } from './city-catalog';
 
 const LOCATION_TIMEOUT_MS = 15000;
@@ -37,6 +32,7 @@ function currentConfig(): QWeatherConfig {
   return {
     apiHost: prefs.getQWeatherApiHost(),
     credentialId: prefs.getQWeatherCredentialId(),
+    developerId: prefs.getQWeatherDeveloperId(),
     projectId: prefs.getQWeatherProjectId(),
     privateKeyBase64: prefs.getQWeatherPrivateKey(),
     proxy: prefs.getQWeatherProxy(),
@@ -93,6 +89,36 @@ function requestPosition(): Promise<GeolocationPosition> {
       maximumAge: 10 * 60 * 1000,
     });
   });
+}
+
+async function resolvePoint(config: QWeatherConfig, manual: boolean): Promise<WeatherPoint> {
+  if (!manual) {
+    const { coords } = await requestPosition();
+    return locationAt(config, coords.latitude, coords.longitude, nowSeconds());
+  }
+
+  const point = {
+    locationId: prefs.getWeatherLocationId(),
+    city: prefs.getWeatherCity(),
+    district: prefs.getWeatherDistrict(),
+    latitude: prefs.getWeatherLatitude(),
+    longitude: prefs.getWeatherLongitude(),
+  };
+  // Older settings stored only an ID. Use the bundled catalog before going online.
+  const missing = !validCoordinates(point.latitude, point.longitude);
+  if (missing || config.lang === 'en') {
+    const catalog = catalogIfLoaded() ?? (await loadCatalog().catch(() => null));
+    const entry = catalog && findById(catalog, point.locationId);
+    if (entry && missing) {
+      point.latitude = entry.latitude;
+      point.longitude = entry.longitude;
+    }
+    if (entry && config.lang === 'en') {
+      point.city = entry.cityEn;
+      point.district = entry.districtEn;
+    }
+  }
+  return savedLocation(config, point, nowSeconds());
 }
 
 export type WeatherListener = (state: WeatherState) => void;
@@ -171,7 +197,10 @@ export class WeatherController {
     const generation = ++this.generation;
     const manual = isManualLocation();
     try {
-      const data = manual ? await this.fetchManual() : await this.fetchAutomatic();
+      const config = currentConfig();
+      const point = await resolvePoint(config, manual);
+      if (!this.running || generation !== this.generation) return;
+      const data = await fetchCurrent(config, point, this.detailedRequired(), nowSeconds());
       if (!this.running || generation !== this.generation) return;
       saveWeather(data, manual ? WEATHER_LOCATION_MANUAL : WEATHER_LOCATION_AUTOMATIC);
       this.hasData = true;
@@ -195,55 +224,6 @@ export class WeatherController {
       }
       this.schedule(this.intervalMinutes * 60 * 1000);
     }
-  }
-
-  private async fetchAutomatic() {
-    const position = await requestPosition();
-    return fetchWeatherByCoordinates(
-      currentConfig(),
-      position.coords.latitude,
-      position.coords.longitude,
-      this.detailedRequired(),
-      nowSeconds()
-    );
-  }
-
-  private async fetchManual() {
-    const locationId = prefs.getWeatherLocationId();
-    const detailed = this.detailedRequired();
-    const english = prefs.isClockUseEnglish();
-    let latitude = prefs.getWeatherLatitude();
-    let longitude = prefs.getWeatherLongitude();
-    let city = prefs.getWeatherCity();
-    let district = prefs.getWeatherDistrict();
-
-    // Load the catalog when coordinates are missing (needed for warnings and air
-    // quality), or to localize the stored Chinese names for an English UI.
-    const needCoordinates = detailed && (!Number.isFinite(latitude) || !Number.isFinite(longitude));
-    if (english || needCoordinates) {
-      const catalog = catalogIfLoaded() ?? (await loadCatalog().catch(() => null));
-      const entry = catalog ? findById(catalog, locationId) : null;
-      if (entry) {
-        if (needCoordinates) {
-          latitude = entry.latitude;
-          longitude = entry.longitude;
-        }
-        if (english) {
-          city = entry.cityEn;
-          district = entry.districtEn;
-        }
-      }
-    }
-    return fetchWeatherByLocationId(
-      currentConfig(),
-      locationId,
-      city,
-      district,
-      latitude,
-      longitude,
-      detailed,
-      nowSeconds()
-    );
   }
 
   private schedule(delay: number): void {
@@ -317,24 +297,17 @@ export class DailyForecastController {
     const generation = ++this.generation;
     const manual = isManualLocation();
     try {
-      let data = manual
-        ? await fetchDailyByLocationId(
-            currentConfig(),
-            prefs.getWeatherLocationId(),
-            prefs.getWeatherCity(),
-            prefs.getWeatherDistrict(),
-            nowSeconds()
-          )
-        : await this.fetchAutomatic();
+      const config = currentConfig();
+      const point = await resolvePoint(config, manual);
+      if (!this.running || generation !== this.generation) return;
+      let data = await fetchDaily(config, point, nowSeconds());
       if (!this.running || generation !== this.generation) return;
       const coversToday = (forecast: typeof data) =>
         coversForecastWindow(forecast, timeSource.now(), prefs.getTimeZoneId());
       if (!coversToday(data)) {
         // Around midnight the provider may still start its three-day response yesterday.
         try {
-          const extended = await fetchDailyByLocationId(
-            currentConfig(), data.locationId, data.city, data.district, nowSeconds(), 7
-          );
+          const extended = await fetchDaily(config, point, nowSeconds(), 7);
           if (coversToday(extended)) data = extended;
         } catch {
           // Keep the dated rows we did receive and retry the missing day shortly.
@@ -359,16 +332,6 @@ export class DailyForecastController {
       });
       this.schedule(FORECAST_RETRY_MS);
     }
-  }
-
-  private async fetchAutomatic() {
-    const position = await requestPosition();
-    return fetchDailyByCoordinates(
-      currentConfig(),
-      position.coords.latitude,
-      position.coords.longitude,
-      nowSeconds()
-    );
   }
 
   private nextRefreshDelay(updatedAt: number): number {

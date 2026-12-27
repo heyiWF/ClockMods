@@ -195,12 +195,14 @@ describe('settings sheet', () => {
   it('stores QWeather credentials and strips a trailing proxy slash', () => {
     const { sheet } = open();
     const inputs = [...sheet.querySelectorAll<HTMLInputElement>('.settings-input')];
-    const host = inputs.find((input) => input.value === 'devapi.qweather.com')!;
+    const host = inputs.find((input) => input.placeholder === 'xxxxxxxx.xx.qweatherapi.com')!;
     const password = inputs.filter((input) => input.type === 'password');
+    expect(host.value).toBe('');
     host.value = 'abc.re.qweatherapi.com';
     password[0].value = 'cred';
-    password[1].value = 'proj';
-    password[2].value = 'key';
+    password[1].value = 'dev';
+    password[2].value = 'proj';
+    password[3].value = 'key';
     const proxy = inputs.filter((input) => input.type === 'url').at(-1)!;
     proxy.value = 'https://proxy.example.com/';
 
@@ -208,6 +210,9 @@ describe('settings sheet', () => {
 
     expect(prefs.getQWeatherApiHost()).toBe('abc.re.qweatherapi.com');
     expect(prefs.getQWeatherCredentialId()).toBe('cred');
+    expect(prefs.getQWeatherDeveloperId()).toBe('dev');
+    expect(prefs.getQWeatherProjectId()).toBe('proj');
+    expect(prefs.getQWeatherPrivateKey()).toBe('key');
     expect(prefs.getQWeatherProxy()).toBe('https://proxy.example.com');
     expect(prefs.isWeatherConfigured()).toBe(true);
   });
