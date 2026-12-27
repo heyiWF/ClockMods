@@ -214,17 +214,8 @@ public final class WeatherController {
         executor.execute(new Runnable() {
             @Override public void run() {
                 try {
-                    double lat = latitude;
-                    double lon = longitude;
-                    boolean needCoordinates = detailed && (Double.isNaN(lat) || Double.isNaN(lon));
-                    // Load the catalog only when the stored entry lacks coordinates.
-                    if (needCoordinates) {
-                        WeatherLocationCatalog.LocationEntry entry =
-                                WeatherLocationCatalog.load(context).findById(locationId);
-                        if (entry != null) { lat = entry.latitude; lon = entry.longitude; }
-                    }
                     final WeatherDisplayData data = new QWeatherClient(context, QWeatherConfig.apiHost())
-                            .fetchLocation(locationId, city, district, lat, lon, detailed);
+                            .fetchLocation(locationId, city, district, latitude, longitude, detailed);
 
                     handler.post(new Runnable() {
                         @Override public void run() {
