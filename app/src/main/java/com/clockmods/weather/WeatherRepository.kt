@@ -17,7 +17,11 @@ class WeatherRepository(context: Context) {
             if (source != json.optString("source", "automatic")) return null
             if (source == "manual" && locationId != json.optString("locationId")) return null
             if (currentLanguage() != json.optString("lang")) return null
-            WeatherModels.WeatherDisplayData(json.optString("locationId"), json.optString("city"), json.optString("district"), json.optString("text"), json.optString("icon"), json.optString("temperature"), json.optLong("updatedAt"), readDetail(json))
+            WeatherModels.WeatherDisplayData(
+                json.optString("locationId"), json.optString("city"), json.optString("district"),
+                json.optString("text"), json.optString("icon"), json.optString("temperature"),
+                json.optLong("updatedAt"), readDetail(json), WeatherPoint.fromCache(json),
+            )
         } catch (_: Exception) { null }
     }
 
@@ -32,6 +36,7 @@ class WeatherRepository(context: Context) {
             putNullable(json, "temperature", data.temperature)
             json.put("updatedAt", data.updatedAt).put("source", source).put("lang", currentLanguage())
             data.detail?.let { json.put("detail", writeDetail(it)) }
+            data.point?.writeCoordinates(json)
             preferences.edit { putString("data", json.toString()) }
             appContext.sendBroadcast(android.content.Intent("com.clockmods.widget.WEATHER_CHANGED").setComponent(android.content.ComponentName(appContext.packageName, "com.clockmods.widget.update.WidgetDataChangedReceiver")))
         } catch (_: Exception) { }

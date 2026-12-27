@@ -46,6 +46,7 @@ class DailyForecastRepository @JvmOverloads constructor(context: Context, privat
             putNullable(json, "locationId", data.locationId)
             putNullable(json, "city", data.city)
             putNullable(json, "district", data.district)
+            data.point?.writeCoordinates(json)
             json.put("updatedAt", data.updatedAt).put("lang", currentLanguage()).put("entries", entries)
             preferences.edit { putString(cacheKey, json.toString()) }
         } catch (_: Exception) { }
@@ -69,7 +70,10 @@ class DailyForecastRepository @JvmOverloads constructor(context: Context, privat
         private fun read(json: JSONObject): WeatherModels.DailyForecastData {
             val values = json.getJSONArray("entries"); val entries = ArrayList<WeatherModels.DailyForecast>()
             for (index in 0 until values.length()) { val entry = values.getJSONObject(index); entries += WeatherModels.DailyForecast(entry.getString("fxDate"), entry.optString("tempMin"), entry.optString("tempMax"), entry.optString("iconDay"), entry.optString("textDay"), entry.optString("windDirDay"), entry.optString("windScaleDay"), entry.optString("humidity")) }
-            return WeatherModels.DailyForecastData(json.optString("locationId"), json.optString("city"), json.optString("district"), json.optLong("updatedAt"), entries)
+            return WeatherModels.DailyForecastData(
+                json.optString("locationId"), json.optString("city"), json.optString("district"),
+                json.optLong("updatedAt"), entries, WeatherPoint.fromCache(json),
+            )
         }
     }
 }

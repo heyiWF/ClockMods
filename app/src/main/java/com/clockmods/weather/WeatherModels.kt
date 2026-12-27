@@ -3,12 +3,12 @@ package com.clockmods.weather
 import java.util.Collections
 
 object WeatherModels {
-    class WeatherDisplayData(
+    class WeatherDisplayData @JvmOverloads constructor(
         @JvmField val locationId: String?, @JvmField val city: String?, @JvmField val district: String?,
         @JvmField val text: String?, @JvmField val icon: String?, @JvmField val temperature: String?,
         @JvmField val updatedAt: Long, @JvmField val detail: WeatherDetail? = null,
+        @JvmField val point: WeatherPoint? = null,
     ) {
-        constructor(locationId: String?, city: String?, district: String?, text: String?, icon: String?, temperature: String?, updatedAt: Long) : this(locationId, city, district, text, icon, temperature, updatedAt, null)
         fun satisfies(detailedRequired: Boolean): Boolean = !detailedRequired || detail != null
     }
 
@@ -35,7 +35,10 @@ object WeatherModels {
     }
 
     class DailyForecast(@JvmField val fxDate: String, @JvmField val tempMin: String?, @JvmField val tempMax: String?, @JvmField val iconDay: String?, @JvmField val textDay: String?, @JvmField val windDirDay: String?, @JvmField val windScaleDay: String?, @JvmField val humidity: String?)
-    class DailyForecastData(@JvmField val locationId: String?, @JvmField val city: String?, @JvmField val district: String?, @JvmField val updatedAt: Long, entries: List<DailyForecast>) {
+    class DailyForecastData @JvmOverloads constructor(
+        @JvmField val locationId: String?, @JvmField val city: String?, @JvmField val district: String?,
+        @JvmField val updatedAt: Long, entries: List<DailyForecast>, @JvmField val point: WeatherPoint? = null,
+    ) {
         @JvmField val entries: List<DailyForecast> = Collections.unmodifiableList(ArrayList(entries))
         fun findByDate(date: String?): DailyForecast? = entries.firstOrNull { it.fxDate == date }
     }

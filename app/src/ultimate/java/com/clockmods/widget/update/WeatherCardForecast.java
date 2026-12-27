@@ -8,6 +8,7 @@ import com.clockmods.weather.QWeatherClient;
 import com.clockmods.weather.QWeatherConfig;
 import com.clockmods.weather.WeatherModels.DailyForecastData;
 import com.clockmods.weather.WeatherModels.WeatherDisplayData;
+import com.clockmods.weather.WeatherPoint;
 import com.clockmods.weather.WeatherRepository;
 
 import java.util.Objects;
@@ -51,11 +52,15 @@ public final class WeatherCardForecast {
         try {
             QWeatherClient client = new QWeatherClient(context, QWeatherConfig.apiHost());
             boolean manual = ClockPreferences.WEATHER_LOCATION_MANUAL.equals(source);
-            DailyForecastData forecast = client.fetchDaily(client.savedLocation(
-                    observation.locationId, Objects.toString(observation.city, ""),
-                    Objects.toString(observation.district, ""),
-                    manual ? preferences.getWeatherLatitude() : Double.NaN,
-                    manual ? preferences.getWeatherLongitude() : Double.NaN), true);
+            // GeoAPI IDs name a district. Its center can have a different forecast.
+            WeatherPoint point = observation.point;
+            if (point == null) {
+                point = client.savedLocation(observation.locationId, Objects.toString(observation.city, ""),
+                        Objects.toString(observation.district, ""),
+                        manual ? preferences.getWeatherLatitude() : Double.NaN,
+                        manual ? preferences.getWeatherLongitude() : Double.NaN);
+            }
+            DailyForecastData forecast = client.fetchDaily(point, true);
             ClockPreferences current = new ClockPreferences(context);
             if (!source.equals(current.getWeatherLocationMode())
                     || !locationId.equals(current.getWeatherLocationId())
@@ -71,7 +76,9 @@ public final class WeatherCardForecast {
     }
 
     private static boolean matchesLocation(DailyForecastData forecast, WeatherDisplayData observation) {
-        return forecast != null && (observation == null
-                || Objects.equals(forecast.locationId, observation.locationId));
+        if (forecast == null) return false;
+        if (observation == null) return true;
+        return observation.point == null ? Objects.equals(forecast.locationId, observation.locationId)
+                : observation.point.sameLocation(forecast.point);
     }
 }

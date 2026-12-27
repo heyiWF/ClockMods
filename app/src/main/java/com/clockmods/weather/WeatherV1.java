@@ -30,7 +30,7 @@ final class WeatherV1 {
         }
         return new WeatherDisplayData(point.locationId, point.city, point.district, description,
                 currentIcon(code, text(now, "validTime")), temperature.isEmpty() ? "--" : temperature,
-                updatedAt, detail);
+                updatedAt, detail, point);
     }
 
     static WeatherDetail detail(JSONObject now, String lang, String warning, String[] air) {
@@ -63,7 +63,7 @@ final class WeatherV1 {
                     text(wind, "scale"), humidity(daytime)));
         }
         if (entries.isEmpty()) throw new IOException("Empty daily forecast");
-        return new DailyForecastData(point.locationId, point.city, point.district, updatedAt, entries);
+        return new DailyForecastData(point.locationId, point.city, point.district, updatedAt, entries, point);
     }
 
     private static String text(JSONObject object, String key) {
