@@ -43,7 +43,7 @@ final class StudioWeather {
     }
 
     private static boolean configured() {
-        return QWeatherConfig.isConfigured() && QWeatherConfig.apiHost().matches("[A-Za-z0-9.-]+");
+        return QWeatherConfig.isConfigured();
     }
 
     private JSONObject request(String path) throws Exception {

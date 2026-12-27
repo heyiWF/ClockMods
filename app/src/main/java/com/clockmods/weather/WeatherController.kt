@@ -81,7 +81,40 @@ class WeatherController @JvmOverloads constructor(context: Context, private val 
     } catch (_: SecurityException) { false } catch (_: IllegalArgumentException) { false }
 
     private fun fetch(location: Location, requestGeneration: Int) { if (!QWeatherConfig.isConfigured()) { reportFailure(WeatherModels.Status.CONFIG_ERROR, msg(R.string.weather_not_configured)); return }; executor.execute { try { val data = QWeatherClient(context, QWeatherConfig.apiHost()).fetch(location.latitude, location.longitude, isDetailedRequired()); handler.post { if (running && requestGeneration == generation) { repository.save(data, ClockPreferences.WEATHER_LOCATION_AUTOMATIC); hasData = true; listener.onWeatherState(WeatherModels.WeatherState(WeatherModels.Status.SUCCESS, data, null)); schedule(intervalMinutes * 60L * 1000L) } } } catch (error: Exception) { handler.post { if (running && requestGeneration == generation) { reportFailure(WeatherModels.Status.NETWORK_ERROR, msg(R.string.weather_fetch_failed, describeError(error))); schedule(intervalMinutes * 60L * 1000L) } } } } }
-    private fun fetchManual(requestGeneration: Int) { if (!QWeatherConfig.isConfigured()) { reportFailure(WeatherModels.Status.CONFIG_ERROR, msg(R.string.weather_not_configured)); return }; val locationId = preferences.getWeatherLocationId(); val city = preferences.getWeatherCity(); val district = preferences.getWeatherDistrict(); val detailed = isDetailedRequired(); val english = preferences.isClockUseEnglish(); val latitude = preferences.getWeatherLatitude(); val longitude = preferences.getWeatherLongitude(); executor.execute { try { var lat = latitude; var lon = longitude; var displayCity = city; var displayDistrict = district; val needCoordinates = detailed && (lat.isNaN() || lon.isNaN()); if (english || needCoordinates) WeatherLocationCatalog.load(context).findById(locationId)?.let { entry -> if (needCoordinates) { lat = entry.latitude; lon = entry.longitude }; if (english) { displayCity = entry.displayCity(true); displayDistrict = entry.displayDistrict(true) } }; val data = QWeatherClient(context, QWeatherConfig.apiHost()).fetchLocation(locationId, displayCity, displayDistrict, lat, lon, detailed); handler.post { if (running && requestGeneration == generation) { repository.save(data, ClockPreferences.WEATHER_LOCATION_MANUAL); hasData = true; listener.onWeatherState(WeatherModels.WeatherState(WeatherModels.Status.SUCCESS, data, null)); schedule(intervalMinutes * 60L * 1000L) } } } catch (error: Exception) { handler.post { if (running && requestGeneration == generation) { reportFailure(WeatherModels.Status.NETWORK_ERROR, msg(R.string.weather_fetch_failed, describeError(error))); schedule(intervalMinutes * 60L * 1000L) } } } } }
+    private fun fetchManual(requestGeneration: Int) {
+        if (!QWeatherConfig.isConfigured()) {
+            reportFailure(WeatherModels.Status.CONFIG_ERROR, msg(R.string.weather_not_configured))
+            return
+        }
+        val locationId = preferences.getWeatherLocationId()
+        val city = preferences.getWeatherCity()
+        val district = preferences.getWeatherDistrict()
+        val detailed = isDetailedRequired()
+        val latitude = preferences.getWeatherLatitude()
+        val longitude = preferences.getWeatherLongitude()
+        executor.execute {
+            try {
+                val data = QWeatherClient(context, QWeatherConfig.apiHost())
+                    .fetchLocation(locationId, city, district, latitude, longitude, detailed)
+                handler.post {
+                    if (running && requestGeneration == generation) {
+                        repository.save(data, ClockPreferences.WEATHER_LOCATION_MANUAL)
+                        hasData = true
+                        listener.onWeatherState(WeatherModels.WeatherState(WeatherModels.Status.SUCCESS, data, null))
+                        schedule(intervalMinutes * 60L * 1000L)
+                    }
+                }
+            } catch (error: Exception) {
+                handler.post {
+                    if (running && requestGeneration == generation) {
+                        reportFailure(WeatherModels.Status.NETWORK_ERROR, msg(R.string.weather_fetch_failed, describeError(error)))
+                        schedule(intervalMinutes * 60L * 1000L)
+                    }
+                }
+            }
+        }
+    }
+
     private fun reportFailure(status: WeatherModels.Status, detail: String) {
         // Keep the data already on screen; only a load without data surfaces the failure.
         if (hasData) return

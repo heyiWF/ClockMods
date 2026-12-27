@@ -34,15 +34,8 @@ class WeatherRefreshUseCase(context: Context) {
         return try {
             val client = QWeatherClient(context, QWeatherConfig.apiHost())
             val data = if (source == ClockPreferences.WEATHER_LOCATION_MANUAL) {
-                var city = preferences.getWeatherCity()
-                var district = preferences.getWeatherDistrict()
-                if (preferences.isClockUseEnglish()) {
-                    WeatherLocationCatalog.load(context).findById(locationId)?.let { entry ->
-                        city = entry.displayCity(true)
-                        district = entry.displayDistrict(true)
-                    }
-                }
-                client.fetchLocation(locationId, city, district)
+                client.fetchLocation(locationId, preferences.getWeatherCity(), preferences.getWeatherDistrict(),
+                    preferences.getWeatherLatitude(), preferences.getWeatherLongitude(), false)
             } else {
                 val location = lastLocation(context) ?: return RefreshResult.NO_LOCATION
                 client.fetch(location.latitude, location.longitude, false)

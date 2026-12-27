@@ -50,9 +50,12 @@ public final class WeatherCardForecast {
 
         try {
             QWeatherClient client = new QWeatherClient(context, QWeatherConfig.apiHost());
-            DailyForecastData forecast = client.fetchDailyLocation(
+            boolean manual = ClockPreferences.WEATHER_LOCATION_MANUAL.equals(source);
+            DailyForecastData forecast = client.fetchDaily(client.savedLocation(
                     observation.locationId, Objects.toString(observation.city, ""),
-                    Objects.toString(observation.district, ""), true);
+                    Objects.toString(observation.district, ""),
+                    manual ? preferences.getWeatherLatitude() : Double.NaN,
+                    manual ? preferences.getWeatherLongitude() : Double.NaN), true);
             ClockPreferences current = new ClockPreferences(context);
             if (!source.equals(current.getWeatherLocationMode())
                     || !locationId.equals(current.getWeatherLocationId())
