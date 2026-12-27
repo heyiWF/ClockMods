@@ -36,12 +36,8 @@ public final class WeatherRefreshUseCase {
             QWeatherClient client=new QWeatherClient(context,QWeatherConfig.apiHost());
             WeatherModels.WeatherDisplayData data;
             if(ClockPreferences.WEATHER_LOCATION_MANUAL.equals(source)) {
-                String city=p.getWeatherCity(),district=p.getWeatherDistrict();
-                if(p.isClockUseEnglish()) {
-                    WeatherLocationCatalog.LocationEntry entry=WeatherLocationCatalog.load(context).findById(locationId);
-                    if(entry!=null) { city=entry.displayCity(true); district=entry.displayDistrict(true); }
-                }
-                data=client.fetchLocation(locationId,city,district);
+                data=client.fetchLocation(locationId,p.getWeatherCity(),p.getWeatherDistrict(),
+                        p.getWeatherLatitude(),p.getWeatherLongitude(),false);
             } else {
                 Location location=lastLocation(context);
                 if(location==null) return RefreshResult.NO_LOCATION;
