@@ -20,7 +20,9 @@ Debug APK 位于 `app/build/outputs/apk/<flavor>/debug/`。在同一次 Gradle �
 
 ### 天气构建配置
 
-天气为可选功能。自行构建时，将 [`qweather.properties.example`](../qweather.properties.example) 复制为 `qweather.properties`，填写 `apiHost`、`credentialId`、`developerId`、`projectId` 和 PKCS#8 Ed25519 私钥的 Base64 内容。
+天气为可选功能。使用和风控制台「设置」分配的[专属 API Host](https://dev.qweather.com/docs/configuration/api-host/)，只填域名，不含协议和路径。主机缺失或仍为公共域名时，天气功能会停用。实况和每日预报通过天气 v1 按纬度、经度查询。旧版手选城市若只保存了 ID，会先查本地城市表，必要时再通过 GeoAPI v2 补齐坐标。
+
+自行构建时，将 [`qweather.properties.example`](../qweather.properties.example) 复制为 `qweather.properties`，填写 `apiHost`、`credentialId`、`developerId`、`projectId` 和 PKCS#8 Ed25519 私钥的 Base64 内容。
 
 GitHub Actions 的非 PR 构建会写入天气配置：`QWEATHER_API_HOST` 来自仓库 Variables，其余四项分别来自 `QWEATHER_CREDENTIAL_ID`、`QWEATHER_DEVELOPER_ID`、`QWEATHER_PROJECT_ID`、`QWEATHER_PRIVATE_KEY_BASE64` Secrets。PR 构建跳过这一步，任务结束后清理临时配置文件。该配置参与 APK 构建；未提供有效配置时，基础时钟和离线工具仍可使用。
 

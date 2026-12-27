@@ -33,8 +33,8 @@ Implement two related improvements without changing the non-Pro navigation model
 ### Weather data design
 
 1. Add immutable daily models under `WeatherModels`, such as `DailyForecast` (`fxDate`, `tempMin`, `tempMax`, `iconDay`, `textDay`, optional day wind/humidity fields) and `DailyForecastData` (`locationId`, location labels, `updatedAt`, ordered entries, and QWeather attribution metadata if retained).
-2. Extend `QWeatherClient` with a focused daily call using `GET /v7/weather/3d?location={LocationID-or-lon,lat}&lang=zh`. Reuse `request`, JWT signing, API host, timeout, TLS compatibility, error-code handling, and URL encoding. Parse by `fxDate`; never assume array index 0 is today. Required display fields are `fxDate`, `tempMin`, `tempMax`, `iconDay`, and `textDay`; retain `windDirDay`, `windScaleDay`, and `humidity` if the middle current-weather line will use forecast fallback.
-3. Do not repeat the QWeather location policy inconsistently. For manual mode use the saved LocationID and saved city/district labels. For automatic mode resolve the coordinates through the existing GeoAPI flow, then use the resolved LocationID and labels. If extracting a small shared location-resolution helper removes duplication between current and daily clients, keep it package-private and narrowly scoped.
+2. Use `GET /weather/v1/daily/{latitude}/{longitude}?localTime=true&lang=zh&days=3` on the dedicated API Host. Reuse JWT signing, timeout, TLS and HTTP error handling. Map each local `forecastStartTime` to `fxDate` and use full-day temperature extrema with the daytime condition. Never assume the first row is today.
+3. Share location resolution between current weather and daily forecasts. Use the saved coordinates in manual mode and the measured coordinates in automatic mode. If old settings contain only a LocationID, resolve it through the offline catalog or GeoAPI. Keep the LocationID and city/district labels for caching and display. Weather v1 requests use latitude and longitude.
 4. Add a separate `DailyForecastRepository` SharedPreferences cache keyed by location source plus manual LocationID. Serialize the three entries structurally with `JSONObject`/`JSONArray`. A cache is reusable only if it contains entries for the device/app-zone current date, tomorrow, and the day after tomorrow.
 5. Add a lifecycle-aware `DailyForecastController` modeled on `WeatherController`: generation tokens, one executor, main-thread delivery, location permission handling, manual/automatic modes, cancellation in `stop`, and `shutdown`. Use a forecast cache TTL no longer than six hours and force expiry at local midnight, consistent with QWeather's 1-6 hour daily-forecast caching guidance. Expose loading/success/error states so the calendar can show cached data, progress, and a compact offline/error fallback.
 6. The Pro calendar fragment may own one existing `WeatherController` for current conditions and one `DailyForecastController` for the forecast. Start both only while the view is resumed and the master weather switch is enabled; stop both in `onPause`, shut them down in `onDestroyView`, and avoid updating detached views. Do not fetch weather merely because the user browses another month.
@@ -105,7 +105,7 @@ Implement two related improvements without changing the non-Pro navigation model
 ### Tests and verification
 
 1. Add a pure unit test proving a fresh basic cache is incompatible when detailed weather is enabled, triggers a forced fetch path, and becomes compatible after detail is stored. Also prove detailed-to-basic reuse and unchanged-settings reuse do not force requests.
-2. Extend `QWeatherClientTest` with representative `/v7/weather/3d` JSON: validate request path/query, date mapping, min/max temperatures, day icon/text, non-200 handling, missing optional fields, and malformed/empty daily arrays.
+2. Extend `WeatherV1Test` with representative `/weather/v1/daily` JSON: validate request path/query, date mapping, min/max temperatures, day icon/text, non-200 handling, missing optional fields, and malformed/empty daily arrays.
 3. Test forecast cache acceptance for exact location/source, rejection after TTL, rejection across local midnight, and rejection when any of today/tomorrow/day-after-tomorrow is absent.
 4. Test ICS parsing with folded lines, language/value parameters, escaped text, unknown properties, exclusive multi-day `DTEND`, annual `RRULE` expansion, duplicate names, multiple distinct events on one date, malformed events, all 24 solar terms, and representative `春节`, `清明`, `谷雨`, `元宵节`, `（休）`, and `（班）` records. Validate the bundled snapshot's digest/provenance and bounded year coverage.
 5. Test `holiday-cn` parsing for one `休` and one `班`, unknown years, malformed input, duplicate-date precedence, the upstream cross-year rule, and conflicts with ICS status. Validate all three bundled JSON files against required fields.
@@ -127,7 +127,7 @@ Implement two related improvements without changing the non-Pro navigation model
 - QWeather daily forecast API: https://dev.qweather.com/docs/api/weather/weather-daily-forecast/
 - QWeather JWT authentication: https://dev.qweather.com/docs/configuration/authentication/
 - QWeather API host configuration: https://dev.qweather.com/docs/configuration/api-host/
-- QWeather icon codes/assets: https://dev.qweather.com/docs/resource/icons/ and https://icons.qweather.com/
+- QWeather icon codes/assets: https://dev.qweather.com/docs/api/weather/weather-conditions/ and https://icons.qweather.com/
 - QWeather caching guidance: https://dev.qweather.com/docs/best-practices/cache/
 - QWeather attribution requirements: https://dev.qweather.com/docs/terms/attribution/
 - Apple China mainland holidays iCalendar feed: https://calendars.icloud.com/holidays/cn_zh.ics

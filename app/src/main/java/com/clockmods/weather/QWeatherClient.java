@@ -13,18 +13,16 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.net.HttpURLConnection;
 import java.net.URL;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Locale;
 
 import javax.net.ssl.HttpsURLConnection;
 
 import static com.clockmods.weather.WeatherModels.WeatherDetail;
 import static com.clockmods.weather.WeatherModels.WeatherDisplayData;
-import static com.clockmods.weather.WeatherModels.DailyForecast;
 import static com.clockmods.weather.WeatherModels.DailyForecastData;
 
 public final class QWeatherClient {
+    private final Context context;
     private final String host;
     private final int timeoutMs;
     private final TlsSocketFactory socketFactory;
@@ -33,6 +31,7 @@ public final class QWeatherClient {
 
     public QWeatherClient(Context context, String host) { this(context, host, 15000); }
     public QWeatherClient(Context context, String host, int timeoutMs) {
+        this.context = context.getApplicationContext();
         this.host = host; this.timeoutMs = timeoutMs;
         this.socketFactory = TlsSocketFactory.create(context.getApplicationContext());
         this.lang = apiLang(new ClockPreferences(context).getClockLanguage());
@@ -50,90 +49,68 @@ public final class QWeatherClient {
     }
 
     public WeatherDisplayData fetch(double latitude, double longitude, boolean detailed) throws Exception {
-        JSONObject location = getLocation(latitude, longitude);
-        double lat = optDouble(location, "lat", latitude);
-        double lon = optDouble(location, "lon", longitude);
-        return fetchNow(location.getString("id"), location.optString("adm2", ""),
-                location.optString("name", ""), lat, lon, detailed);
+        return fetchNow(locationAt(latitude, longitude), detailed);
     }
 
-    public WeatherDisplayData fetchLocation(String locationId, String city, String district) throws Exception {
-        return fetchNow(locationId, city, district, Double.NaN, Double.NaN, false);
+    WeatherPoint locationAt(double latitude, double longitude) throws Exception {
+        if (!WeatherPoint.valid(latitude, longitude)) throw new IOException("Invalid weather coordinates");
+        JSONObject location = getLocation(formatLocation(latitude, longitude));
+        return new WeatherPoint(location.getString("id"), location.optString("adm2", ""),
+                location.optString("name", ""), latitude, longitude);
+    }
+
+    // Old preferences and cached widget observations can contain just a GeoAPI ID.
+    public WeatherPoint savedLocation(String id, String city, String district,
+            double latitude, double longitude) throws Exception {
+        boolean missing = !WeatherPoint.valid(latitude, longitude);
+        boolean english = "en".equals(lang);
+        if (missing || english) {
+            WeatherLocationCatalog.LocationEntry entry = null;
+            try {
+                entry = WeatherLocationCatalog.load(context).findById(id);
+            } catch (IOException unavailable) {
+                // Stored coordinates or GeoAPI can still resolve the location.
+            }
+            if (entry != null) {
+                if (missing) {
+                    latitude = entry.latitude;
+                    longitude = entry.longitude;
+                }
+                if (english) {
+                    city = entry.displayCity(true);
+                    district = entry.displayDistrict(true);
+                }
+            }
+        }
+        if (!WeatherPoint.valid(latitude, longitude)) {
+            JSONObject location = getLocation(urlEncode(id));
+            latitude = location.getDouble("lat");
+            longitude = location.getDouble("lon");
+        }
+        return new WeatherPoint(id, city, district, latitude, longitude);
     }
 
     public WeatherDisplayData fetchLocation(String locationId, String city, String district,
             double latitude, double longitude, boolean detailed) throws Exception {
-        return fetchNow(locationId, city, district, latitude, longitude, detailed);
+        return fetchNow(savedLocation(locationId, city, district, latitude, longitude), detailed);
     }
 
-    public DailyForecastData fetchDaily(double latitude, double longitude) throws Exception {
-        JSONObject location = getLocation(latitude, longitude);
-        return fetchDailyLocation(location.getString("id"), location.optString("adm2", ""),
-                location.optString("name", ""));
+    public DailyForecastData fetchDaily(WeatherPoint point, boolean extended) throws Exception {
+        JSONObject body = requestRaw(point.dailyPath(lang, extended));
+        return WeatherV1.daily(body, point, System.currentTimeMillis(), lang);
     }
 
-    public DailyForecastData fetchDailyLocation(String locationId, String city, String district)
-            throws Exception {
-        return fetchDailyLocation(locationId, city, district, false);
+    private WeatherDisplayData fetchNow(WeatherPoint point, boolean detailed) throws Exception {
+        JSONObject now = requestRaw(point.currentPath(lang));
+        WeatherDetail detail = detailed ? WeatherV1.detail(now, lang, fetchWarning(point),
+                fetchAirQuality(point)) : null;
+        return WeatherV1.current(now, point, System.currentTimeMillis(), detail);
     }
 
-    public DailyForecastData fetchDailyLocation(String locationId, String city, String district,
-            boolean extended) throws Exception {
-        String days = extended ? "7d" : "3d";
-        JSONObject body = request("/v7/weather/" + days + "?location=" + urlEncode(locationId) + "&lang=" + lang);
-        return parseDailyForecast(body, locationId, city, district, System.currentTimeMillis());
-    }
-
-    static DailyForecastData parseDailyForecast(JSONObject body, String locationId, String city,
-            String district, long updatedAt) throws Exception {
-        JSONArray daily = body.optJSONArray("daily");
-        if (daily == null || daily.length() == 0) throw new IOException("Empty daily forecast");
-        List<DailyForecast> entries = new ArrayList<>();
-        for (int index = 0; index < daily.length(); index++) {
-            JSONObject day = daily.optJSONObject(index);
-            if (day == null) continue;
-            String fxDate = day.optString("fxDate", "").trim();
-            if (fxDate.length() == 0) continue;
-            entries.add(new DailyForecast(fxDate, day.optString("tempMin", ""),
-                    day.optString("tempMax", ""), day.optString("iconDay", ""),
-                    day.optString("textDay", ""), day.optString("windDirDay", ""),
-                    day.optString("windScaleDay", ""), day.optString("humidity", "")));
-        }
-        if (entries.isEmpty()) throw new IOException("Empty daily forecast");
-        return new DailyForecastData(locationId, city, district, updatedAt, entries);
-    }
-
-    private WeatherDisplayData fetchNow(String locationId, String city, String district,
-            double latitude, double longitude, boolean detailed) throws Exception {
-        String path = "/v7/weather/now?location=" + urlEncode(locationId) + "&lang=" + lang;
-        JSONObject body = request(path);
-        JSONObject now = body.getJSONObject("now");
-        WeatherDetail detail = detailed
-                ? buildDetail(now, latitude, longitude) : null;
-        return new WeatherDisplayData(locationId, city, district,
-                now.optString("text", ""), now.optString("icon", ""),
-                now.optString("temp", "--"), System.currentTimeMillis(), detail);
-    }
-
-    private WeatherDetail buildDetail(JSONObject now, double latitude, double longitude) {
-        String warning = null;
-        String aqiValue = null;
-        String aqiCategory = null;
-        if (!Double.isNaN(latitude) && !Double.isNaN(longitude)) {
-            warning = fetchWarning(latitude, longitude);
-            String[] aqi = fetchAirQuality(latitude, longitude);
-            aqiValue = aqi[0];
-            aqiCategory = aqi[1];
-        }
-        return new WeatherDetail(now.optString("feelsLike", ""), now.optString("humidity", ""),
-                now.optString("windDir", ""), now.optString("windScale", ""),
-                now.optString("precip", ""), warning, aqiValue, aqiCategory);
-    }
-
-    private String fetchWarning(double latitude, double longitude) {
+    private String fetchWarning(WeatherPoint point) {
         try {
             JSONObject body = requestRaw("/weatheralert/v1/current/"
-                    + formatCoordinate(latitude) + "/" + formatCoordinate(longitude) + "?lang=" + lang);
+                    + point.coordinates() + "?lang=" + lang);
             return formatWarnings(body.optJSONArray("alerts"), lang);
         } catch (Exception ignored) { return null; }
     }
@@ -233,10 +210,10 @@ public final class QWeatherClient {
         }
     }
 
-    private String[] fetchAirQuality(double latitude, double longitude) {
+    private String[] fetchAirQuality(WeatherPoint point) {
         try {
             JSONObject body = requestRaw("/airquality/v1/current/"
-                    + formatCoordinate(latitude) + "/" + formatCoordinate(longitude) + "?lang=" + lang);
+                    + point.coordinates() + "?lang=" + lang);
             JSONArray indexes = body.optJSONArray("indexes");
             if (indexes == null || indexes.length() == 0) return new String[] {null, null};
             JSONObject index = indexes.getJSONObject(0);
@@ -253,9 +230,12 @@ public final class QWeatherClient {
         } catch (Exception ignored) { return new String[] {null, null}; }
     }
 
-    private JSONObject getLocation(double latitude, double longitude) throws Exception {
-        JSONObject body = request("/geo/v2/city/lookup?location=" + formatLocation(latitude, longitude)
+    private JSONObject getLocation(String query) throws Exception {
+        JSONObject body = requestRaw("/geo/v2/city/lookup?location=" + query
                 + "&range=cn&number=1&lang=" + lang);
+        if (!"200".equals(body.optString("code"))) {
+            throw new IOException("QWeather error: " + body.optString("code"));
+        }
         JSONArray locations = body.getJSONArray("location");
         if (locations.length() == 0) throw new IOException("No QWeather location");
         return locations.getJSONObject(0);
@@ -265,25 +245,8 @@ public final class QWeatherClient {
         return String.format(Locale.US, "%.2f,%.2f", longitude, latitude);
     }
 
-    static String formatCoordinate(double value) {
-        return String.format(Locale.US, "%.2f", value);
-    }
-
-    private static double optDouble(JSONObject object, String key, double fallback) {
-        String value = object.optString(key, "");
-        try { return value.length() > 0 ? Double.parseDouble(value) : fallback; }
-        catch (NumberFormatException e) { return fallback; }
-    }
-
-    private JSONObject request(String path) throws Exception {
-        JSONObject json = requestRaw(path);
-        if (!"200".equals(json.optString("code"))) {
-            throw new IOException("QWeather error: " + json.optString("code"));
-        }
-        return json;
-    }
-
     private JSONObject requestRaw(String path) throws Exception {
+        if (!QWeatherConfig.isApiHost(host)) throw new IOException("Invalid QWeather API Host");
         HttpURLConnection connection = (HttpURLConnection) new URL("https://" + host + path).openConnection();
         try {
             if (connection instanceof HttpsURLConnection && socketFactory != null) {

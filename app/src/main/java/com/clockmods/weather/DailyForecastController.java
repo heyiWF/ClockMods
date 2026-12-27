@@ -155,8 +155,7 @@ public final class DailyForecastController {
     }
 
     private void fetchAutomatic(final Location location, final int requestGeneration) {
-        fetch(requestGeneration, () -> new QWeatherClient(context, QWeatherConfig.apiHost())
-                .fetchDaily(location.getLatitude(), location.getLongitude()),
+        fetch(requestGeneration, client -> client.locationAt(location.getLatitude(), location.getLongitude()),
                 ClockPreferences.WEATHER_LOCATION_AUTOMATIC);
     }
 
@@ -164,8 +163,9 @@ public final class DailyForecastController {
         final String locationId = preferences.getWeatherLocationId();
         final String city = preferences.getWeatherCity();
         final String district = preferences.getWeatherDistrict();
-        fetch(requestGeneration, () -> new QWeatherClient(context, QWeatherConfig.apiHost())
-                .fetchDailyLocation(locationId, city, district),
+        final double latitude = preferences.getWeatherLatitude();
+        final double longitude = preferences.getWeatherLongitude();
+        fetch(requestGeneration, client -> client.savedLocation(locationId, city, district, latitude, longitude),
                 ClockPreferences.WEATHER_LOCATION_MANUAL);
     }
 
@@ -176,7 +176,8 @@ public final class DailyForecastController {
         }
         executor.execute(() -> {
             try {
-                final DailyForecastData data = completeForecast(request.execute());
+                QWeatherClient client = new QWeatherClient(context, QWeatherConfig.apiHost());
+                final DailyForecastData data = completeForecast(client, request.resolve(client));
                 handler.post(() -> {
                     if (!running || requestGeneration != generation) return;
                     repository.save(data, source);
@@ -197,12 +198,12 @@ public final class DailyForecastController {
         });
     }
 
-    private DailyForecastData completeForecast(DailyForecastData data) {
+    private DailyForecastData completeForecast(QWeatherClient client, WeatherPoint point) throws Exception {
+        DailyForecastData data = client.fetchDaily(point, false);
         if (!DailyForecastRepository.isReusable(data, System.currentTimeMillis(), appTimeZone())) {
             // The provider may still count yesterday as the first of its three days.
             try {
-                DailyForecastData extended = new QWeatherClient(context, QWeatherConfig.apiHost())
-                        .fetchDailyLocation(data.locationId, data.city, data.district, true);
+                DailyForecastData extended = client.fetchDaily(point, true);
                 if (DailyForecastRepository.isReusable(extended, System.currentTimeMillis(), appTimeZone())) {
                     return extended;
                 }
@@ -294,5 +295,5 @@ public final class DailyForecastController {
         return LocaleManager.wrap(context).getString(resId, args);
     }
 
-    private interface ForecastRequest { DailyForecastData execute() throws Exception; }
+    private interface ForecastRequest { WeatherPoint resolve(QWeatherClient client) throws Exception; }
 }
