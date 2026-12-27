@@ -105,12 +105,17 @@ internal fun UltimateCalendarLayout(
         onDispose(forecastController::stop)
     }
     DisposableEffect(forecastController) { onDispose(forecastController::shutdown) }
-    BoxWithConstraints(modifier.fillMaxSize()) {
+    BoxWithConstraints(modifier.fillMaxSize().background(Brush.verticalGradient(
+        listOf(Color(theme.backgroundStart), Color(theme.backgroundEnd))))) {
         val contentHeight = maxOf(maxHeight, if (maxWidth > maxHeight) 320.dp else 480.dp)
-        Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-            BoxWithConstraints(Modifier.fillMaxWidth().height(contentHeight).background(Brush.verticalGradient(
-                listOf(Color(theme.backgroundStart), Color(theme.backgroundEnd)))).semantics { testTagsAsResourceId = true }.testTag("calendar:${theme.id}")) {
-                val landscape = maxWidth > maxHeight
+        val landscape = maxWidth > contentHeight
+        // Keep the credit in the viewport even when the minimum calendar height needs scrolling.
+        val showAttribution = theme.showWeather && preferences.isWeatherEnabled()
+        val creditHeight = if (showAttribution) maxOf(14.dp, with(density) { 10.sp.toDp() }) else 0.dp
+        val reservedBottom = safeBottom + creditHeight
+        Box(Modifier.fillMaxSize().padding(bottom = reservedBottom).verticalScroll(rememberScrollState())) {
+            Box(Modifier.fillMaxWidth().height((contentHeight - reservedBottom).coerceAtLeast(0.dp))
+                .semantics { testTagsAsResourceId = true }.testTag("calendar:${theme.id}")) {
                 val gutter = if (landscape) 8.dp else 5.dp
                 val grid: @Composable (Modifier) -> Unit = { gridModifier ->
                     CalendarSwipePager("${theme.id}:${selected.day.year}-${selected.day.month}",
@@ -131,9 +136,7 @@ internal fun UltimateCalendarLayout(
                         current = { OriginalMonthGrid(cells, weekdays, selected, theme, typography,
                             preferences.isCalendarHighlightWeekends(), onSelect, Modifier.fillMaxSize()) })
                 }
-                val showAttribution = theme.showWeather && preferences.isWeatherEnabled()
-                Box(Modifier.fillMaxSize().padding(start = safeLeft, top = safeTop,
-                    end = safeRight, bottom = safeBottom + if (showAttribution) 14.dp else 0.dp)) {
+                Box(Modifier.fillMaxSize().padding(start = safeLeft, top = safeTop, end = safeRight)) {
                     when (theme.layout) {
                         CalendarLayout.DASHBOARD, CalendarLayout.WALL -> {
                             val panel: @Composable (Modifier) -> Unit = { panelModifier ->
@@ -164,15 +167,15 @@ internal fun UltimateCalendarLayout(
                             onPrevious, onNext, onToday, onSelect, onMonthPicker, onAddSchedule, onEditSchedule)
                     }
                 }
-                if (showAttribution) {
-                    Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth()
-                        .padding(start = safeLeft, end = safeRight, bottom = safeBottom).height(14.dp),
-                        contentAlignment = Alignment.Center) {
-                        WeatherAttribution(Color(theme.backgroundEnd))
-                    }
-                }
-    }
-    }
+            }
+        }
+        if (showAttribution) {
+            Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+                .padding(start = safeLeft, end = safeRight, bottom = safeBottom).height(creditHeight),
+                contentAlignment = Alignment.Center) {
+                WeatherAttribution(Color(theme.backgroundEnd))
+            }
+        }
     }
 }
 
