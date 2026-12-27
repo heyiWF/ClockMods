@@ -173,7 +173,7 @@
                 android:ellipsize="end"
                 android:gravity="center"
                 android:includeFontPadding="false"
-                android:singleLine="true"
+                android:maxLines="1"
                 android:textAlignment="center"
                 android:textColor="@color/calendar_dashboard_text"
                 android:textSize="@dimen/calendar_dashboard_weather_summary_size_port" />

@@ -310,13 +310,16 @@ public final class ProCalendarFragment extends Fragment {
                 TextViewCompat.AUTO_SIZE_TEXT_TYPE_NONE);
         TextViewCompat.setAutoSizeTextTypeWithDefaults(feelsLike,
                 TextViewCompat.AUTO_SIZE_TEXT_TYPE_NONE);
-        TextViewCompat.setAutoSizeTextTypeWithDefaults(weatherSummary,
-                TextViewCompat.AUTO_SIZE_TEXT_TYPE_NONE);
         currentTemperature.setTextSize(TypedValue.COMPLEX_UNIT_PX, temperatureSize);
         feelsLikeLabel.setTextSize(TypedValue.COMPLEX_UNIT_PX, temperatureSize * 0.26f);
         feelsLike.setTextSize(TypedValue.COMPLEX_UNIT_PX, temperatureSize * 0.53f);
-        weatherSummary.setTextSize(TypedValue.COMPLEX_UNIT_PX,
-                CalendarDashboardSizing.weatherSummarySize(width, height, density));
+        // Fit the full summary beside the icon, even with long place names and wind directions.
+        int summaryMax = Math.max(2, Math.round(
+                CalendarDashboardSizing.weatherSummarySize(width, height, density)));
+        int summaryMin = getResources().getDimensionPixelSize(
+                R.dimen.calendar_forecast_min_text_size);
+        TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(weatherSummary,
+                Math.min(summaryMin, summaryMax - 1), summaryMax, 1, TypedValue.COMPLEX_UNIT_PX);
         ViewGroup.LayoutParams iconParams = currentWeatherIcon.getLayoutParams();
         if (currentWeatherCard instanceof LinearLayout
                 && ((LinearLayout) currentWeatherCard).getOrientation() == LinearLayout.HORIZONTAL) {

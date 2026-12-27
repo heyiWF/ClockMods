@@ -54,6 +54,21 @@ public class CalendarLoadingLayoutTest {
         assertTrue("Must check default, portrait and landscape layouts", checked >= 3);
     }
 
+    @Test
+    public void weatherSummaryFitsOneLineWithoutHorizontalScrolling() throws Exception {
+        for (String orientation : new String[]{"land", "port"}) {
+            File layout = new File("src/pro/res/layout-" + orientation + "/calendar_dashboard_left.xml");
+            NodeList elements = DocumentBuilderFactory.newInstance().newDocumentBuilder()
+                    .parse(layout).getElementsByTagName("*");
+            Element summary = findById(elements, "calendar_weather_summary");
+            assertNotNull(layout.getPath(), summary);
+            assertEquals("match_parent", summary.getAttribute("android:layout_width"));
+            // singleLine enables horizontal scrolling and defeats the width constraint for auto-size.
+            assertEquals("1", summary.getAttribute("android:maxLines"));
+            assertEquals("", summary.getAttribute("android:singleLine"));
+        }
+    }
+
     private static Element findById(NodeList elements, String id) {
         for (int index = 0; index < elements.getLength(); index++) {
             Element element = (Element) elements.item(index);
