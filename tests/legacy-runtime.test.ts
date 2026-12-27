@@ -109,3 +109,38 @@ it('hides weather attribution after idle even while settings stay open',()=>{
  try{win.localStorage.setItem('clockmods_legacy.weather','true');win.eval(script);win.document.getElementById('settings-button')!.click();const tasks:Array<()=>void>=[];win.setTimeout=(callback:()=>void,delay:number)=>{if(delay===3000)tasks.push(callback);return 1;};win.document.dispatchEvent(new win.MouseEvent('mousemove'));expect(win.document.getElementById('weather-attribution')!.style.display).not.toBe('none');tasks.forEach(callback=>callback());expect(win.document.getElementById('weather-attribution')!.style.display).toBe('none');expect(win.document.documentElement.className).not.toContain('is-cursor-idle');
  }finally{win.close();}
 });
+
+it('upgrades an old proxy path and maps Weather v1 without losing zeroes or corrupting the last good cache', () => {
+  const dom = new JSDOM(html, { url: 'https://clock.example/', runScripts: 'outside-only' });
+  const win = dom.window;
+  try {
+    for (const [name, value] of Object.entries({
+      weather: 'true', 'weather-url': 'https://proxy.example/v7/weather/now?location={location}',
+      'weather-location': '101280601', language: 'zh-Hant',
+    })) win.localStorage.setItem('clockmods_legacy.' + name, value);
+    let url = '';
+    let respond!: (body: unknown) => void;
+    win.XMLHttpRequest = class {
+      status = 200;
+      readyState = 4;
+      responseText = '';
+      onreadystatechange!: () => void;
+      open(_method: string, target: string) { url = target; }
+      send() {
+        respond = body => { this.responseText = JSON.stringify(body); this.onreadystatechange(); };
+      }
+      abort() {}
+    };
+    win.eval(script);
+    expect(url).toBe('https://proxy.example/weather?location=101280601&lang=zh-hant');
+    respond({ city: '南山', condition: { text: '晴', code: '100' }, temperature: { value: 0 },
+      feelsLike: { value: -2.5 }, humidity: 0.72, wind: { direction: { compass: 'se' }, scale: 0 } });
+    const saved = () => JSON.parse(win.localStorage.getItem('clockmods_legacy.weather-cache')!);
+    expect(saved()).toEqual({ city: '南山', text: '晴', icon: '100', temperature: '0', feelsLike: '-3',
+      humidity: '72', windDir: '東南風', windScale: '0' });
+    respond({ error: { status: 403 } });
+    expect(saved().humidity).toBe('72');
+    respond({ data: { city: '北京', temperature: '10', text: '晴' } });
+    expect(saved().temperature).toBe('10');
+  } finally { win.close(); }
+});

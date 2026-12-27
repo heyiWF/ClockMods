@@ -8,7 +8,11 @@
 
 建议使用同源代理，避免旧内核的跨域与服务端 TLS 支持差异。代理地址中的 `{location}` 会替换为配置的城市 ID；没有占位符时会追加 `location` 查询参数。
 
-代理可以直接返回以下结构，也支持数据位于 `data`、`now` 或 `results[0].now`：
+部署 [Cloudflare Worker 示例](../proxy/cloudflare-worker.js) 后，在浏览器中填写 `https://<Worker 域名>/weather` 和城市 ID。示例通过 GeoAPI v2 查询坐标，再请求天气 v1 实况，页面读取 `condition`、`temperature.value` 和相对湿度等字段。已保存的旧实况路径会在请求时切换到 `/weather`。
+
+请将 Worker 的 `QWEATHER_API_HOST` 设置为和风控制台「设置」分配的[专属 API Host](https://dev.qweather.com/docs/configuration/api-host/)（仅域名，不含协议和路径）。在 Worker Secrets 中添加 `QWEATHER_DEVELOPER_ID`（开发者 ID），并保留 `QWEATHER_CREDENTIAL_ID`、`QWEATHER_PROJECT_ID` 和 `QWEATHER_PRIVATE_KEY`。代理使用天气 v1 和 GeoAPI v2，旧代理的路径白名单需要同步更新。
+
+自建代理也可以直接返回以下结构，也支持数据位于 `data`、`now` 或 `results[0].now`：
 
 ```json
 {

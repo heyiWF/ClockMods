@@ -345,9 +345,45 @@
     var anchor = doc.createElement('a'); anchor.href = value;
     return anchor.protocol === 'https:' || anchor.protocol === 'http:' ? anchor.href : '';
   }
+  // Weather v1 returns nested measurements. Keep accepting existing flat private proxies.
+  function parseWeather(body) {
+    var value = body.data || body.now || (body.results && body.results[0] && body.results[0].now) || body;
+    if (!value.condition && typeof value.temperature !== 'object') {
+      if (value.text || value.temperature != null || value.temp != null) return value;
+      throw new Error('Empty weather');
+    }
+    function degrees(field) {
+      return field && typeof field.value === 'number' ? String(Math.round(Math.abs(field.value)) * (field.value < 0 ? -1 : 1) || 0) : '';
+    }
+    var wind = value.wind || {}, code = String((wind.direction || {}).compass || '').toLowerCase();
+    var names = {
+      n:'北风', nne:'东北偏北风', ne:'东北风', ene:'东北偏东风', e:'东风', ese:'东南偏东风', se:'东南风', sse:'东南偏南风',
+      s:'南风', ssw:'西南偏南风', sw:'西南风', wsw:'西南偏西风', w:'西风', wnw:'西北偏西风', nw:'西北风', nnw:'西北偏北风',
+      none:'无风', vrb:'风向不定'
+    };
+    var direction = code === 'none' ? 'Calm' : code === 'vrb' ? 'Variable' : code.toUpperCase();
+    if (prefs.language !== 'en' && Object.prototype.hasOwnProperty.call(names, code)) {
+      direction = names[code];
+      if (prefs.language === 'zh-Hant') direction = direction.replace(/风/g,'風').replace(/东/g,'東').replace('无','無');
+    }
+    var condition = value.condition || {}, temp = degrees(value.temperature);
+    if (!condition.text && !temp) throw new Error('Empty weather');
+    return {
+      city: value.city || body.city || '', text: condition.text || '', icon: condition.code || '',
+      temperature: temp || '--', feelsLike: degrees(value.feelsLike),
+      humidity: typeof value.humidity === 'number' && value.humidity >= 0 && value.humidity <= 1
+        ? String(Math.round(value.humidity * 100)) : '',
+      windDir: direction, windScale: typeof wind.scale === 'number' ? String(wind.scale) : ''
+    };
+  }
   function fetchWeather() {
     if (!prefs.weather || !prefs['weather-url']) return;
     var url = prefs['weather-url'].replace(/\{location\}/g,encodeURIComponent(prefs['weather-location']));
+    // Upgrade a saved proxy URL while leaving unrelated custom endpoints unchanged.
+    url = url.replace(/\/v7\/weather\/now(?=[?#]|$)/, '/weather');
+    if (/\/weather(?:\?|$)/.test(url) && !/[?&]lang=/.test(url)) {
+      url += (url.indexOf('?')<0?'?':'&')+'lang='+(prefs.language==='en'?'en':prefs.language==='zh-Hant'?'zh-hant':'zh');
+    }
     if (url.indexOf('location=') < 0) url += (url.indexOf('?')<0?'?':'&')+'location='+encodeURIComponent(prefs['weather-location']);
     url = safeUrl(url); if (!url) { status('Invalid weather URL'); return; }
     var token = generation, xhr = new win.XMLHttpRequest(); request = xhr;
@@ -356,7 +392,7 @@
     xhr.onreadystatechange = function () {
       if (xhr.readyState !== 4 || token !== generation) return;
       if (xhr.status >= 200 && xhr.status < 300 && xhr.responseText.length <= 1048576) {
-        try { var body = JSON.parse(xhr.responseText); weather = body.data || body.now || (body.results && body.results[0] && body.results[0].now) || body; write('weather-cache',JSON.stringify(weather)); status(''); supportingItems(); }
+        try { var body = JSON.parse(xhr.responseText); weather = parseWeather(body); write('weather-cache',JSON.stringify(weather)); status(''); supportingItems(); }
         catch (ignore) { status('Weather response unavailable'); }
       } else status('Weather unavailable');
     };
