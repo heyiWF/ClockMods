@@ -423,14 +423,17 @@ public class DashboardCalendarLayout implements CalendarLayout, CalendarPager {
                 TextViewCompat.AUTO_SIZE_TEXT_TYPE_NONE);
         TextViewCompat.setAutoSizeTextTypeWithDefaults(feelsLike,
                 TextViewCompat.AUTO_SIZE_TEXT_TYPE_NONE);
-        TextViewCompat.setAutoSizeTextTypeWithDefaults(weatherSummary,
-                TextViewCompat.AUTO_SIZE_TEXT_TYPE_NONE);
         currentTemperature.setTextSize(TypedValue.COMPLEX_UNIT_PX, temperatureSize);
         feelsLikeLabel.setTextSize(TypedValue.COMPLEX_UNIT_PX, temperatureSize * 0.26f);
         feelsLike.setTextSize(TypedValue.COMPLEX_UNIT_PX, temperatureSize * 0.53f);
-        weatherSummary.setTextSize(TypedValue.COMPLEX_UNIT_PX,
-                FontScalePolicy.cap(CalendarDashboardSizing.weatherSummarySize(width, height, density)
-                        * supportScale, height * .16f, preferences.getSupportingFontScale(ClockPreferences.calendarScope(theme.id))));
+        // Fit long place names and wind directions while preserving the theme's size ceiling.
+        float summarySize = CalendarDashboardSizing.weatherSummarySize(width, height, density);
+        int summaryMax = Math.max(2, Math.round(FontScalePolicy.cap(summarySize * supportScale,
+                height * .16f, preferences.getSupportingFontScale(ClockPreferences.calendarScope(theme.id)))));
+        int summaryMin = context.getResources().getDimensionPixelSize(
+                R.dimen.calendar_forecast_min_text_size);
+        TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(weatherSummary,
+                Math.min(summaryMin, summaryMax - 1), summaryMax, 1, TypedValue.COMPLEX_UNIT_PX);
         ViewGroup.LayoutParams iconParams = currentWeatherIcon.getLayoutParams();
         int roundedIconSize = Math.round(iconSize);
         boolean iconSizeChanged;
