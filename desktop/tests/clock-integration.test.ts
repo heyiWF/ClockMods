@@ -25,7 +25,6 @@ const CLOCK_MARKUP = `
         <div class="supporting-row carousel-row" id="clock-detail" hidden></div>
       </div>
     </div>
-    <a class="weather-attribution" id="clock-attribution" href="#" hidden></a>
   </section>`;
 
 /** 2026-08-07 13:45:07 in Shanghai — a Friday, 农历六月廿五. */

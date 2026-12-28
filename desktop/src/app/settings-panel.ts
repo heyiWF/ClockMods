@@ -8,6 +8,7 @@ import {secondaryFontSize,secondarySizeValue,saveSecondarySize} from '../ui/seco
 import type { StylePreview, PreviewDraft } from '../ui/style-preview';
 import { fontWeightControl } from '../ui/font-weight';
 import { ultimateSettings } from '../ui/ultimate-settings';
+import { weatherAttribution } from '../ui/weather-attribution';
 import { themeSettings } from '../ui/theme-settings';
 import { transitionName } from '../core/clock-themes';
 /**
@@ -611,7 +612,7 @@ class SettingsPanel {
     panes[1].append(this.ultimate.calendar);
     panes[2].append(styles[1],this.ultimate.display);
     panes[3].append(functions[1],functions[2],functions[4],card(en?'Date display':'日期显示',c.use24Hour.row,c.showSeconds.row,c.showLunar.row));
-    panes[4].append(functions[5],functions[6],this.themes.temperature,functions[7]);
+    panes[4].append(functions[5],functions[6],this.themes.temperature,functions[7],weatherAttribution());
     panes[5].append(functions[8]);
     const quiet=quietRow(c);const syncQuiet=()=>setTreeEnabled(quiet,c.hourlyQuiet.input.checked);c.hourlyQuiet.input.addEventListener('change',syncQuiet);syncQuiet();
     panes[6].append(card(en?'Visual chime':'视觉报时',c.hourlyChime.row,c.hourlyQuiet.row,quiet),this.ultimate.chime, this.alarms.root);

@@ -235,65 +235,11 @@ body {
   }
 }
 
-/* ---- Weather attribution ---- */
-
-.weather-attribution {
-  position: absolute;
-  right: 12px;
-  bottom: calc(8px + var(--safe-bottom));
-  z-index: 5;
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  min-height: 18px;
-  max-width: calc(100% - 24px);
-  padding: 3px 6px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  border-radius: var(--md-sys-shape-corner-extra-small);
-  background: rgba(0, 0, 0, 0.48);
-  color: rgba(255, 255, 255, 0.92);
-  font-size: 9px;
-  line-height: 1.2;
-  text-decoration: none;
-  white-space: nowrap;
-  backdrop-filter: blur(4px);
-  transition: translate var(--md-sys-motion-duration-short4)
-    var(--md-sys-motion-easing-standard);
-}
-
-.weather-attribution img {
-  width: 10px;
-  height: 10px;
-  flex: 0 0 auto;
-  filter: brightness(0) invert(1);
-}
-
-.weather-attribution-label {
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-#pages.has-visible-overlay-nav .weather-attribution {
-  translate: 0 calc(-1 * (var(--nav-height) + var(--safe-bottom)));
-}
-
-.weather-attribution[hidden] {
-  display: none;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .weather-attribution {
-    transition: none;
-  }
-}
-
 html.is-cursor-idle, html.is-cursor-idle body, html.is-cursor-idle #app * { cursor:none!important; }
 
 #nav { position:absolute;z-index:30;left:0;right:0;bottom:0; }
 .timer-page { bottom:calc(var(--nav-height) + var(--safe-bottom)); }
 .is-page-swiping { user-select:none; }
-.weather-provider { display: inline-flex; align-items: center; gap: .25em; white-space: nowrap; }
-.weather-attribution-label { display: inline-flex; align-items: center; gap: .25em; }
 
 /* High contrast controls remain legible over every clock/calendar theme. */
 .fullscreen-button {

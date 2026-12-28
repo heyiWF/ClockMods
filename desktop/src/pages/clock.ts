@@ -1,7 +1,6 @@
 import { applyChineseFont, chineseFont } from '../ui/theme-font';
 import { setScriptText } from '../format/script-text';
 import { cityName } from '../core/cities';
-import { WeatherAttribution, renderWeatherAttribution } from '../ui/weather-attribution';
 import { setAlignedTime } from '../ui/clock-face';
 import { GaussianGlass } from '../ui/gaussian-glass';
 import { UltimateFace } from '../ui/ultimate-face';
@@ -68,8 +67,6 @@ export class ClockPage implements Page {
   private readonly dateRow: HTMLElement;
   private readonly lunarRow: HTMLElement;
   private readonly timeRow: HTMLElement;
-  private readonly attribution: HTMLElement;
-  private readonly attributionPopup: WeatherAttribution;
 
   /** Inline layout: the AM/PM prefix, the main time and the small seconds. */
   private mainLine: CharacterLine | null = null;
@@ -97,8 +94,6 @@ export class ClockPage implements Page {
     this.dateRow = root.querySelector('#clock-date')!;
     this.lunarRow = root.querySelector('#clock-lunar')!;
     this.timeRow = root.querySelector('#clock-time')!;
-    this.attribution = root.querySelector('#clock-attribution')!;
-    this.attributionPopup = new WeatherAttribution(root, this.attribution);
 
     this.weather = new Carousel(root.querySelector('#clock-weather')!);
     this.detail = new Carousel(root.querySelector('#clock-detail')!);
@@ -134,8 +129,6 @@ export class ClockPage implements Page {
   start(): void {
     if (this.running) return;
     this.running = true;
-    this.attributionPopup.setEnabled(this.settings.isWeatherEnabled());
-    this.attributionPopup.start();
     this.weather.setActive(true);
     this.detail.setActive(true);
     this.tick();
@@ -144,7 +137,6 @@ export class ClockPage implements Page {
 
   stop(): void {
     this.running = false;
-    this.attributionPopup.stop();
     if (this.tickHandle !== null) {
       clearTimeout(this.tickHandle);
       this.tickHandle = null;
@@ -172,9 +164,6 @@ export class ClockPage implements Page {
     this.layoutSignature = '';
     this.render();
     const enabled = this.settings.isWeatherEnabled();
-    const attributionText = t('weather_attribution');
-    renderWeatherAttribution(this.attribution, attributionText);
-    this.attributionPopup.setEnabled(enabled);
     if (!enabled) {
       this.weatherController.stop();
       this.weatherState = null;

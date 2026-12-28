@@ -776,3 +776,41 @@
   .ultimate-settings:not(.is-detail) .settings-category[aria-current=page]{background:var(--md-sys-color-surface-container);color:inherit}
 }
 .settings-preview-note:empty{display:none}
+
+/* ---- Weather attribution ---- */
+
+.weather-attribution {
+  align-self: center;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  min-height: 18px;
+  max-width: calc(100% - 24px);
+  padding: 3px 6px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: var(--md-sys-shape-corner-extra-small);
+  background: rgba(0, 0, 0, 0.48);
+  color: rgba(255, 255, 255, 0.92);
+  font-size: 9px;
+  line-height: 1.2;
+  text-decoration: none;
+  white-space: nowrap;
+  backdrop-filter: blur(4px);
+}
+
+.weather-attribution img {
+  width: 10px;
+  height: 10px;
+  flex: 0 0 auto;
+  filter: brightness(0) invert(1);
+}
+
+.weather-attribution-label {
+  display: inline-flex;
+  align-items: center;
+  gap: .25em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.weather-provider { display: inline-flex; align-items: center; gap: .25em; white-space: nowrap; }

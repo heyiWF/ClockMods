@@ -327,8 +327,5 @@ export async function bootWidget(): Promise<void> {
     card.append(refresh);
     controller.start(prefs.getWeatherIntervalMinutes());
     window.addEventListener("beforeunload", () => controller.stop());
-    const attribution = document.createElement("small");
-    attribution.textContent = "Weather · QWeather";
-    card.append(attribution);
   }
 }

@@ -208,7 +208,7 @@ describe('CalendarPage', () => {
 
     expect(root.querySelector<HTMLElement>('#cal-weather-card')!.hidden).toBe(true);
     expect(root.querySelector<HTMLElement>('#cal-forecast-card')!.hidden).toBe(true);
-    expect(root.querySelector<HTMLElement>('#cal-attribution')!.hidden).toBe(true);
+    expect(root.querySelector('.weather-attribution')).toBeNull();
   });
 
   it('shows the clock panel with seconds and the 12-hour marker', () => {

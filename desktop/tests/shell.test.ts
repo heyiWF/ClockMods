@@ -63,7 +63,6 @@ describe('application shell', () => {
       'clock-time',
       'clock-weather',
       'clock-detail',
-      'clock-attribution',
     ]) {
       expect(document.getElementById(id), id).not.toBeNull();
     }
@@ -82,7 +81,6 @@ describe('application shell', () => {
       'cal-footer',
       'cal-weather-card',
       'cal-forecast-card',
-      'cal-attribution',
       'cal-weather-icon',
       'cal-temp',
       'cal-feels-label',
@@ -113,11 +111,7 @@ describe('application shell', () => {
     expect(document.getElementById('alarm-layer')!.hasAttribute('hidden')).toBe(true);
   });
 
-  it('includes readable QWeather attribution copy on both weather pages', () => {
-    const labels = [...document.querySelectorAll('.weather-attribution-label')].map((node) =>
-      node.textContent?.trim()
-    );
-    expect(labels).toHaveLength(2);
-    expect(labels.every(Boolean)).toBe(true);
+  it('keeps the clock and calendar free of provider badges', () => {
+    expect(document.querySelector('.weather-attribution')).toBeNull();
   });
 });
