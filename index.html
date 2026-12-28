@@ -35,7 +35,6 @@
         <button id="settings-button" class="tool-button" type="button" title="设置" aria-label="打开设置">&#9881;</button>
         <button id="fullscreen-button" class="tool-button fullscreen-button" type="button" title="全屏" aria-label="进入全屏"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"/></svg></button>
       </div>
-      <div id="weather-attribution" class="weather-attribution" hidden>天气服务由和风天气驱动</div>
       <div id="clock-status" class="clock-status" role="status" aria-live="polite"></div>
 
       <div id="settings-overlay" class="settings-overlay" hidden>
@@ -217,7 +216,7 @@
             </fieldset>
 
             <fieldset class="settings-section">
-              <legend>网络功能</legend>
+              <legend>天气</legend>
               <label class="check-label"><input id="pref-weather" type="checkbox" /> 显示实时天气</label>
               <div class="settings-grid settings-grid--two compact-top">
                 <label class="field-label">天气代理地址
@@ -238,6 +237,11 @@
                 </select>
               </label>
               <p class="field-help">使用示例代理时，地址末尾加 /weather 并填写城市 ID。支持和风天气 v1 或自定义天气数据。私钥请保留在服务端。</p>
+              <div id="weather-attribution" class="weather-attribution">天气服务由和风天气驱动</div>
+            </fieldset>
+
+            <fieldset class="settings-section">
+              <legend>网络校时</legend>
               <div class="settings-grid settings-grid--two">
                 <label class="check-label"><input id="pref-network-time" type="checkbox" /> 使用网络时间</label>
                 <label class="field-label">校时地址

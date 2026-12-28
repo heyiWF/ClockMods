@@ -1,7 +1,7 @@
 /* ClockMods Legacy. ES5, IE11/Trident; no module or modern browser bootstrap. */
 (function () {
   'use strict';
-  var isPreview = /[?&]preview=1(?:&|$)/.test(window.location.search), previewFrame = null, cursorTimer = null, attributionTimer = null;
+  var isPreview = /[?&]preview=1(?:&|$)/.test(window.location.search), previewFrame = null, cursorTimer = null;
   var doc = document, win = window, memory = {}, prefs = {}, image = '', draftImage = '', weather = null;
   var weatherTimer = null, syncTimer = null, request = null, generation = 0, offset = 0, lastChime = '', tickTimer = null;
   var themes = {
@@ -90,7 +90,7 @@
     text(node('pref-date-scale-value'), node('pref-date-scale').value + '%');
   }
   function updateSizeControls(){var classic=node('pref-theme').value==='classic';show(node('pixel-size-rows'),!classic);show(node('date-scale-row'),classic);show(node('support-scale-row'),classic);}
-  function revealCursor(){doc.documentElement.className=doc.documentElement.className.replace(/ ?is-cursor-idle/g,'');win.clearTimeout(cursorTimer);if(node('settings-overlay').style.display==='none')cursorTimer=win.setTimeout(function(){doc.documentElement.className+=' is-cursor-idle';show(node('weather-attribution'),false);},3000);}
+  function revealCursor(){doc.documentElement.className=doc.documentElement.className.replace(/ ?is-cursor-idle/g,'');win.clearTimeout(cursorTimer);if(node('settings-overlay').style.display==='none')cursorTimer=win.setTimeout(function(){doc.documentElement.className+=' is-cursor-idle';},3000);}
   function close() { show(node('settings-overlay'), false);if(previewFrame){previewFrame.parentNode.removeChild(previewFrame);previewFrame=null;}localize(prefs.language);revealCursor();node('settings-button').focus(); }
   function draft(){var values={},key,element;for(key in defaults)if(own(defaults,key)){element=node('pref-'+key);values[key]=element?(element.type==='checkbox'?element.checked:element.value):prefs[key];}return values;}
   function preview(){if(previewFrame&&previewFrame.contentWindow)previewFrame.contentWindow.postMessage({clockmodsPreview:true,prefs:draft(),image:draftImage,weather:weather},win.location.origin||'*');}
@@ -491,10 +491,10 @@
       else if (!event.shiftKey && doc.activeElement === last) { first.focus(); event.preventDefault(); }
     }
   };
-  collectUi(node('settings-panel'));collectUi(node('weather-attribution'));
+  collectUi(node('settings-panel'));
   node('settings-panel').addEventListener('change',function(e){var input=e.target;if(input.id==='pref-date-size'||input.id==='pref-support-size'){input.value=Number(input.value)===0?'0':String(finite(input.value,24,8,80));}},false);
   node('settings-panel').addEventListener('input',preview,false);node('settings-panel').addEventListener('change',preview,false);
-  doc.addEventListener('mousemove',function(){if(isPreview)return;doc.documentElement.className=doc.documentElement.className.replace(/ ?is-keyboard/g,'');revealCursor();show(node('weather-attribution'),prefs.weather);win.clearTimeout(attributionTimer);attributionTimer=win.setTimeout(function(){show(node('weather-attribution'),false);},3000);},false);
+  doc.addEventListener('mousemove',function(){if(isPreview)return;doc.documentElement.className=doc.documentElement.className.replace(/ ?is-keyboard/g,'');revealCursor();},false);
   doc.addEventListener('mousedown',function(){doc.documentElement.className=doc.documentElement.className.replace(/ ?is-keyboard/g,'');revealCursor();},false);
   doc.addEventListener('touchstart',function(){if(!isPreview)revealCursor();},{passive:true});
   win.addEventListener('focus',revealCursor,false);

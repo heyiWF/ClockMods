@@ -104,10 +104,26 @@ it('keeps preview changes isolated and closes its frame on cancel',()=>{
  }finally{win.close();}
 });
 
-it('hides weather attribution after idle even while settings stay open',()=>{
- const dom=new JSDOM(html,{url:'https://clock.example/',runScripts:'outside-only'}),win=dom.window;
- try{win.localStorage.setItem('clockmods_legacy.weather','true');win.eval(script);win.document.getElementById('settings-button')!.click();const tasks:Array<()=>void>=[];win.setTimeout=(callback:()=>void,delay:number)=>{if(delay===3000)tasks.push(callback);return 1;};win.document.dispatchEvent(new win.MouseEvent('mousemove'));expect(win.document.getElementById('weather-attribution')!.style.display).not.toBe('none');tasks.forEach(callback=>callback());expect(win.document.getElementById('weather-attribution')!.style.display).toBe('none');expect(win.document.documentElement.className).not.toContain('is-cursor-idle');
- }finally{win.close();}
+it('keeps one weather attribution at the bottom of the weather section', () => {
+  const dom = new JSDOM(html, { url: 'https://clock.example/', runScripts: 'outside-only' });
+  const win = dom.window;
+  try {
+    win.eval(script);
+    const doc = win.document;
+    doc.getElementById('settings-button')!.click();
+    const weather = doc.querySelector('#settings-panel #pref-weather')!.closest('fieldset')!;
+    const badges = doc.querySelectorAll<HTMLElement>('.weather-attribution');
+    expect(badges).toHaveLength(1);
+    expect(weather.querySelector('legend')?.textContent).toBe('天气');
+    expect(weather.querySelector('#pref-network-time')).toBeNull();
+    expect(weather.lastElementChild).toBe(badges[0]);
+    doc.dispatchEvent(new win.MouseEvent('mousemove'));
+    expect(badges[0].hidden).toBe(false);
+    expect(badges[0].style.display).not.toBe('none');
+    expect(badges[0].textContent).toBe('天气服务由和风天气驱动');
+  } finally {
+    win.close();
+  }
 });
 
 it('upgrades an old proxy path and maps Weather v1 without losing zeroes or corrupting the last good cache', () => {
