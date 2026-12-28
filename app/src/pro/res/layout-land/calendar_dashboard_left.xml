@@ -232,9 +232,4 @@
             android:layout_gravity="center"
             android:visibility="gone" />
     </LinearLayout>
-
-    <include
-        layout="@layout/calendar_weather_attribution"
-        android:layout_width="match_parent"
-        android:layout_height="32dp" />
 </LinearLayout>

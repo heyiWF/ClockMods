@@ -1,9 +1,7 @@
 package com.clockmods.pro;
 
-import android.content.Intent;
 import android.graphics.Color;
 import android.graphics.Typeface;
-import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -82,7 +80,7 @@ public final class ProCalendarFragment extends Fragment {
     private CalendarMonth visibleCalendar;
     private StatusBarView statusBar;
     private WeatherIconView currentWeatherIcon;
-    private View clockCard, currentWeatherCard, forecastCard, attribution;
+    private View clockCard, currentWeatherCard, forecastCard;
     private LinearLayout clockContent;
     private int clockContentGravity;
     private LoadingIndicator weatherLoading, forecastLoading;
@@ -141,7 +139,6 @@ public final class ProCalendarFragment extends Fragment {
         forecastLoading = root.findViewById(R.id.calendar_forecast_loading);
         weatherLoading.setContentDescription(getString(R.string.calendar_forecast_loading));
         forecastLoading.setContentDescription(getString(R.string.calendar_forecast_loading));
-        attribution = root.findViewById(R.id.calendar_weather_attribution);
         monthPanel = root.findViewById(R.id.calendar_month_panel);
         previousButton = root.findViewById(R.id.calendar_previous);
         todayButton = root.findViewById(R.id.calendar_today);
@@ -158,8 +155,6 @@ public final class ProCalendarFragment extends Fragment {
         todayButton.setOnClickListener(view -> resetToToday());
         title.setOnClickListener(view -> showMonthPicker());
         title.setTooltipText(getString(R.string.calendar_jump_title));
-        attribution.setOnClickListener(view -> startActivity(new Intent(Intent.ACTION_VIEW,
-                Uri.parse("https://www.qweather.com"))));
         monthPanel.setMonthGestureListener(new MonthGestureLayout.Listener() {
             @Override public void onMonthDrag(float offset) {
                 if (monthAnimating) return;
@@ -246,7 +241,6 @@ public final class ProCalendarFragment extends Fragment {
         boolean weatherEnabled = preferences.isWeatherEnabled();
         currentWeatherCard.setVisibility(weatherEnabled ? View.VISIBLE : View.GONE);
         forecastCard.setVisibility(weatherEnabled ? View.VISIBLE : View.GONE);
-        attribution.setVisibility(weatherEnabled ? View.VISIBLE : View.GONE);
         // Without the weather cards the clock card alone fills the column, so centre the time
         // instead of leaving it against the card's bottom edge.
         clockContent.setGravity(weatherEnabled ? clockContentGravity : Gravity.CENTER);

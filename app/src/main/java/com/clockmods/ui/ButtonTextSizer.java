@@ -96,6 +96,8 @@ public final class ButtonTextSizer {
 
     private static boolean isButtonLike(TextView view) {
         if (view instanceof EditText) return false;
+        // A switch with a summary wraps as a unit instead of shrinking onto one line.
+        if (view instanceof CompoundButton && TextUtils.indexOf(view.getText(), '\n') >= 0) return false;
         View parent = view.getParent() instanceof View ? (View) view.getParent() : null;
         return view instanceof Button || view instanceof CompoundButton || view.isClickable()
                 || (parent != null && parent.isClickable());

@@ -14,7 +14,10 @@ public final class QWeatherLogoView extends View {
 
     public QWeatherLogoView(Context context, AttributeSet attrs) {
         super(context, attrs);
-        paint.setColor(0xCCFFFFFF);
+        android.content.res.TypedArray colors = context.obtainStyledAttributes(
+                new int[] { android.R.attr.textColorPrimary });
+        paint.setColor(colors.getColor(0, 0xFFFFFFFF));
+        colors.recycle();
         paint.setStyle(Paint.Style.FILL);
     }
 

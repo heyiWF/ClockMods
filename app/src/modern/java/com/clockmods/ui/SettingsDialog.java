@@ -440,7 +440,7 @@ public class SettingsDialog extends BottomSheetDialog {
         dateLunarDualLineSwitch = createStyleSwitch(context, R.string.date_lunar_dual_line,
                 repository.isDateLunarDualLine());
         addSwitchWithSummary(styleContent, dateLunarDualLineSwitch,
-                R.string.date_lunar_dual_line_desc, dp(8));
+                R.string.date_lunar_dual_line_desc);
 
         // Status bar section
         styleContent.addView(createSectionLabel(context, R.string.status_settings_group),
@@ -491,7 +491,7 @@ public class SettingsDialog extends BottomSheetDialog {
         orientationGroup.check(idForOrientation(repository.getScreenOrientation()));
         functionContent.addView(orientationGroup, topMargin(matchWrap(dp(48)), dp(6)));
         autoStartSwitch = createStyleSwitch(context, R.string.auto_start, repository.isAutoStart());
-        addSwitchWithSummary(functionContent, autoStartSwitch, R.string.auto_start_desc, dp(8));
+        addSwitchWithSummary(functionContent, autoStartSwitch, R.string.auto_start_desc);
 
         functionContent.addView(createSectionLabel(context, R.string.time_settings_group),
                 topMargin(sectionLabelParams(), dp(20)));
@@ -508,7 +508,7 @@ public class SettingsDialog extends BottomSheetDialog {
                 com.google.android.material.R.style.TextAppearance_Material3_BodyLarge);
         networkTimeSwitch.setChecked(repository.isUseNetworkTime());
         addSwitchWithSummary(functionContent, networkTimeSwitch,
-                R.string.use_network_time_desc, dp(8));
+                R.string.use_network_time_desc);
 
         // Controls that are only meaningful when network time is enabled.
         LinearLayout locked = new LinearLayout(context);
@@ -660,12 +660,13 @@ public class SettingsDialog extends BottomSheetDialog {
             weatherIconFillSwitch = createStyleSwitch(context, R.string.weather_icon_fill,
                     repository.isWeatherIconFill());
             addSwitchWithSummary(functionContent, weatherIconFillSwitch,
-                    R.string.weather_icon_fill_desc, dp(8));
+                    R.string.weather_icon_fill_desc);
             weatherIconDynamicColorSwitch = createStyleSwitch(context, R.string.weather_icon_dynamic_color,
                     repository.isWeatherIconDynamicColor());
             addSwitchWithSummary(functionContent, weatherIconDynamicColorSwitch,
-                    R.string.weather_icon_dynamic_color_desc, dp(8));
+                    R.string.weather_icon_dynamic_color_desc);
         }
+
         // Pro-only 月历 section: the calendar page exists only in Pro, so this is its own group
         // rather than being tucked under 天气.
         if ("pro".equals(BuildConfig.FLAVOR)) {
@@ -711,6 +712,7 @@ public class SettingsDialog extends BottomSheetDialog {
         // Group each board's sections into rounded cards for clearer visual separation.
         groupIntoCards(styleContent);
         groupIntoCards(functionContent);
+        WeatherAttribution.appendTo((LinearLayout) weatherDetailedSwitch.getParent());
 
         // ---- Boards container ----
         final LinearLayout boards = new LinearLayout(context);
@@ -834,20 +836,10 @@ public class SettingsDialog extends BottomSheetDialog {
         return control;
     }
 
-    /**
-     * Adds {@code control} followed by a secondary summary line, emulating a two-line
-     * title-and-summary switch row without a Preference screen.
-     */
-    private void addSwitchWithSummary(LinearLayout container, MaterialSwitch control, int summaryRes,
-            int topMarginPx) {
-        container.addView(control, topMargin(matchWrap(dp(48)), topMarginPx));
-        TextView summary = new TextView(getContext());
-        summary.setText(summaryRes);
-        summary.setTextAppearance(
-                com.google.android.material.R.style.TextAppearance_Material3_BodySmall);
-        summary.setTextColor(MaterialColors.getColor(getContext(),
+    private void addSwitchWithSummary(LinearLayout container, MaterialSwitch control, int summaryRes) {
+        control.setSwitchPadding(dp(16));
+        SettingsSwitchRow.add(container, control, summaryRes, MaterialColors.getColor(getContext(),
                 com.google.android.material.R.attr.colorOnSurfaceVariant, Color.GRAY));
-        container.addView(summary, topMargin(matchWrap(ViewGroup.LayoutParams.WRAP_CONTENT), dp(2)));
     }
 
     private void updateSmallSecondsState(boolean showSeconds) {

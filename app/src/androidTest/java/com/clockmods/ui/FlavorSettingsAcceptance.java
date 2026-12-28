@@ -8,6 +8,10 @@ import android.content.SharedPreferences;
 import android.graphics.Bitmap;
 import android.os.Bundle;
 import android.os.SystemClock;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.CompoundButton;
+import com.clockmods.R;
 import com.clockmods.background.ClockPreferences;
 import java.io.File;
 import java.io.FileOutputStream;
@@ -69,7 +73,7 @@ public final class FlavorSettingsAcceptance extends Instrumentation {
                 if (fontScaleOnly) {
                     final Activity current = activity;
                     final Throwable[] failure = {null};
-                    runOnMainSync(() -> { try { checkFontSizeWarnings(current); }
+                    runOnMainSync(() -> { try { checkSettingsControls(current); }
                         catch (Throwable error) { failure[0] = error; } });
                     if (failure[0] != null) throw new AssertionError("font size controls", failure[0]);
                     removeMonitor(monitor);
@@ -93,7 +97,7 @@ public final class FlavorSettingsAcceptance extends Instrumentation {
                 if(monitor.getLastActivity()!=null) activity=monitor.getLastActivity();
                 removeMonitor(monitor);
                 final Activity current=activity; final Throwable[] failure={null};
-                runOnMainSync(()-> {try {checkFontSizeWarnings(current); Method method=current.getClass().getDeclaredMethod("showSettings"); method.setAccessible(true); method.invoke(current);} catch(Throwable e){failure[0]=e;}});
+                runOnMainSync(()-> {try {checkSettingsControls(current); Method method=current.getClass().getDeclaredMethod("showSettings"); method.setAccessible(true); method.invoke(current);} catch(Throwable e){failure[0]=e;}});
                 if(failure[0]!=null) throw new AssertionError("settings dialog opens",failure[0]);
                 SystemClock.sleep(300); save(new File(directory,locale+"-"+orientation+"-settings.png"));
                 check(getUiAutomation().getRootInActiveWindow()!=null,"settings accessibility tree");
@@ -119,9 +123,29 @@ public final class FlavorSettingsAcceptance extends Instrumentation {
         }
         finish(code,report);
     }
-    private void checkFontSizeWarnings(Activity activity) throws Exception {
+    private void checkSettingsControls(Activity activity) throws Exception {
         SettingsDialog dialog = new SettingsDialog(activity,
                 new com.clockmods.background.BackgroundRepository(activity), null);
+        View footer = dialog.findViewById(R.id.weather_attribution);
+        check(footer != null, "weather link exists");
+        ViewGroup card = (ViewGroup) footer.getParent();
+        check(card.getChildAt(card.getChildCount() - 1) == footer && card.getPaddingBottom() == 0,
+                "weather link supplies the bottom inset");
+        float density = activity.getResources().getDisplayMetrics().density;
+        check(footer.isClickable() && footer.getLayoutParams().height >= Math.round(48 * density),
+                "weather link keeps a full touch target");
+
+        java.lang.reflect.Field network = SettingsDialog.class.getDeclaredField("networkTimeSwitch");
+        network.setAccessible(true);
+        CompoundButton row = (CompoundButton) network.get(dialog);
+        int narrow = Math.round(224 * density);
+        row.measure(View.MeasureSpec.makeMeasureSpec(narrow, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+        check(row.getText().toString().contains(row.getResources().getString(R.string.use_network_time_desc))
+                && row.getLineCount() > 1, "narrow switch keeps its summary");
+        check(row.getLayout().getHeight() + row.getCompoundPaddingTop() + row.getCompoundPaddingBottom()
+                <= row.getMeasuredHeight(), "switch grows to fit wrapped text");
+
         java.lang.reflect.Field warningsField = SettingsDialog.class.getDeclaredField("fontSizeWarnings");
         warningsField.setAccessible(true);
         Map<?, ?> warnings = (Map<?, ?>) warningsField.get(dialog);

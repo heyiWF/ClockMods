@@ -2,9 +2,7 @@ package com.clockmods.pro;
 
 import android.Manifest;
 import android.annotation.SuppressLint;
-import android.content.Intent;
 import android.content.pm.PackageManager;
-import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.GestureDetector;
@@ -31,7 +29,6 @@ public final class ProClockFragment extends Fragment {
 
     private ClockView clockView;
     private StatusBarView statusBarView;
-    private View weatherAttribution;
     private WeatherController weatherController;
     private boolean locationPermissionRequested;
 
@@ -43,7 +40,6 @@ public final class ProClockFragment extends Fragment {
         View root = inflater.inflate(R.layout.fragment_pro_clock, container, false);
         clockView = root.findViewById(R.id.clock_view);
         statusBarView = root.findViewById(R.id.status_bar_view);
-        weatherAttribution = root.findViewById(R.id.weather_attribution);
         BackgroundRepository repository = new BackgroundRepository(requireContext());
         clockView.setBackgroundRepository(repository);
         statusBarView.setBackgroundRepository(repository);
@@ -53,8 +49,6 @@ public final class ProClockFragment extends Fragment {
         weatherController = new WeatherController(requireContext(),
                 state -> { if (clockView != null) clockView.setWeatherState(state); });
         applyWeatherEnabled(repository);
-        weatherAttribution.setOnClickListener(view ->
-                startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://www.qweather.com"))));
 
         GestureDetector detector = new GestureDetector(requireContext(),
                 new GestureDetector.SimpleOnGestureListener() {
@@ -125,9 +119,6 @@ public final class ProClockFragment extends Fragment {
 
     private void applyWeatherEnabled(BackgroundRepository repository) {
         boolean enabled = repository.isWeatherEnabled();
-        if (weatherAttribution != null) {
-            weatherAttribution.setVisibility(enabled ? View.VISIBLE : View.GONE);
-        }
         if (!enabled && weatherController != null) {
             weatherController.stop();
             clockView.setWeatherState(null);

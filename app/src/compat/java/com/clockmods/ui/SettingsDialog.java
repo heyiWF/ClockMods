@@ -378,7 +378,7 @@ public class SettingsDialog extends Dialog {
         dateLunarDualLineSwitch = createStyleSwitch(context, R.string.date_lunar_dual_line,
                 repository.isDateLunarDualLine());
         addSwitchWithSummary(fontSection, dateLunarDualLineSwitch,
-                R.string.date_lunar_dual_line_desc, dp(8));
+                R.string.date_lunar_dual_line_desc);
 
         // Status bar section
         LinearLayout statusSection = createSection(context, styleContent, R.string.status_settings_group);
@@ -423,7 +423,7 @@ public class SettingsDialog extends Dialog {
         orientationSelector.setSelectedIndex(repository.getScreenOrientation());
         displaySection.addView(orientationSelector, topMargin(matchWrap(dp(46)), dp(6)));
         autoStartSwitch = createStyleSwitch(context, R.string.auto_start, repository.isAutoStart());
-        addSwitchWithSummary(displaySection, autoStartSwitch, R.string.auto_start_desc, dp(8));
+        addSwitchWithSummary(displaySection, autoStartSwitch, R.string.auto_start_desc);
 
         LinearLayout timeSection = createSection(context, functionContent, R.string.time_settings_group);
         use24HourSwitch = new Switch(context);
@@ -439,7 +439,7 @@ public class SettingsDialog extends Dialog {
         tintCompoundButton(networkTimeSwitch);
         networkTimeSwitch.setChecked(repository.isUseNetworkTime());
         addSwitchWithSummary(timeSection, networkTimeSwitch,
-                R.string.use_network_time_desc, dp(8));
+                R.string.use_network_time_desc);
 
         LinearLayout locked = new LinearLayout(context);
         locked.setOrientation(LinearLayout.VERTICAL);
@@ -561,6 +561,7 @@ public class SettingsDialog extends Dialog {
         tintCompoundButton(weatherDetailedSwitch);
         weatherDetailedSwitch.setChecked(repository.isWeatherDetailed());
         weatherSection.addView(weatherDetailedSwitch, topMargin(matchWrap(dp(48)), dp(8)));
+        WeatherAttribution.appendTo(weatherSection);
         weatherSwitch.setOnCheckedChangeListener((button, checked) -> updateWeatherState(checked));
         weatherLocationModeSpinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
             @Override public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
@@ -674,18 +675,9 @@ public class SettingsDialog extends Dialog {
         return control;
     }
 
-    /**
-     * Adds {@code control} followed by a secondary summary line, emulating a two-line
-     * title-and-summary switch row without a Preference screen.
-     */
-    private void addSwitchWithSummary(LinearLayout container, Switch control, int summaryRes,
-            int topMarginPx) {
-        container.addView(control, topMargin(matchWrap(dp(48)), topMarginPx));
-        TextView summary = new TextView(getContext());
-        summary.setText(summaryRes);
-        summary.setTextColor(COLOR_SECONDARY_TEXT);
-        summary.setTextSize(12.5f);
-        container.addView(summary, topMargin(matchWrap(ViewGroup.LayoutParams.WRAP_CONTENT), dp(2)));
+    private void addSwitchWithSummary(LinearLayout container, Switch control, int summaryRes) {
+        if (android.os.Build.VERSION.SDK_INT >= 16) control.setSwitchPadding(dp(16));
+        SettingsSwitchRow.add(container, control, summaryRes, COLOR_SECONDARY_TEXT);
     }
 
     private void updateSmallSecondsState(boolean showSeconds) {

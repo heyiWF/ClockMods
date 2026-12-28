@@ -43,7 +43,6 @@ public class MainActivity extends Activity {
     private ClockView clockView;
     private StatusBarView statusBarView;
     private BackgroundRepository backgroundRepository;
-    private View weatherAttribution;
     private WeatherController weatherController;
     private boolean locationPermissionRequested;
     private final ExecutorService imageExecutor = Executors.newSingleThreadExecutor();
@@ -72,7 +71,6 @@ public class MainActivity extends Activity {
 
         clockView = findViewById(R.id.clock_view);
         statusBarView = findViewById(R.id.status_bar_view);
-        weatherAttribution = findViewById(R.id.weather_attribution);
         backgroundRepository = new BackgroundRepository(this);
         weatherController = new WeatherController(this, new WeatherController.Listener() {
             @Override public void onWeatherState(WeatherState state) { clockView.setWeatherState(state); }
@@ -81,11 +79,6 @@ public class MainActivity extends Activity {
         statusBarView.setBackgroundRepository(backgroundRepository);
         applyStatusIconVisibility();
         applyWeatherEnabled();
-        weatherAttribution.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View view) {
-                startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://www.qweather.com")));
-            }
-        });
         GestureDetector settingsGestureDetector = new GestureDetector(this,
                 new GestureDetector.SimpleOnGestureListener() {
             @Override
@@ -219,7 +212,6 @@ public class MainActivity extends Activity {
 
     private void applyWeatherEnabled() {
         boolean enabled = backgroundRepository.isWeatherEnabled();
-        weatherAttribution.setVisibility(enabled ? View.VISIBLE : View.GONE);
         if (!enabled) {
             weatherController.stop();
             clockView.setWeatherState(null);
