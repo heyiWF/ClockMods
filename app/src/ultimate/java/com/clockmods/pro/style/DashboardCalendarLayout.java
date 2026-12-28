@@ -39,7 +39,6 @@ import com.clockmods.ui.CalendarFooterCarouselView;
 import com.clockmods.ui.CalendarLabelCarouselView;
 import com.clockmods.ui.CalendarCarouselTimeline;
 import com.clockmods.ui.ClockTypefaceResolver;
-import com.clockmods.ui.QWeatherLogoView;
 import com.clockmods.ui.StatusBarView;
 import com.clockmods.ui.WeatherIconView;
 import com.clockmods.weather.WeatherModels;
@@ -90,7 +89,7 @@ public class DashboardCalendarLayout implements CalendarLayout, CalendarPager {
     private StatusBarView statusBar;
     private WeatherIconView currentWeatherIcon;
     private LoadingIndicator weatherLoading;
-    private View clockCard, currentWeatherCard, forecastCard, attribution, leftPane, monthPane;
+    private View clockCard, currentWeatherCard, forecastCard, leftPane, monthPane;
     private View monthToolbar;
     private MaterialButton previousButton, todayButton, nextButton;
     private MonthGestureLayout monthPanel;
@@ -153,7 +152,6 @@ public class DashboardCalendarLayout implements CalendarLayout, CalendarPager {
         clockCard = root.findViewById(R.id.calendar_clock_card);
         currentWeatherCard = root.findViewById(R.id.calendar_current_weather_card);
         forecastCard = root.findViewById(R.id.calendar_forecast_card);
-        attribution = root.findViewById(R.id.calendar_weather_attribution);
         leftPane = root.findViewById(R.id.calendar_left_pane);
         monthPane = root.findViewById(R.id.calendar_month_pane);
         monthPanel = root.findViewById(R.id.calendar_month_panel);
@@ -170,7 +168,6 @@ public class DashboardCalendarLayout implements CalendarLayout, CalendarPager {
         previousButton.setOnClickListener(view -> host.onPageRequested(-1));
         nextButton.setOnClickListener(view -> host.onPageRequested(1));
         todayButton.setOnClickListener(view -> host.onTodayRequested());
-        attribution.setOnClickListener(view -> host.onAttributionClicked());
         boolean wallStyle = !capabilities.supports(Capability.CLOCK);
         if (wallStyle) {
             // 宣纸水墨 (wall): the title is a typographic header, not a picker affordance.
@@ -251,7 +248,6 @@ public class DashboardCalendarLayout implements CalendarLayout, CalendarPager {
         applyTheme();
         currentWeatherCard.setVisibility(weatherEnabled ? View.VISIBLE : View.GONE);
         forecastCard.setVisibility(weatherEnabled ? View.VISIBLE : View.GONE);
-        attribution.setVisibility(weatherEnabled ? View.VISIBLE : View.GONE);
         LinearLayout clockContent = root.findViewById(R.id.calendar_clock_content);
         if (clockContent != null) {
             clockContent.setGravity(weatherEnabled
@@ -260,7 +256,6 @@ public class DashboardCalendarLayout implements CalendarLayout, CalendarPager {
     }
 
     private void applyTheme() {
-        float density = context.getResources().getDisplayMetrics().density;
         root.setBackground(theme.newPageBackground());
         applyPanelBackground(clockCard);
         applyPanelBackground(currentWeatherCard);
@@ -298,7 +293,6 @@ public class DashboardCalendarLayout implements CalendarLayout, CalendarPager {
             weatherLoading.setIndicatorColor(theme.accent);
             weatherLoading.setContainerColor(Color.TRANSPARENT);
         }
-        tintAttribution(density);
     }
 
     private void applyPanelBackground(View card) {
@@ -312,24 +306,6 @@ public class DashboardCalendarLayout implements CalendarLayout, CalendarPager {
         card.setBackground(theme.newPanelBackground(
                 context.getResources().getDisplayMetrics().density));
         card.setPadding(left, top, right, bottom);
-    }
-
-    /** The attribution row has no ids of its own; its two labels and the logo are tinted by type. */
-    private void tintAttribution(float density) {
-        if (!(attribution instanceof ViewGroup)) return;
-        ViewGroup row = (ViewGroup) attribution;
-        for (int index = 0; index < row.getChildCount(); index++) {
-            View child = row.getChildAt(index);
-            if (child instanceof TextView) {
-                ((TextView) child).setTextColor(withAlpha(theme.secondary, 0.66f));
-            } else if (child instanceof QWeatherLogoView) {
-                ((QWeatherLogoView) child).setLogoColor(withAlpha(theme.secondary, 0.8f));
-            }
-        }
-    }
-
-    private static int withAlpha(int color, float alpha) {
-        return (Math.round(255 * alpha) << 24) | (color & 0x00FFFFFF);
     }
 
     @Override

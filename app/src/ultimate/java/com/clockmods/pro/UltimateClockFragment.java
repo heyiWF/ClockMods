@@ -6,13 +6,11 @@ import androidx.activity.result.contract.ActivityResultContracts;
 import android.Manifest;
 import android.annotation.SuppressLint;
 import android.content.Context;
-import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.res.Configuration;
 import android.graphics.Color;
 import android.graphics.Insets;
 import android.graphics.drawable.GradientDrawable;
-import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.GestureDetector;
@@ -72,7 +70,6 @@ public final class UltimateClockFragment extends Fragment implements SettingsRef
     private ClockView proClassicClockView;
     private ViewGroup clockHost;
     private StatusBarView statusBarView;
-    private View weatherAttribution;
     private WeatherController weatherController;
     private boolean locationPermissionRequested;
     private BackgroundRepository statusOverlayRepository;
@@ -94,7 +91,6 @@ public final class UltimateClockFragment extends Fragment implements SettingsRef
         ultimateClockView = root.findViewById(R.id.ultimate_clock_view);
         proClassicClockView = root.findViewById(R.id.pro_classic_clock_view);
         statusBarView = root.findViewById(R.id.status_bar_view);
-        weatherAttribution = root.findViewById(R.id.weather_attribution);
         root.setOnApplyWindowInsetsListener((view, insets) -> {
             applyDisplaySafeArea(insets);
             return insets;
@@ -113,10 +109,6 @@ public final class UltimateClockFragment extends Fragment implements SettingsRef
 
         ensureWeatherController();
         applyWeatherEnabled(repository);
-        if (weatherAttribution != null) {
-            weatherAttribution.setOnClickListener(view -> startActivity(new Intent(
-                    Intent.ACTION_VIEW, Uri.parse("https://www.qweather.com"))));
-        }
 
         GestureDetector detector = new GestureDetector(requireContext(),
                 new GestureDetector.SimpleOnGestureListener() {
@@ -195,7 +187,6 @@ public final class UltimateClockFragment extends Fragment implements SettingsRef
         proClassicClockView = null;
         clockHost = null;
         statusBarView = null;
-        weatherAttribution = null;
         statusOverlayRepository = null;
         lastWeatherState = null;
         lastWeatherMessage = null;
@@ -247,36 +238,6 @@ public final class UltimateClockFragment extends Fragment implements SettingsRef
             statusBarView.setPaddingRelative(dp(8), statusBarView.getPaddingTop(),
                     dp(proClassicActive ? 4 : 8), statusBarView.getPaddingBottom());
         }
-        if (weatherAttribution != null) {
-            // Attribution is deliberately a quiet, transparent label. The status bar keeps its
-            // own pill treatment; weather attribution must never introduce a competing surface.
-            weatherAttribution.setBackgroundResource(0);
-            ViewGroup.MarginLayoutParams attributionParams =
-                    (ViewGroup.MarginLayoutParams) weatherAttribution.getLayoutParams();
-            attributionParams.height = dp(18);
-            attributionParams.bottomMargin = dp(4) + contentInsets.bottom;
-            weatherAttribution.setLayoutParams(attributionParams);
-            UltimateClockPreferences appearance = new UltimateClockPreferences(requireContext());
-            boolean adaptive = ClockPalette.supports(appearance.getStyleId())
-                    && !UltimateClockPreferences.BACKGROUND_MODE_IMAGE.equals(appearance.getBackgroundMode());
-            ClockPalette palette = appearance.getPalette(appearance.getStyleId());
-            if (UltimateClockPreferences.BACKGROUND_MODE_COLOR.equals(appearance.getBackgroundMode())) {
-                palette = palette.withColor(0, repository.getCurrentColor());
-            }
-            int attributionColor = adaptive ? palette.mutedBackground : 0x66FFFFFF;
-            ViewGroup attribution = (ViewGroup) weatherAttribution;
-            for (int index = 0; index < attribution.getChildCount(); index++) {
-                View child = attribution.getChildAt(index);
-                if (child instanceof android.widget.TextView) {
-                    ((android.widget.TextView) child).setTextColor(attributionColor);
-                } else if (child instanceof com.clockmods.ui.QWeatherLogoView) {
-                    child.setAlpha(adaptive ? 1f : .45f);
-                    ((com.clockmods.ui.QWeatherLogoView) child).setLogoColor(
-                            adaptive ? attributionColor : 0xCCFFFFFF);
-                }
-            }
-        }
-        updateBottomOverlayInset(repository.isWeatherEnabled());
         deliverLastWeather();
         updateClockRunningState();
     }
@@ -377,20 +338,10 @@ public final class UltimateClockFragment extends Fragment implements SettingsRef
 
     private void applyWeatherEnabled(BackgroundRepository repository) {
         boolean enabled = repository.isWeatherEnabled();
-        if (weatherAttribution != null) {
-            weatherAttribution.setVisibility(enabled ? View.VISIBLE : View.GONE);
-        }
-        updateBottomOverlayInset(enabled);
         if (!enabled && weatherController != null) {
             weatherController.stop();
             clearWeather();
         }
-    }
-
-    private void updateBottomOverlayInset(boolean weatherEnabled) {
-        if (ultimateClockView == null) return;
-        ultimateClockView.setBottomOverlayInset(
-                !proClassicActive && weatherEnabled ? dp(28) : 0f);
     }
 
     private void applyDisplaySafeArea(WindowInsets windowInsets) {
@@ -412,12 +363,6 @@ public final class UltimateClockFragment extends Fragment implements SettingsRef
         contentInsets = safe;
         ultimateClockView.setContentInsets(safe.left, safe.top, safe.right, safe.bottom);
         proClassicClockView.setContentInsets(safe.left, safe.top, safe.right, safe.bottom);
-        if (weatherAttribution != null) {
-            ViewGroup.MarginLayoutParams params =
-                    (ViewGroup.MarginLayoutParams) weatherAttribution.getLayoutParams();
-            params.bottomMargin = dp(4) + safe.bottom;
-            weatherAttribution.setLayoutParams(params);
-        }
         updateStatusOverlayPlacement();
     }
 

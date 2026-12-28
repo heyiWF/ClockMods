@@ -42,7 +42,6 @@ import com.clockmods.ui.AlmanacLineView;
 import com.clockmods.ui.CalendarLabelCarouselView;
 import com.clockmods.ui.CalendarCarouselTimeline;
 import com.clockmods.ui.ClockTypefaceResolver;
-import com.clockmods.ui.QWeatherLogoView;
 import com.clockmods.ui.StatusBarView;
 import com.clockmods.ui.WeatherIconView;
 import com.clockmods.weather.WeatherModels;
@@ -93,7 +92,7 @@ public final class AgendaCalendarLayout implements CalendarLayout, CalendarPager
     private StatusBarView statusBar;
     private FrameLayout stripViewport;
     private LinearLayout strip, stripPreview;
-    private View card, divider, attribution;
+    private View card, divider;
     private TextView dateView, chipView, festivalsView, weatherNow, weatherText;
     private AlmanacLineView suitableView, avoidView;
     private LinearLayout weatherRow;
@@ -156,7 +155,6 @@ public final class AgendaCalendarLayout implements CalendarLayout, CalendarPager
         stretch = root.findViewById(R.id.calendar_agenda_stretch);
         scheduleView = root.findViewById(R.id.calendar_agenda_schedule);
         scheduleStore = new ScheduleStore(context);
-        attribution = root.findViewById(R.id.calendar_weather_attribution);
         configureViews();
         return root;
     }
@@ -166,7 +164,6 @@ public final class AgendaCalendarLayout implements CalendarLayout, CalendarPager
         titleView.setOnClickListener(view -> host.onMonthPickerRequested());
         titleView.setTooltipText(context.getString(R.string.calendar_jump_title));
         todayButton.setOnClickListener(view -> host.onTodayRequested());
-        attribution.setOnClickListener(view -> host.onAttributionClicked());
         monthPanel.setMonthGestureListener(new MonthGestureLayout.Listener() {
             @Override public void onMonthDrag(float offset) {
                 host.onPageDragged(offset);
@@ -261,7 +258,6 @@ public final class AgendaCalendarLayout implements CalendarLayout, CalendarPager
         weatherIcon.setIconColor(preferences.isWeatherIconDynamicColor()
                 ? ExperienceBridge.resolveAccentColor(context, theme.weatherIcon)
                 : theme.weatherIcon);
-        tintAttribution();
         // Re-tinting the palette does not rebuild cells, so already-bound ones repaint themselves.
         for (DayCell cell : cells) cell.applyTheme();
         renderWeather();
@@ -276,20 +272,6 @@ public final class AgendaCalendarLayout implements CalendarLayout, CalendarPager
         panel.setBackground(theme.newPanelBackground(
                 context.getResources().getDisplayMetrics().density));
         panel.setPadding(left, top, right, bottom);
-    }
-
-    /** The attribution row has no ids of its own; its two labels and the logo are tinted by type. */
-    private void tintAttribution() {
-        if (!(attribution instanceof ViewGroup)) return;
-        ViewGroup row = (ViewGroup) attribution;
-        for (int index = 0; index < row.getChildCount(); index++) {
-            View child = row.getChildAt(index);
-            if (child instanceof TextView) {
-                ((TextView) child).setTextColor(withAlpha(theme.secondary, 0.66f));
-            } else if (child instanceof QWeatherLogoView) {
-                ((QWeatherLogoView) child).setLogoColor(withAlpha(theme.secondary, 0.8f));
-            }
-        }
     }
 
     @Override
@@ -675,8 +657,7 @@ public final class AgendaCalendarLayout implements CalendarLayout, CalendarPager
      * <p>The forecast covers a handful of days either side of today, and a week page can easily sit
      * outside it. When there is nothing for the selected day the row goes away entirely rather than
      * showing {@code --}: a planner with a blank weather slot reads as broken, whereas a planner
-     * with no weather slot reads as a planner. The attribution goes with it, since with nothing from
-     * the service on screen there is nothing to attribute.</p>
+     * with no weather slot reads as a planner.</p>
      */
     private void renderWeather() {
         if (weatherRow == null || preferences == null) return;
@@ -717,7 +698,6 @@ public final class AgendaCalendarLayout implements CalendarLayout, CalendarPager
         int visibility = visible ? View.VISIBLE : View.GONE;
         weatherRow.setVisibility(visibility);
         divider.setVisibility(visibility);
-        attribution.setVisibility(visibility);
         stretch.setVisibility(visibility);
     }
 

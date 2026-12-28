@@ -32,7 +32,7 @@ public final class ClockRenderContext {
     /**
      * Creates a frame context with a host-owned bottom overlay reservation. The canvas bounds stay
      * unchanged so backgrounds still cover the full view; renderers can use the inset for metadata
-     * that must remain above an overlaid attribution or control pill.
+     * that must remain above an overlaid control pill.
      */
     public ClockRenderContext(float left, float top, float right, float bottom, float density,
             float scaledDensity, long frameTimeMillis,

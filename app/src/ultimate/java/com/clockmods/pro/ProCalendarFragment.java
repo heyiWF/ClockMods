@@ -1,9 +1,7 @@
 package com.clockmods.pro;
 
-import android.content.Intent;
 import android.content.res.Configuration;
 import android.graphics.Insets;
-import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
@@ -556,10 +554,6 @@ public final class ProCalendarFragment extends Fragment implements CalendarLayou
 
     @Override public void onMonthPickerRequested() {
         showMonthPicker();
-    }
-
-    @Override public void onAttributionClicked() {
-        startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://www.qweather.com")));
     }
 
     @Override public void onNavigationRequested() {

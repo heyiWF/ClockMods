@@ -2363,6 +2363,15 @@ public class UltimateSettingsActivity extends AppCompatActivity {
         locationRowRef[0] = locationRow;
         updateWeatherControlsEnabled(weatherControls, locationRow, manualLocation,
                 repository.isWeatherEnabled());
+        View attribution = getLayoutInflater().inflate(R.layout.weather_attribution, body, false);
+        attribution.setOnClickListener(view -> {
+            try {
+                startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://www.qweather.com")));
+            } catch (android.content.ActivityNotFoundException ignored) {
+                // Dedicated clock devices may not have a browser.
+            }
+        });
+        body.addView(attribution);
         return scrollable(body);
     }
 

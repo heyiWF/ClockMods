@@ -133,7 +133,6 @@ public class UltimateClockView extends FrameLayout {
     private boolean attached;
     private boolean windowVisible = true;
     private boolean windowFocused = true;
-    private float bottomOverlayInset;
     private int contentInsetLeft;
     private int contentInsetTop;
     private int contentInsetRight;
@@ -453,13 +452,6 @@ public class UltimateClockView extends FrameLayout {
                 : backgroundRepository.getWeatherTemperatureUnit();
     }
 
-    /** Reserves room for a host overlay without shrinking the rendered background. */
-    public void setBottomOverlayInset(float inset) {
-        bottomOverlayInset = Math.max(0f, inset);
-        requestLayout();
-        invalidate();
-    }
-
     /** Reserves a cutout-safe content rectangle without shrinking the background image. */
     public void setContentInsets(int left, int top, int right, int bottom) {
         left = Math.max(0, left);
@@ -683,7 +675,7 @@ public class UltimateClockView extends FrameLayout {
                 getResources().getDisplayMetrics().density,
                 TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 1f,
                             getResources().getDisplayMetrics()), now,
-                createBackground(now), bottomOverlayInset, 0f, true, statusOverlay,
+                createBackground(now), 0f, 0f, true, statusOverlay,
                 new ClockOverlayBounds(0f, 0f, getWidth(), getHeight()));
         ClockThemeTokens theme = typography.apply(getContext(), paletteTokens, styleId,
                 fontFamily, fontWeight);
@@ -826,7 +818,7 @@ public class UltimateClockView extends FrameLayout {
     private RectF worldClockStripBounds() {
         return UltimateClockStyles.worldClockStripBounds(contentInsetLeft, contentInsetTop,
                 contentInsetLeft + contentWidth(), contentInsetTop + contentHeight(),
-                getResources().getDisplayMetrics().density, bottomOverlayInset);
+                getResources().getDisplayMetrics().density, 0f);
     }
 
     private void invalidateAndReschedule() {

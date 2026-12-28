@@ -18,7 +18,6 @@ public interface CalendarLayoutHost {
 
     void onMonthPickerRequested();
 
-    void onAttributionClicked();
 
     /**
      * The user is dragging the page. Called for every frame of the gesture, so the host must not

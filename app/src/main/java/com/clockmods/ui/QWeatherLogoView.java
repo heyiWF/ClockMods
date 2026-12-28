@@ -14,16 +14,14 @@ public final class QWeatherLogoView extends View {
 
     public QWeatherLogoView(Context context, AttributeSet attrs) {
         super(context, attrs);
-        paint.setColor(0xCCFFFFFF);
+        android.content.res.TypedArray colors = context.obtainStyledAttributes(
+                new int[] { android.R.attr.textColorSecondary });
+        paint.setColor(colors.getColor(0, 0xFFFFFFFF));
+        colors.recycle();
         paint.setStyle(Paint.Style.FILL);
     }
 
     /** Lets light-background hosts keep the mark legible; alpha is part of the value. */
-    public void setLogoColor(int color) {
-        paint.setColor(color);
-        invalidate();
-    }
-
     @Override
     protected void onDraw(Canvas canvas) {
         super.onDraw(canvas);
