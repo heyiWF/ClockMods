@@ -112,19 +112,10 @@ object CalendarAcceptance {
                     check(tree.any { it.viewIdResourceName == "month-panel" } == (id in listOf("graphite", "carbon", "paper"))) { "$id: month panel capability" }
                     check(tree.none { it.viewIdResourceName == "agenda-card" } || id == "agenda")
                     if (weatherEnabled) check(tree.any { it.text?.contains("26℃") == true }) { "$id: cached weather not displayed" }
+                    val brand = context.getString(com.clockmods.R.string.weather_attribution_brand)
+                    check(tree.none { it.text?.contains(brand) == true }) { "$id/$orientation duplicate weather credit" }
                     val bitmap = instrumentation.uiAutomation.takeScreenshot() ?: error("Screenshot failed")
                     check((bitmap.width < bitmap.height) == (orientation == 1)) { "Screenshot orientation mismatch" }
-                    if (weatherEnabled) {
-                        val brand = context.getString(com.clockmods.R.string.weather_attribution_brand)
-                        val credit = tree.firstOrNull { it.text?.contains(brand) == true }
-                            ?: error("$id/$orientation missing weather credit")
-                        val bounds = Rect().also { credit.getBoundsInScreen(it) }
-                        // A partially scrolled label may still be present in the accessibility tree.
-                        val textHeight = android.util.TypedValue.applyDimension(
-                            android.util.TypedValue.COMPLEX_UNIT_SP, 8f, context.resources.displayMetrics)
-                        check(credit.isVisibleToUser && bounds.top >= 0 && bounds.bottom <= bitmap.height &&
-                            bounds.height() >= textHeight.toInt()) { "$id/$orientation clipped weather credit $bounds" }
-                    }
                     File(out, "$id-$orientation${if (weatherEnabled) "-weather" else ""}.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
                     bitmap.recycle()
                     // Select another visible date and ensure selection state reaches accessibility.

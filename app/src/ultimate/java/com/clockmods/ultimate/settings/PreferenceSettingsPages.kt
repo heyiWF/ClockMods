@@ -68,13 +68,19 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.PlatformTextStyle
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.clockmods.LocaleManager
 import com.clockmods.R
 import com.clockmods.background.AutoStartManager
@@ -831,6 +837,36 @@ private fun DatePatternDialog(
     }
 }
 
+@Composable
+private fun WeatherAttribution() {
+    val uriHandler = LocalUriHandler.current
+    val ink = MaterialTheme.colorScheme.onSurface.copy(alpha = .62f)
+    val style = TextStyle(
+        fontSize = 8.sp,
+        lineHeight = 10.sp,
+        platformStyle = PlatformTextStyle(includeFontPadding = false),
+    )
+    val iconSize = with(LocalDensity.current) { 8.sp.toDp() }
+    val brand = stringResource(R.string.weather_attribution_brand)
+    val suffix = stringResource(R.string.weather_attribution_suffix)
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable {
+            runCatching { uriHandler.openUri("https://www.qweather.com") }
+        },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterHorizontally),
+    ) {
+        Text(stringResource(R.string.weather_attribution_prefix), color = ink, style = style)
+        Icon(
+            painter = painterResource(R.drawable.ic_qweather_attribution),
+            contentDescription = null,
+            tint = ink,
+            modifier = Modifier.size(iconSize),
+        )
+        Text(brand + if (suffix.isNotBlank()) " $suffix" else "", color = ink, style = style)
+    }
+}
+
 private enum class WeatherDialog { MESSAGE, INTERVAL, LOCATION }
 
 @Composable
@@ -975,6 +1011,7 @@ internal fun WeatherSettingsPage(modifier: Modifier, generation: Int) {
                 repository.setWeatherIconDynamicColor(it)
             }
         }
+        item { WeatherAttribution() }
     }
 
     when (dialog) {

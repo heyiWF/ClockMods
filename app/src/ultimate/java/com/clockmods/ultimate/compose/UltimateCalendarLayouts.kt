@@ -109,12 +109,8 @@ internal fun UltimateCalendarLayout(
         listOf(Color(theme.backgroundStart), Color(theme.backgroundEnd))))) {
         val contentHeight = maxOf(maxHeight, if (maxWidth > maxHeight) 320.dp else 480.dp)
         val landscape = maxWidth > contentHeight
-        // Keep the credit in the viewport even when the minimum calendar height needs scrolling.
-        val showAttribution = theme.showWeather && preferences.isWeatherEnabled()
-        val creditHeight = if (showAttribution) maxOf(14.dp, with(density) { 10.sp.toDp() }) else 0.dp
-        val reservedBottom = safeBottom + creditHeight
-        Box(Modifier.fillMaxSize().padding(bottom = reservedBottom).verticalScroll(rememberScrollState())) {
-            Box(Modifier.fillMaxWidth().height((contentHeight - reservedBottom).coerceAtLeast(0.dp))
+        Box(Modifier.fillMaxSize().padding(bottom = safeBottom).verticalScroll(rememberScrollState())) {
+            Box(Modifier.fillMaxWidth().height((contentHeight - safeBottom).coerceAtLeast(0.dp))
                 .semantics { testTagsAsResourceId = true }.testTag("calendar:${theme.id}")) {
                 val gutter = if (landscape) 8.dp else 5.dp
                 val grid: @Composable (Modifier) -> Unit = { gridModifier ->
@@ -167,13 +163,6 @@ internal fun UltimateCalendarLayout(
                             onPrevious, onNext, onToday, onSelect, onMonthPicker, onAddSchedule, onEditSchedule)
                     }
                 }
-            }
-        }
-        if (showAttribution) {
-            Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth()
-                .padding(start = safeLeft, end = safeRight, bottom = safeBottom).height(creditHeight),
-                contentAlignment = Alignment.Center) {
-                WeatherAttribution(Color(theme.backgroundEnd))
             }
         }
     }

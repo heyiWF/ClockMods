@@ -2,7 +2,6 @@ package com.clockmods.ultimate.compose
 
 import androidx.compose.ui.platform.LocalResources
 import androidx.core.graphics.get
-import androidx.core.net.toUri
 import androidx.core.graphics.createBitmap
 import com.clockmods.ultimate.themes.StoreThemes
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -14,7 +13,6 @@ import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.Paint
-import android.net.Uri
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
@@ -39,7 +37,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -155,7 +152,6 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 private const val WEATHER_DETAIL_HOLD_MILLIS = 3_000L
-private const val QWEATHER_WEBSITE = "https://www.qweather.com"
 
 /** Preview geometry: a fixed mid-morning instant with the seconds hand parked at 30. */
 private const val PREVIEW_HOUR = 10
@@ -435,7 +431,6 @@ internal fun ClockScreen(
     var faceSize by remember { mutableStateOf(IntSize.Zero) }
     var statusPillSize by remember { mutableStateOf(IntSize.Zero) }
     val density = LocalDensity.current
-    val bottomOverlayInset = with(density) { 36.dp.toPx() }
     LaunchedEffect(showStatusIcons) {
         if (!showStatusIcons) statusOverlay = null
     }
@@ -474,7 +469,6 @@ internal fun ClockScreen(
             repository = repository,
             appearance = appearance,
             refreshGeneration = refreshGeneration,
-            bottomOverlayInset = bottomOverlayInset,
             statusOverlay = statusOverlay,
             safeArea = safeArea,
             onOverlaySurface = { overlaySurface = it },
@@ -533,14 +527,6 @@ internal fun ClockScreen(
                             bounds.left, bounds.top, bounds.right, bounds.bottom,
                         )
                     },
-            )
-        }
-        if (repository.isWeatherEnabled()) {
-            WeatherAttribution(
-                faceColor = overlaySurface,
-                modifier = Modifier.align(Alignment.BottomCenter).padding(
-                    bottom = with(density) { safeArea.bottom.toDp() } + 6.dp,
-                ),
             )
         }
     }
@@ -648,7 +634,6 @@ private fun ClockCanvas(
     repository: BackgroundRepository,
     appearance: UltimateClockPreferences,
     refreshGeneration: Int,
-    bottomOverlayInset: Float,
     statusOverlay: ClockOverlayBounds?,
     safeArea: DisplaySafeArea,
     onOverlaySurface: (Color) -> Unit,
@@ -743,7 +728,7 @@ private fun ClockCanvas(
         val strip = UltimateClockStyles.worldClockStripBounds(
             safeArea.left.toFloat(), safeArea.top.toFloat(),
             safeArea.left + width, safeArea.top + height,
-            density.density, bottomOverlayInset,
+            density.density, 0f,
         )
         val faceHeight = strip.top - safeArea.top -
             minOf(density.density * 8f, height * .025f)
@@ -838,7 +823,7 @@ private fun ClockCanvas(
     val canvasModifier = modifier
         .semantics { contentDescription = weatherText }
         .onSizeChanged { canvasSize = it }
-        .pointerInput(worldClocks, scrollMaximum, bottomOverlayInset, safeArea) {
+        .pointerInput(worldClocks, scrollMaximum, safeArea) {
             var draggingStrip = false
             var flingJob: Job? = null
             val velocityTracker = VelocityTracker()
@@ -850,7 +835,7 @@ private fun ClockCanvas(
                         safeArea.left.toFloat(), safeArea.top.toFloat(),
                         safeArea.contentRight(size.width).toFloat(),
                         safeArea.contentBottom(size.height).toFloat(),
-                        density.density, bottomOverlayInset,
+                        density.density, 0f,
                     )
                     draggingStrip = worldClockSupported && scrollMaximum > 0f &&
                         position.y in strip.top..strip.bottom
@@ -932,7 +917,7 @@ private fun ClockCanvas(
             density.fontScale * density.density,
             now,
             clockBackground,
-            bottomOverlayInset,
+            0f,
             worldClockScroll,
             false,
             statusOverlay,
@@ -1197,50 +1182,6 @@ internal fun formatWeatherState(state: WeatherModels.WeatherState?, temperatureU
     val messageActive = customMessage.isNotBlank() && index == carousel.size - 1
     return WeatherLine(carousel[index], messageActive, carousel.size > 1,
         messageElapsedMillis = if (messageActive) nowMillis % WEATHER_DETAIL_HOLD_MILLIS else 0L)
-}
-
-@Composable
-internal fun WeatherAttribution(faceColor: Color, modifier: Modifier = Modifier) {
-    val context = LocalContext.current
-    val iconSize = with(LocalDensity.current) { 8.sp.toDp() }
-    val brand = stringResource(R.string.weather_attribution_brand)
-    val suffix = stringResource(R.string.weather_attribution_suffix)
-    // The caption sits on the live face, so its ink follows whatever the face is painted with
-    // instead of the host window scheme, which says nothing about a photo or a theme gradient.
-    val captionColor = Color(ClockPalette.foreground(faceColor.toArgb())).copy(alpha = .62f)
-    val captionStyle = TextStyle(
-        fontSize = 8.sp,
-        lineHeight = 10.sp,
-        platformStyle = PlatformTextStyle(includeFontPadding = false),
-    )
-    Row(
-        modifier.clickable {
-            runCatching {
-                context.startActivity(
-                    Intent(Intent.ACTION_VIEW, QWEATHER_WEBSITE.toUri()),
-                )
-            }
-        },
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(2.dp),
-    ) {
-        Text(
-            text = stringResource(R.string.weather_attribution_prefix),
-            color = captionColor,
-            style = captionStyle,
-        )
-        Icon(
-            painter = painterResource(R.drawable.ic_qweather_attribution),
-            contentDescription = null,
-            tint = captionColor,
-            modifier = Modifier.size(iconSize),
-        )
-        Text(
-            text = brand + if (suffix.isNotBlank()) " $suffix" else "",
-            color = captionColor,
-            style = captionStyle,
-        )
-    }
 }
 
 internal enum class DeviceNetwork { OFFLINE, WIFI, CELLULAR, ETHERNET, OTHER }
