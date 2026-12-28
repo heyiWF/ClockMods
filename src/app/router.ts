@@ -412,7 +412,6 @@ export class Router {
 
   showChromeTemporarily(): void {
     this.nav.classList.remove('is-hidden');
-    this.container.classList.toggle('has-visible-overlay-nav', this.isImmersive());
     this.clearChromeTimer();
     if (this.isImmersive()) {
       this.chromeTimer = window.setTimeout(() => this.updateChrome(), CHROME_VISIBLE_MS);
@@ -424,7 +423,6 @@ export class Router {
     const immersive = this.isImmersive();
     this.nav.classList.toggle('is-overlay', immersive);
     this.nav.classList.toggle('is-hidden', immersive);
-    this.container.classList.remove('has-visible-overlay-nav');
   }
 
   private isImmersive(): boolean {

@@ -3,7 +3,6 @@ import { applyChineseFont } from '../ui/theme-font';
 import { setScriptText } from '../format/script-text';
 import { setTemperature } from '../ui/temperature';
 import { agendaSchedule } from '../ui/agenda-schedule';
-import { WeatherAttribution, renderWeatherAttribution } from '../ui/weather-attribution';
 import { applyCalendarTheme } from '../core/calendar-themes';
 import { temperature } from '../core/clock-themes';
 /**
@@ -57,8 +56,6 @@ export class CalendarPage implements Page {
   private readonly footer: LabelCarousel;
   private readonly weatherCard: HTMLElement;
   private readonly forecastCard: HTMLElement;
-  private readonly attribution: HTMLElement;
-  private readonly attributionPopup: WeatherAttribution;
   private readonly weatherIcon: HTMLElement;
   private readonly temperature: HTMLElement;
   private readonly feelsLabel: HTMLElement;
@@ -96,8 +93,6 @@ export class CalendarPage implements Page {
     this.footer = new LabelCarousel(root.querySelector('#cal-footer')!);
     this.weatherCard = root.querySelector('#cal-weather-card')!;
     this.forecastCard = root.querySelector('#cal-forecast-card')!;
-    this.attribution = root.querySelector('#cal-attribution')!;
-    this.attributionPopup = new WeatherAttribution(root, this.attribution);
     this.weatherIcon = root.querySelector('#cal-weather-icon')!;
     this.temperature = root.querySelector('#cal-temp')!;
     this.feelsLabel = root.querySelector('#cal-feels-label')!;
@@ -125,7 +120,6 @@ export class CalendarPage implements Page {
     this.root.querySelector('#cal-today')!.addEventListener('click', () => this.resetToToday());
     this.title.addEventListener('click', () => this.showMonthPicker());
     this.title.title = t('calendar_jump_title');
-    this.attribution.addEventListener('click', (event) => event.stopPropagation());
     // Double-tapping the clock panel opens settings, as on the clock page.
     let lastTap = 0;
     this.root.querySelector('.cal-clock-panel')!.addEventListener('pointerup', () => {
@@ -193,8 +187,6 @@ export class CalendarPage implements Page {
   start(): void {
     if (this.running) return;
     this.running = true;
-    this.attributionPopup.setEnabled(this.settings.isWeatherEnabled());
-    this.attributionPopup.start();
     this.root.ownerDocument.addEventListener('visibilitychange', this.syncMotion);
     this.syncMotion();
     this.tick();
@@ -203,7 +195,6 @@ export class CalendarPage implements Page {
 
   stop(): void {
     this.running = false;
-    this.attributionPopup.stop();
     if (this.tickHandle !== null) {
       clearTimeout(this.tickHandle);
       this.tickHandle = null;
@@ -256,9 +247,6 @@ export class CalendarPage implements Page {
     if (!weatherEnabled) {this.weatherController.stop();this.forecastController.stop();}
     this.weatherCard.hidden = !weatherEnabled;
     this.forecastCard.hidden = !weatherEnabled;
-    const attributionText = t('weather_attribution');
-    renderWeatherAttribution(this.attribution, attributionText);
-    this.attributionPopup.setEnabled(weatherEnabled);
     setScriptText(this.feelsLabel, t('calendar_feels_like'));
     setScriptText(this.root.querySelector('#cal-today')!, t('calendar_today'));
     this.root.querySelector('#cal-prev')!.setAttribute('aria-label',t('calendar_previous_month'));

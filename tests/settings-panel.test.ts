@@ -77,6 +77,22 @@ describe('settings sheet', () => {
     expect(titles).not.toContain('状态栏');
   });
 
+  it('shows one weather attribution at the bottom of Weather', () => {
+    const { sheet } = open();
+    const panes = sheet.querySelectorAll<HTMLElement>('.ultimate-settings-pane');
+    const buttons = sheet.querySelectorAll<HTMLButtonElement>('.settings-category');
+    buttons[4].click();
+    const weather = panes[4];
+    expect(weather.getAttribute('aria-label')).toBe('天气');
+    expect(weather.hidden).toBe(false);
+    const badges = sheet.querySelectorAll<HTMLAnchorElement>('.weather-attribution');
+    expect(badges).toHaveLength(1);
+    expect(weather.lastElementChild).toBe(badges[0]);
+    expect(badges[0].href).toBe('https://www.qweather.com/');
+    expect(badges[0].querySelector('img')?.getAttribute('src')).toBe('./icons/qweather.svg');
+    expect(badges[0].textContent?.replace(/\s/g, '')).toBe('天气服务由和风天气驱动');
+  });
+
   it('opens eight categories and returns to the category home', () => {
     const { sheet } = open();
     const panes = sheet.querySelectorAll<HTMLElement>('.ultimate-settings-pane');

@@ -7,6 +7,7 @@ import {secondaryFontSize,secondarySizeValue,saveSecondarySize} from '../ui/seco
 import type { StylePreview, PreviewDraft } from '../ui/style-preview';
 import { fontWeightControl } from '../ui/font-weight';
 import { ultimateSettings } from '../ui/ultimate-settings';
+import { weatherAttribution } from '../ui/weather-attribution';
 import { themeSettings } from '../ui/theme-settings';
 import { transitionName } from '../core/clock-themes';
 /**
@@ -598,7 +599,7 @@ class SettingsPanel {
 
     // Ultimate's category home on phones, persistent navigation on wide screens.
     const en=prefs.isClockUseEnglish();
-    const names=en?['Clock style','Calendar style','Background & display','Time & date','Weather & message','Calendar','Chime','System']:['时钟样式','日历样式','背景与显示','时间与日期','天气与消息','日历','报时','系统'];
+    const names=en?['Clock style','Calendar style','Background & display','Time & date','Weather','Calendar','Chime','System']:['时钟样式','日历样式','背景与显示','时间与日期','天气','日历','报时','系统'];
     const descriptions=en?['Themes, colours and typography','Calendar composition and typography','Wallpaper and device status','Time source, time zone and date','Location, forecast and custom text','Week layout','Hourly and half-hour effects','Language and display protection']:['主题、配色与排版','主题、字体与滚动','壁纸、亮度与设备状态','时区、时间源与日期格式','天气、位置与自定义消息','每周起始日与周末','整点、半点与静默时段','语言、方向与显示保护'];
     const icons=['palette_24','calendar_month_24','image_24','schedule_24','cloud_24','today_24','alarm_24','tune_24'];
     const panes=names.map((name,i)=>{const pane=element('section','ultimate-settings-pane');pane.id='settings-category-'+i;pane.dataset.category=String(i);pane.setAttribute('aria-label',name);pane.append(element('h2','settings-page-title',name));return pane;});
@@ -607,7 +608,7 @@ class SettingsPanel {
     panes[1].append(this.ultimate.calendar);
     panes[2].append(styles[1],this.ultimate.display);
     panes[3].append(functions[1],functions[2],functions[4],card(en?'Date display':'日期显示',c.use24Hour.row,c.showSeconds.row,c.showLunar.row));
-    panes[4].append(functions[5],functions[6],this.themes.temperature,functions[7]);
+    panes[4].append(functions[5],functions[6],this.themes.temperature,functions[7],weatherAttribution());
     panes[5].append(functions[8]);
     const quiet=quietRow(c);const syncQuiet=()=>setTreeEnabled(quiet,c.hourlyQuiet.input.checked);c.hourlyQuiet.input.addEventListener('change',syncQuiet);syncQuiet();
     panes[6].append(card(en?'Visual chime':'视觉报时',c.hourlyChime.row,c.hourlyQuiet.row,quiet),this.ultimate.chime, this.alarms.root);
