@@ -2,7 +2,10 @@ package com.clockmods.ui;
 
 import android.app.AlertDialog;
 import android.app.Dialog;
+import android.content.ActivityNotFoundException;
 import android.content.Context;
+import android.content.Intent;
+import android.net.Uri;
 import android.content.DialogInterface;
 import android.graphics.Bitmap;
 import android.graphics.Color;
@@ -236,7 +239,7 @@ public class SettingsDialog extends Dialog {
         dateLunarDualLineSwitch = createStyleSwitch(context, R.string.date_lunar_dual_line,
                 repository.isDateLunarDualLine());
         addSwitchWithSummary(fontSection, dateLunarDualLineSwitch,
-                R.string.date_lunar_dual_line_desc, dp(4));
+                R.string.date_lunar_dual_line_desc);
 
         LinearLayout statusSection = createSection(context, R.string.status_settings_group);
         statusIconsSwitch = new Switch(context);
@@ -269,7 +272,7 @@ public class SettingsDialog extends Dialog {
         orientationSelector.setSelectedIndex(repository.getScreenOrientation());
         displaySection.addView(orientationSelector, topMargin(matchWrap(dp(40)), dp(4)));
         autoStartSwitch = createStyleSwitch(context, R.string.auto_start, repository.isAutoStart());
-        addSwitchWithSummary(displaySection, autoStartSwitch, R.string.auto_start_desc, dp(6));
+        addSwitchWithSummary(displaySection, autoStartSwitch, R.string.auto_start_desc);
 
         LinearLayout timeSection = createSection(context, R.string.time_settings_group);
         use24HourSwitch = new Switch(context);
@@ -285,7 +288,7 @@ public class SettingsDialog extends Dialog {
         tintCompoundButton(networkTimeSwitch);
         networkTimeSwitch.setChecked(repository.isUseNetworkTime());
         addSwitchWithSummary(timeSection, networkTimeSwitch,
-                R.string.use_network_time_desc, dp(6));
+                R.string.use_network_time_desc);
 
         LinearLayout locked = new LinearLayout(context);
         locked.setOrientation(LinearLayout.VERTICAL);
@@ -374,6 +377,18 @@ public class SettingsDialog extends Dialog {
         tintCompoundButton(weatherDetailedSwitch);
         weatherDetailedSwitch.setChecked(repository.isWeatherDetailed());
         addSwitchRow(weatherSection, weatherDetailedSwitch, dp(6));
+        View attribution = getLayoutInflater().inflate(R.layout.weather_attribution, weatherSection, false);
+        attribution.setOnClickListener(view -> {
+            try {
+                context.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://www.qweather.com")));
+            } catch (ActivityNotFoundException ignored) {
+                // Dedicated clock devices may not have a browser.
+            }
+        });
+        // The 48dp link already provides its own bottom inset.
+        weatherSection.setPadding(weatherSection.getPaddingLeft(), weatherSection.getPaddingTop(),
+                weatherSection.getPaddingRight(), 0);
+        weatherSection.addView(attribution);
         weatherSwitch.setOnCheckedChangeListener((button, checked) -> updateWeatherState(checked));
         weatherLocationModeSpinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
             @Override public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
@@ -513,18 +528,9 @@ public class SettingsDialog extends Dialog {
         return control;
     }
 
-    /**
-     * Adds {@code control} followed by a secondary summary line, emulating a two-line
-     * title-and-summary switch row without a Preference screen.
-     */
-    private void addSwitchWithSummary(LinearLayout container, Switch control, int summaryRes,
-            int topMarginPx) {
-        container.addView(control, switchParams(topMarginPx));
-        TextView summary = new TextView(getContext());
-        summary.setText(summaryRes);
-        summary.setTextColor(COLOR_SECONDARY_TEXT);
-        summary.setTextSize(12.5f);
-        container.addView(summary, topMargin(matchWrap(ViewGroup.LayoutParams.WRAP_CONTENT), dp(2)));
+    private void addSwitchWithSummary(LinearLayout container, Switch control, int summaryRes) {
+        if (android.os.Build.VERSION.SDK_INT >= 16) control.setSwitchPadding(dp(16));
+        SettingsSwitchRow.add(container, control, summaryRes, COLOR_SECONDARY_TEXT);
     }
 
     private void updateSmallSecondsState(boolean showSeconds) {
