@@ -22,9 +22,11 @@ Debug APK 位于 `app/build/outputs/apk/<flavor>/debug/`。在同一次 Gradle �
 
 天气默认通过 `https://clockmods-weather.ibristlecone.workers.dev` 请求和风天气。客户端只发送查询参数，签名由 Worker 完成。超额或请求失败时不会自动直连。实况和每日预报通过天气 v1 按纬度、经度查询。旧版手选城市若只保存了 ID，会先查本地城市表，必要时再通过 GeoAPI v2 补齐坐标。
 
-如需恢复本地签名，按 [qweather.properties.example](../qweather.properties.example) 配置专属 API Host、凭据 ID、开发者 ID、项目 ID 与 PKCS#8 Ed25519 私钥，并在构建时显式传入 `-Pqweather.direct=true`。可用 `-Pqweather.file=/path/to/qweather.properties` 指定外部文件。默认构建忽略该文件。**直连 APK 中的私钥可被提取，请勿公开分发。**
+备用直连构建默认关闭。启用后，客户端在每次发出请求时按当前时间签发 Ed25519 JWT，`iat` 回退 30 秒，`exp` 为 `iat` 加 900 秒。构建时不生成固定 Token。
 
-GitHub Actions 仅在手动运行时勾选 `direct_weather` 才读取仓库变量 `QWEATHER_API_HOST` 和 Secrets `QWEATHER_CREDENTIAL_ID`、`QWEATHER_DEVELOPER_ID`、`QWEATHER_PROJECT_ID`、`QWEATHER_PRIVATE_KEY_BASE64`。推送、PR 和普通手动构建均使用 Worker。
+如需本地测试，按 [qweather.properties.example](../qweather.properties.example) 配置专属 API Host、凭据 ID、开发者 ID、项目 ID 与 PKCS#8 Ed25519 私钥，并在构建时显式传入 `-Pqweather.direct=true`。可用 `-Pqweather.file=/path/to/qweather.properties` 指定外部文件。默认构建忽略该文件。`privateKeyFile` 指向独立测试用的 PKCS#8 PEM 文件，相对路径从配置文件所在目录解析。留空时兼容 `privateKeyBase64`。请勿使用线上 Worker 的私钥。**直连 APK 中的私钥可被提取，请勿公开分发。**
+
+GitHub Actions 仅在手动运行时勾选 `direct_weather` 才读取仓库变量 `QWEATHER_API_HOST` 和 Secrets `QWEATHER_CREDENTIAL_ID`、`QWEATHER_DEVELOPER_ID`、`QWEATHER_PROJECT_ID`、`QWEATHER_PRIVATE_KEY`（PEM 或 Base64，未设置时沿用 `QWEATHER_PRIVATE_KEY_BASE64`）。推送、PR 和普通手动构建均使用 Worker。
 
 ### 源码与贡献
 
