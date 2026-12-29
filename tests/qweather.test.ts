@@ -4,7 +4,7 @@
  * uses WebCrypto, so the test verifies the produced JWT against the matching
  * public key rather than comparing bytes.
  */
-import { DIRECT_WEATHER, WEATHER_WORKER } from '../src/weather/host';
+import { DIRECT_WEATHER, WEATHER_WORKER, WEATHER_FALLBACK } from '../src/weather/host';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { getPublicKeyAsync, verifyAsync } from '@noble/ed25519';
 import {
@@ -237,12 +237,53 @@ describe('QWeather requests', () => {
     });
   });
 
+  it.skipIf(DIRECT_WEATHER)('retries network failures once, unsigned, then prefers the primary again', async () => {
+    const request = mockApi(currentBody, currentBody);
+    request.mockRejectedValueOnce(new TypeError('network'));
+    await fetchCurrent(config, point, false, () => 1000);
+    await fetchCurrent(config, point, false, () => 1000);
+    const path = '/weather/v1/current/22.55/114.09?localTime=true&lang=zh';
+    expect(request.mock.calls.map(([url]) => url)).toEqual([
+      'https://weather.greenlandshadow.me' + path,
+      'https://clockmods-weather.ibristlecone.workers.dev' + path,
+      'https://weather.greenlandshadow.me' + path,
+    ]);
+    for (const [, options] of request.mock.calls) {
+      expect(options).toMatchObject({ headers: {}, redirect: 'error' });
+    }
+    expect(request.mock.calls[1][1].signal).not.toBe(request.mock.calls[0][1].signal);
+  });
+
+  it.skipIf(DIRECT_WEATHER)('retries an HTML gateway response or a timeout with the same forecast parameters', async () => {
+    const request = mockApi(new Response('<html>Unavailable</html>'), dailyBody, new Response('', { status: 408 }), dailyBody);
+    for (let i = 0; i < 2; i++) await fetchDaily(config, point, () => 1000, 7);
+    const path = '/weather/v1/daily/22.55/114.09?localTime=true&lang=zh&days=7';
+    expect(request.mock.calls.map(([url]) => url)).toEqual(
+      [WEATHER_WORKER, WEATHER_FALLBACK, WEATHER_WORKER, WEATHER_FALLBACK].map(host => host + path)
+    );
+  });
+
+  it.skipIf(DIRECT_WEATHER)('stops after the fallback or a permanent error, including a non-JSON quota response', async () => {
+    for (const status of [403, 404, 429, 503]) {
+      const request = mockApi(new Response('Error', { status }), new Response('Error', { status }));
+      await expect(fetchDaily(config, point, () => 1000)).rejects.toThrow(String(status));
+      expect(request).toHaveBeenCalledTimes(status === 503 ? 2 : 1);
+    }
+  });
+
+  it.runIf(DIRECT_WEATHER)('does not move custom proxy requests to a public endpoint', async () => {
+    const request = mockApi(Response.json({}, { status: 503 }));
+    await expect(fetchDaily(config, point, () => 1000)).rejects.toThrow('503');
+    expect(request).toHaveBeenCalledTimes(1);
+    expect(request.mock.calls[0][0]).toMatch(/^https:\/\/proxy\.test\//);
+  });
+
   it.skipIf(DIRECT_WEATHER)('ignores legacy keys and endpoints and never retries directly on quota errors', async () => {
     const request = mockApi(Response.json({ code: '429' }, { status: 429 }));
     await expect(fetchCurrent({ ...config, proxy: '', apiHost: 'abc.xy.qweatherapi.com',
       privateKeyBase64: 'unused' }, point, false, () => 1000)).rejects.toThrow('429');
     expect(request).toHaveBeenCalledTimes(1);
-    expect(request.mock.calls[0][0]).toMatch(/^https:\/\/clockmods-weather\.ibristlecone\.workers\.dev\//);
+    expect(request.mock.calls[0][0]).toMatch(/^https:\/\/weather\.greenlandshadow\.me\//);
     expect(request.mock.calls[0][1]?.headers).toEqual({});
   });
 

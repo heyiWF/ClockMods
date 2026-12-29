@@ -45,9 +45,9 @@ export default defineConfig({
         navigateFallback: 'index.html',
         runtimeCaching: [
           {
-            // Weather stays fresh when online and falls back to the last
-            // response offline, mirroring the Android cache-then-refresh flow.
-            urlPattern: /^https?:\/\/.*\/(?:weather\/v1|geo\/v2|airquality\/v1|weatheralert\/v1)\//,
+            // Let a primary outage reach the client so it tries the backup
+            // before using an offline response. Keep caching the backup and custom proxies.
+            urlPattern: /^https?:\/\/(?!weather\.greenlandshadow\.me\/).*\/(?:weather\/v1|geo\/v2|airquality\/v1|weatheralert\/v1)\//,
             handler: 'NetworkFirst',
             options: {
               cacheName: 'qweather',

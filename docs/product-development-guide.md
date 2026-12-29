@@ -6,7 +6,7 @@
 
 ### 天气代理与可选直连
 
-天气默认通过 `https://clockmods-weather.ibristlecone.workers.dev` 请求和风天气。客户端只发送查询参数，签名由 Worker 完成。超额或请求失败时不会自动直连。
+天气请求优先使用 `https://weather.greenlandshadow.me`。遇到网络故障、超时、HTTP 408、5xx 或无法解析的 JSON 响应时，客户端会保留原路径和参数，改用 `https://clockmods-weather.ibristlecone.workers.dev` 重试一次。下一次请求仍优先使用主域名。两个入口共用每天 1,500 次的额度，收到 HTTP 429 时不重试。签名由 Worker 完成，客户端不会自动直连和风天气。
 
 备用直连模式默认关闭。启用后，客户端用用户提供的独立测试密钥为每次直连请求单独签发 Ed25519 JWT。代理请求不附加客户端凭据。`iat` 回退 30 秒，`exp` 为 `iat` 加 900 秒。构建产物不包含私钥或固定 Token。浏览器默认不读取或覆盖旧凭据。只有在构建前设置 `VITE_QWEATHER_DIRECT=true` 才会恢复旧设置和客户端签名。Pages 工作流对应仓库变量为 `CLOCKMODS_WEB_DIRECT_WEATHER`，设为 `true` 后重新构建即可恢复旧版，取消变量并重建可切回 Worker。
 

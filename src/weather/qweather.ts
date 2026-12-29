@@ -1,5 +1,5 @@
 /** All weather paths use the Worker unless built for legacy direct access. */
-import { DIRECT_WEATHER, WEATHER_WORKER, isQWeatherHost } from './host';
+import { DIRECT_WEATHER, WEATHER_WORKER, WEATHER_FALLBACK, isQWeatherHost } from './host';
 import type { DailyForecast, DailyForecastData, WeatherDetail, WeatherDisplayData } from './models';
 
 interface DirectWeatherConfig {
@@ -111,7 +111,7 @@ export class QWeatherError extends Error {}
 export async function readWeatherJson(response: Response): Promise<Record<string, unknown>> {
   const limit = 1024 * 1024;
   if (Number(response.headers.get('content-length')) > limit) throw new QWeatherError('response too large');
-  if (!response.body) throw new QWeatherError('empty response');
+  if (!response.body) throw new UnavailableProxy('empty response');
   const reader = response.body.getReader();
   const chunks: Uint8Array[] = []; let length = 0;
   try {
@@ -127,10 +127,27 @@ export async function readWeatherJson(response: Response): Promise<Record<string
   return JSON.parse(new TextDecoder().decode(bytes)) as Record<string, unknown>;
 }
 
+class UnavailableProxy extends QWeatherError {}
+
 async function requestRaw(
   config: QWeatherConfig,
   path: string,
   nowSeconds: () => number
+): Promise<Record<string, unknown>> {
+  try {
+    return await requestOnce(config, path, nowSeconds, WEATHER_WORKER);
+  } catch (error) {
+    // Never change a user-supplied destination or replay a signed request.
+    if (DIRECT_WEATHER || !(error instanceof UnavailableProxy)) throw error;
+    return requestOnce(config, path, nowSeconds, WEATHER_FALLBACK);
+  }
+}
+
+async function requestOnce(
+  config: QWeatherConfig,
+  path: string,
+  nowSeconds: () => number,
+  publicProxy: string
 ): Promise<Record<string, unknown>> {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), TIMEOUT_MS);
@@ -138,7 +155,7 @@ async function requestRaw(
     const headers: Record<string, string> = {};
     let url: string;
     if (!DIRECT_WEATHER) {
-      url = WEATHER_WORKER + path;
+      url = publicProxy + path;
     } else if (config.proxy) {
       url = config.proxy + path;
     } else {
@@ -153,6 +170,14 @@ async function requestRaw(
       )}`;
     }
     const response = await fetch(url, { headers, signal: controller.signal, redirect: 'error' });
+    // Both proxies share the same quota. Classify HTTP errors before decoding
+    // the body so even a plain-text 429 cannot trigger a second request.
+    if (!DIRECT_WEATHER && !response.ok) {
+      const status = response.status;
+      const message = 'QWeather error: ' + status;
+      if (status === 408 || status >= 500) throw new UnavailableProxy(message);
+      throw new QWeatherError(message);
+    }
     const body = await readWeatherJson(response);
     if (!response.ok) {
       throw new QWeatherError(`QWeather error: ${body.code ?? response.status}`);
@@ -160,6 +185,11 @@ async function requestRaw(
     return body;
   } catch (error) {
     if (error instanceof QWeatherError) throw error;
+    if (!DIRECT_WEATHER) {
+      // Includes DNS, TLS, CORS, aborted requests, malformed JSON and native IPC failures.
+      if (controller.signal.aborted) throw new UnavailableProxy('timeout');
+      throw new UnavailableProxy('weather proxy unavailable');
+    }
     if (error instanceof DOMException && error.name === 'AbortError') {
       throw new QWeatherError('timeout');
     }
