@@ -9,6 +9,9 @@ import java.security.Security;
 import java.security.spec.PKCS8EncodedKeySpec;
 
 public final class QWeatherSigner {
+    private static final long CLOCK_SKEW_SECONDS = 30L;
+    private static final long JWT_LIFETIME_SECONDS = 900L;
+
     private static final char[] BASE64_URL =
             "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_".toCharArray();
 
@@ -20,9 +23,9 @@ public final class QWeatherSigner {
             Security.addProvider(new EdDSASecurityProvider());
         }
         String header = "{\"alg\":\"EdDSA\",\"kid\":\"" + credentialId + "\"}";
-        long issuedAt = nowSeconds - 30L;
+        long issuedAt = nowSeconds - CLOCK_SKEW_SECONDS;
         String payload = "{\"iss\":\"" + developerId + "\",\"sub\":\"" + projectId + "\",\"iat\":" + issuedAt
-            + ",\"exp\":" + (issuedAt + 900L) + "}";
+            + ",\"exp\":" + (issuedAt + JWT_LIFETIME_SECONDS) + "}";
         String signingInput = base64Url(header.getBytes("UTF-8")) + "."
             + base64Url(payload.getBytes("UTF-8"));
         byte[] privateKeyBytes = decodeBase64(privateKeyBase64);
