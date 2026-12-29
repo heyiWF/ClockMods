@@ -6,7 +6,7 @@
 
 ### XHR 天气代理
 
-天气默认通过 `https://clockmods-weather.ibristlecone.workers.dev` 请求和风天气。客户端只发送查询参数，签名由 Worker 完成。超额或请求失败时不会自动直连。
+天气请求优先使用 `https://weather.greenlandshadow.me`。遇到网络故障、超时、HTTP 408、5xx 或无法解析的 JSON 响应时，客户端会保留原路径和参数，改用 `https://clockmods-weather.ibristlecone.workers.dev` 重试一次。下一次请求仍优先使用主域名。两个入口共用每天 1,500 次的额度，收到 HTTP 429 时不重试。签名由 Worker 完成，客户端不会自动直连和风天气。手动启用的自定义天气地址不参与主备切换。
 
 备用代理为每次上游请求单独签发 Ed25519 JWT，城市查询与后续实况请求各取当前时间。浏览器不签名。`iat` 回退 30 秒，`exp` 为 `iat` 加 900 秒。构建产物不包含私钥或固定 Token。填写城市 ID 即可，页面先通过 GeoAPI v2 解析城市，再请求天气 v1 实况。要恢复原有自建代理，请勾选「使用自定义天气代理」，旧地址仍会保留。
 

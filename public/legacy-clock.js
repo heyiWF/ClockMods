@@ -376,7 +376,11 @@
       windDir: direction, windScale: typeof wind.scale === 'number' ? String(wind.scale) : ''
     };
   }
-  var workerBase = 'https://clockmods-weather.ibristlecone.workers.dev', resolvedCity = null;
+  var workerBase = 'https://weather.greenlandshadow.me';
+  var workerFallback = 'https://clockmods-weather.ibristlecone.workers.dev', resolvedCity = null;
+  function getPublicWeather(path, receive) {
+    getWeather(workerBase + path, receive, workerFallback + path);
+  }
   function fetchWeather() {
     if (!prefs.weather) return;
     if (prefs['weather-custom']) {
@@ -389,7 +393,7 @@
     var lang = prefs.language === 'en' ? 'en' : prefs.language === 'zh-Hant' ? 'zh-hant' : 'zh';
     var key = lang + ':' + location;
     function current(city) {
-      getWeather(workerBase + '/weather/v1/current/' + city.coords + '?localTime=true&lang=' + lang, function (data) {
+      getPublicWeather('/weather/v1/current/' + city.coords + '?localTime=true&lang=' + lang, function (data) {
         data.city = city.name;
         showWeather(data);
       });
@@ -398,7 +402,7 @@
       current(resolvedCity);
       return;
     }
-    getWeather(workerBase + '/geo/v2/city/lookup?location=' + encodeURIComponent(location) +
+    getPublicWeather('/geo/v2/city/lookup?location=' + encodeURIComponent(location) +
       '&number=1&lang=' + lang, function (data) {
       var row = data.location && data.location[0];
       if (data.code !== '200' || !row || !row.id || !row.lat || !row.lon) throw new Error('Unknown city');
@@ -425,19 +429,39 @@
     status('');
     supportingItems();
   }
-  function getWeather(url, receive) {
-    var token = generation, xhr = new win.XMLHttpRequest(); request = xhr;
-    xhr.open('GET',url,true); xhr.timeout = 15000;
-    xhr.onprogress=function(event){if(event.loaded>1048576)xhr.abort();};
+  function getWeather(url, receive, fallback) {
+    var token = generation, xhr = new win.XMLHttpRequest(), failed = false;
+    request = xhr;
+    function unavailable() {
+      // readyState 4 with status 0 can be followed by onerror or ontimeout.
+      if (failed || token !== generation || request !== xhr) return;
+      failed = true;
+      if (fallback) getWeather(fallback, receive);
+      else status('Weather unavailable');
+    }
+    xhr.onprogress = function (event) {
+      if (event.loaded > 1048576) { failed = true; xhr.abort(); }
+    };
     xhr.onreadystatechange = function () {
-      if (xhr.readyState !== 4 || token !== generation) return;
+      if (failed || xhr.readyState !== 4 || token !== generation || request !== xhr) return;
+      if (!xhr.status || xhr.status === 408 || (xhr.status >= 500 && xhr.status < 600)) {
+        unavailable();
+        return;
+      }
       if (xhr.status >= 200 && xhr.status < 300 && xhr.responseText.length <= 1048576) {
-        try { receive(JSON.parse(xhr.responseText)); }
+        var body;
+        try { body = JSON.parse(xhr.responseText); }
+        catch (invalid) { unavailable(); return; }
+        try { receive(body); }
         catch (ignore) { status('Weather response unavailable'); }
       } else status('Weather unavailable');
     };
-    xhr.onerror = xhr.ontimeout = function () { if (token === generation) status('Weather unavailable'); };
-    xhr.send(null);
+    xhr.onerror = xhr.ontimeout = unavailable;
+    try {
+      xhr.open('GET', url, true);
+      xhr.timeout = 15000;
+      xhr.send(null);
+    } catch (networkError) { unavailable(); }
   }
   function syncTime() {
     if (!prefs['network-time']) { offset = 0; return; }

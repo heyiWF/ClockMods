@@ -183,12 +183,74 @@ it('resolves the city and uses the shared Worker even with a previously saved cu
       abort() {}
     };
     win.eval(script);
-    const base = 'https://clockmods-weather.ibristlecone.workers.dev';
+    const base = 'https://weather.greenlandshadow.me';
     expect(url).toBe(base + '/geo/v2/city/lookup?location=101280601&number=1&lang=zh-hant');
     respond({ code: '200', location: [{ id: '101280601', name: '深圳', lat: '22.547', lon: '114.091' }] });
     expect(url).toBe(base + '/weather/v1/current/22.55/114.09?localTime=true&lang=zh-hant');
     respond({ condition: { text: '晴' }, temperature: { value: 0 } });
     expect(JSON.parse(win.localStorage.getItem('clockmods_legacy.weather-cache')!))
       .toMatchObject({ city: '深圳', temperature: '0' });
+  } finally { win.close(); }
+});
+
+it('fails over city and current GETs once each, ignoring duplicate XHR failure events', () => {
+  const win = new JSDOM(html, { url: 'https://clock.example/', runScripts: 'outside-only' }).window;
+  try {
+    win.localStorage.setItem('clockmods_legacy.weather', 'true');
+    win.localStorage.setItem('clockmods_legacy.weather-location', '北京');
+    const primary = 'https://weather.greenlandshadow.me';
+    const backup = 'https://clockmods-weather.ibristlecone.workers.dev';
+    class Request {
+      status = 0;
+      readyState = 4;
+      responseText = '';
+      url = '';
+      onreadystatechange!: () => void;
+      ontimeout!: () => void;
+      open(_method: string, url: string) { this.url = url; }
+      send() { calls.push(this); }
+      abort() {}
+      respond(status: number, body: unknown) {
+        this.status = status;
+        this.responseText = JSON.stringify(body);
+        this.onreadystatechange();
+      }
+    }
+    const calls: Request[] = [];
+    win.XMLHttpRequest = Request;
+    win.eval(script);
+    calls[0].respond(0, {});
+    calls[0].ontimeout();
+    expect(calls).toHaveLength(2);
+    expect(calls[0].url).toContain(primary + '/geo/v2/city/lookup?location=' + encodeURIComponent('北京'));
+    expect(calls[1].url).toBe(calls[0].url.replace(primary, backup));
+    calls[1].respond(200, { code: '200', location: [{ id: '101010100', name: '北京', lat: '39.9', lon: '116.41' }] });
+    calls[2].respond(502, {});
+    expect(calls[2].url).toContain(primary + '/weather/v1/current/39.90/116.41?');
+    expect(calls[3].url).toBe(calls[2].url.replace(primary, backup));
+    calls[3].respond(503, {});
+    expect(calls).toHaveLength(4);
+  } finally { win.close(); }
+});
+
+it.each([[false, 429], [true, 503]] as const)('does not retry custom=%s status=%s', (custom, status) => {
+  const win = new JSDOM(html, { url: 'https://clock.example/', runScripts: 'outside-only' }).window;
+  try {
+    for (const [key, value] of Object.entries({
+      weather: 'true', 'weather-location': '北京', 'weather-custom': String(custom),
+      'weather-url': 'https://private.example/weather',
+    })) win.localStorage.setItem('clockmods_legacy.' + key, value);
+    const urls: string[] = [];
+    win.XMLHttpRequest = class {
+      status = status;
+      readyState = 4;
+      onreadystatechange!: () => void;
+      open(_method: string, url: string) { urls.push(url); }
+      send() { this.onreadystatechange(); }
+      abort() {}
+    };
+    win.eval(script);
+    expect(urls).toHaveLength(1);
+    expect(urls[0]).toContain(custom ? 'https://private.example/' : 'https://weather.greenlandshadow.me/');
   } finally { win.close(); }
 });
