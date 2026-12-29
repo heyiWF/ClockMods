@@ -249,7 +249,11 @@ public final class QWeatherClient {
         if (!QWeatherConfig.isConfigured() || !QWeatherConfig.apiHost().equals(host)) {
             throw new IOException("Invalid weather endpoint");
         }
-        HttpURLConnection connection = (HttpURLConnection) new URL("https://" + host + path).openConnection();
+        return WeatherRequest.get(path, this::requestAt);
+    }
+
+    private JSONObject requestAt(URL url) throws Exception {
+        HttpURLConnection connection = (HttpURLConnection) url.openConnection();
         try {
             if (connection instanceof HttpsURLConnection && socketFactory != null) {
                 ((HttpsURLConnection) connection).setSSLSocketFactory(socketFactory);
@@ -259,15 +263,8 @@ public final class QWeatherClient {
             connection.setConnectTimeout(timeoutMs);
             connection.setReadTimeout(timeoutMs);
             WeatherRoute.authorize(connection);
-            int status = connection.getResponseCode();
-            if (status >= 300 && status < 400) throw new IOException("QWeather redirect rejected");
-            String response = read(status >= 200 && status < 300
-                    ? connection.getInputStream() : connection.getErrorStream());
-            JSONObject json = new JSONObject(response);
-            if (status < 200 || status >= 300) {
-                throw new IOException("QWeather error: " + json.optString("code", String.valueOf(status)));
-            }
-            return json;
+            WeatherRequest.checkStatus(connection.getResponseCode());
+            return new JSONObject(read(connection.getInputStream()));
         } finally {
             connection.disconnect();
         }
