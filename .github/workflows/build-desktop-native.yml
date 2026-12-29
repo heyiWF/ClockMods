@@ -36,6 +36,7 @@ jobs:
         if: env.VITE_QWEATHER_DIRECT != 'true'
         working-directory: desktop
         run: |
+          grep -Frq --include='*.js' 'weather.greenlandshadow.me' dist
           grep -Frq --include='*.js' 'clockmods-weather.ibristlecone.workers.dev' dist
           if grep -Erq --include='*.js' 'privateKeyBase64|QWEATHER_PRIVATE_KEY|BEGIN PRIVATE KEY|Ed25519' dist; then
             echo "::error::Unexpected QWeather signing code in the Worker build."
