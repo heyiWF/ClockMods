@@ -17,7 +17,38 @@ async function credentials() {
 }
 
 describe('signing proxy', () => {
-  afterEach(() => vi.unstubAllGlobals());
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it('signs each upstream call independently after expiry', async () => {
+    const { publicKey, privateKey } = await crypto.subtle.generateKey('Ed25519', true, ['sign', 'verify']) as CryptoKeyPair;
+    const key = await crypto.subtle.exportKey('pkcs8', privateKey);
+    const config = { ...env, QWEATHER_PRIVATE_KEY: Buffer.from(key).toString('base64') };
+    let now = 1000;
+    vi.spyOn(Date, 'now').mockImplementation(() => now * 1000);
+    const upstream = vi.fn(async (_url: string, _options: RequestInit) => {
+      now += 960;
+      return Response.json({ code: '200', location: [{ name: 'City', lat: '22', lon: '114' }] });
+    });
+    vi.stubGlobal('fetch', upstream);
+    for (const path of ['/geo/v2/city/lookup?location=city', '/weather/v1/current/22/114']) {
+      expect((await worker.fetch(new Request(base + path), config)).status).toBe(200);
+    }
+    expect(upstream).toHaveBeenCalledTimes(2);
+    for (const [i, [, options]] of upstream.mock.calls.entries()) {
+      const bearer = new Headers(options.headers).get('Authorization')!;
+      expect(bearer).toMatch(/^Bearer /);
+      const [header, payload, sig] = bearer.slice(7).split('.');
+      const decode = (value: string) => JSON.parse(Buffer.from(value, 'base64url').toString());
+      expect(decode(header)).toEqual({ alg: 'EdDSA', kid: 'test' });
+      const iat = 970 + 960 * i;
+      expect(decode(payload)).toEqual({ iss: 'developer', sub: 'project', iat, exp: iat + 900 });
+      const input = new TextEncoder().encode(header + '.' + payload);
+      expect(await crypto.subtle.verify('Ed25519', publicKey, Buffer.from(sig, 'base64url'), input)).toBe(true);
+    }
+  });
 
   it('signs v1 and GeoAPI requests on the dedicated host without forwarding client credentials', async () => {
     const upstream = vi.fn(async (_url: string, _options: RequestInit) => Response.json({ ok: true }));

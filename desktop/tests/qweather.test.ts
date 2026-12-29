@@ -192,9 +192,9 @@ describe('QWeather requests', () => {
       currentBody, { alerts: [{ headline: '台风预警' }] },
       { indexes: [{ code: 'qaqi', aqiDisplay: '50', category: '优' }] }
     );
-    const location = await locationAt(config, point.latitude, point.longitude, 1234);
+    const location = await locationAt(config, point.latitude, point.longitude, () => 1234);
     expect(location).toEqual(point);
-    const now = await fetchCurrent(config, location, true, 1234);
+    const now = await fetchCurrent(config, location, true, () => 1234);
     expect(request.mock.calls.map(([url]) => url)).toEqual([
       base + '/geo/v2/city/lookup?location=114.09,22.55&range=cn&number=1&lang=zh',
       base + '/weather/v1/current/22.55/114.09?localTime=true&lang=zh',
@@ -215,11 +215,11 @@ describe('QWeather requests', () => {
       dailyBody, dailyBody
     );
     const zero = { ...point, latitude: 0, longitude: 0 };
-    expect(await savedLocation(config, zero, 1000)).toEqual(zero);
-    const location = await savedLocation(config, { ...point, latitude: Number.NaN }, 1000);
+    expect(await savedLocation(config, zero, () => 1000)).toEqual(zero);
+    const location = await savedLocation(config, { ...point, latitude: Number.NaN }, () => 1000);
     expect(location).toEqual(point);
-    await fetchDaily(config, location, 1000);
-    await fetchDaily(config, location, 1000, 7);
+    await fetchDaily(config, location, () => 1000);
+    await fetchDaily(config, location, () => 1000, 7);
     expect(request.mock.calls.map(([url]) => url)).toEqual([
       base + '/geo/v2/city/lookup?location=101280601&range=cn&number=1&lang=zh',
       base + '/weather/v1/daily/22.55/114.09?localTime=true&lang=zh&days=3',
@@ -231,7 +231,7 @@ describe('QWeather requests', () => {
     mockApi({ ...currentBody, validTime: '2026-12-27T07:00+08:00', temperature: { value: 0 },
       humidity: 0, feelsLike: null, wind: { scale: 0 }, precipitation: { amount: { value: 0 } } },
       Response.json({}, { status: 403 }), Response.json({}, { status: 500 }));
-    expect(await fetchCurrent(config, point, true, 1000)).toMatchObject({
+    expect(await fetchCurrent(config, point, true, () => 1000)).toMatchObject({
       icon: '100', temperature: '0', detail: { feelsLike: '', humidity: '0', windScale: '0',
         precip: '0', warning: null, aqiValue: null },
     });
@@ -240,25 +240,45 @@ describe('QWeather requests', () => {
   it.skipIf(DIRECT_WEATHER)('ignores legacy keys and endpoints and never retries directly on quota errors', async () => {
     const request = mockApi(Response.json({ code: '429' }, { status: 429 }));
     await expect(fetchCurrent({ ...config, proxy: '', apiHost: 'abc.xy.qweatherapi.com',
-      privateKeyBase64: 'unused' }, point, false, 1000)).rejects.toThrow('429');
+      privateKeyBase64: 'unused' }, point, false, () => 1000)).rejects.toThrow('429');
     expect(request).toHaveBeenCalledTimes(1);
     expect(request.mock.calls[0][0]).toMatch(/^https:\/\/clockmods-weather\.ibristlecone\.workers\.dev\//);
     expect(request.mock.calls[0][1]?.headers).toEqual({});
+  });
+
+  it.runIf(DIRECT_WEATHER)('reads the clock for each signed request, including delayed detail calls', async () => {
+    const direct = { ...config, proxy: '', credentialId: 'C', developerId: 'D', projectId: 'P',
+      apiHost: 'abc.xy.qweatherapi.com', privateKeyBase64: pkcs8Base64(SEED) };
+    const request = mockApi(currentBody, { alerts: [] }, { indexes: [] });
+    const times = [1000, 1960, 2920];
+    let index = 0;
+    await fetchCurrent(direct, point, true, () => times[index++]);
+    expect(request).toHaveBeenCalledTimes(3);
+    const publicKey = await getPublicKeyAsync(SEED);
+    for (const [i, [, options]] of request.mock.calls.entries()) {
+      const bearer = new Headers(options.headers).get('Authorization')!;
+      expect(bearer).toMatch(/^Bearer /);
+      const [header, payload, sig] = bearer.slice(7).split('.');
+      expect(decodeJson(header)).toEqual({ alg: 'EdDSA', kid: 'C' });
+      expect(decodeJson(payload)).toEqual({ iss: 'D', sub: 'P', iat: times[i] - 30, exp: times[i] + 870 });
+      const input = new TextEncoder().encode(header + '.' + payload);
+      expect(await verifyAsync(decodeBase64Url(sig), input, publicKey)).toBe(true);
+    }
   });
 
   it.runIf(DIRECT_WEATHER)('signs only direct requests to a dedicated host and checks error responses', async () => {
     const direct = { ...config, proxy: '', credentialId: 'C', developerId: 'D', projectId: 'P',
       apiHost: 'abc.xy.qweatherapi.com', privateKeyBase64: pkcs8Base64(SEED) };
     const request = mockApi(currentBody, {}, Response.json({ error: {} }, { status: 403 }));
-    await expect(fetchCurrent({ ...direct, apiHost: 'devapi.qweather.com' }, point, false, 1000))
+    await expect(fetchCurrent({ ...direct, apiHost: 'devapi.qweather.com' }, point, false, () => 1000))
       .rejects.toThrow('Invalid QWeather API Host');
-    await expect(fetchDaily(config, { ...point, latitude: 91 }, 1000)).rejects.toThrow('Invalid weather coordinates');
+    await expect(fetchDaily(config, { ...point, latitude: 91 }, () => 1000)).rejects.toThrow('Invalid weather coordinates');
     expect(request).not.toHaveBeenCalled();
-    await fetchCurrent(direct, point, false, 1000);
+    await fetchCurrent(direct, point, false, () => 1000);
     expect(request.mock.calls[0][0]).toMatch(/^https:\/\/abc\.xy\.qweatherapi\.com\/weather\/v1\/current\//);
     expect(request.mock.calls[0][1]).toMatchObject({ redirect: 'error',
       headers: { Authorization: expect.stringMatching(/^Bearer /) } });
-    await expect(fetchCurrent(config, point, false, 1000)).rejects.toThrow('Empty current weather');
-    await expect(fetchDaily(config, point, 1000)).rejects.toThrow('403');
+    await expect(fetchCurrent(config, point, false, () => 1000)).rejects.toThrow('Empty current weather');
+    await expect(fetchDaily(config, point, () => 1000)).rejects.toThrow('403');
   });
 });
