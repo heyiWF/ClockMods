@@ -47,6 +47,8 @@ AppImage 需要赋予执行权限后运行；没有 FUSE 的环境可使用 `APP
 
 用户设置、背景图和天气缓存保存在本地 WebView 数据目录。提醒和小组件配置保存在系统应用数据目录。时钟、日历与时间工具支持离线使用。
 
+天气默认通过 `https://clockmods-weather.ibristlecone.workers.dev` 请求和风天气。客户端只发送查询参数，签名由 Worker 完成。超额或请求失败时不会自动直连。默认构建忽略本地旧凭据。需要旧设置页和客户端签名时，在构建前设置 `VITE_QWEATHER_DIRECT=true`，或在手动运行 Actions 时勾选 `direct_weather`。
+
 天气直连需要填写和风控制台「设置」分配的[专属 API Host](https://dev.qweather.com/docs/configuration/api-host/)（仅域名，不含协议和路径）和 QWeather 签名凭据（凭据 ID、开发者 ID、项目 ID、私钥），也可填写自建 HTTPS 代理地址。使用 [Cloudflare Worker 示例](desktop/proxy/cloudflare-worker.js) 可将签名密钥保留在服务端。
 
 使用自建 Worker 时，请先更新代理并设置 `QWEATHER_API_HOST`，在 Worker Secrets 中添加 `QWEATHER_DEVELOPER_ID`（开发者 ID），并保留 `QWEATHER_CREDENTIAL_ID`、`QWEATHER_PROJECT_ID` 和 `QWEATHER_PRIVATE_KEY`。代理使用天气 v1 和 GeoAPI v2，旧代理的路径白名单需要同步更新。

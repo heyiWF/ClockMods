@@ -4,6 +4,7 @@
  * uses WebCrypto, so the test verifies the produced JWT against the matching
  * public key rather than comparing bytes.
  */
+import { DIRECT_WEATHER, WEATHER_WORKER } from '../src/weather/host';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { getPublicKeyAsync, verifyAsync } from '@noble/ed25519';
 import {
@@ -172,6 +173,7 @@ describe('parseDailyForecast', () => {
 });
 
 describe('QWeather requests', () => {
+  const base = DIRECT_WEATHER ? 'https://proxy.test' : WEATHER_WORKER;
   afterEach(() => vi.unstubAllGlobals());
 
   function mockApi(...bodies: unknown[]) {
@@ -194,10 +196,10 @@ describe('QWeather requests', () => {
     expect(location).toEqual(point);
     const now = await fetchCurrent(config, location, true, 1234);
     expect(request.mock.calls.map(([url]) => url)).toEqual([
-      'https://proxy.test/geo/v2/city/lookup?location=114.09,22.55&range=cn&number=1&lang=zh',
-      'https://proxy.test/weather/v1/current/22.55/114.09?localTime=true&lang=zh',
-      'https://proxy.test/weatheralert/v1/current/22.55/114.09?lang=zh',
-      'https://proxy.test/airquality/v1/current/22.55/114.09?lang=zh',
+      base + '/geo/v2/city/lookup?location=114.09,22.55&range=cn&number=1&lang=zh',
+      base + '/weather/v1/current/22.55/114.09?localTime=true&lang=zh',
+      base + '/weatheralert/v1/current/22.55/114.09?lang=zh',
+      base + '/airquality/v1/current/22.55/114.09?lang=zh',
     ]);
     expect(request.mock.calls[0][1].headers).toEqual({});
     expect(now).toMatchObject({
@@ -219,9 +221,9 @@ describe('QWeather requests', () => {
     await fetchDaily(config, location, 1000);
     await fetchDaily(config, location, 1000, 7);
     expect(request.mock.calls.map(([url]) => url)).toEqual([
-      'https://proxy.test/geo/v2/city/lookup?location=101280601&range=cn&number=1&lang=zh',
-      'https://proxy.test/weather/v1/daily/22.55/114.09?localTime=true&lang=zh&days=3',
-      'https://proxy.test/weather/v1/daily/22.55/114.09?localTime=true&lang=zh&days=7',
+      base + '/geo/v2/city/lookup?location=101280601&range=cn&number=1&lang=zh',
+      base + '/weather/v1/daily/22.55/114.09?localTime=true&lang=zh&days=3',
+      base + '/weather/v1/daily/22.55/114.09?localTime=true&lang=zh&days=7',
     ]);
   });
 
@@ -235,7 +237,16 @@ describe('QWeather requests', () => {
     });
   });
 
-  it('signs only direct requests to a dedicated host and checks error responses', async () => {
+  it.skipIf(DIRECT_WEATHER)('ignores legacy keys and endpoints and never retries directly on quota errors', async () => {
+    const request = mockApi(Response.json({ code: '429' }, { status: 429 }));
+    await expect(fetchCurrent({ ...config, proxy: '', apiHost: 'abc.xy.qweatherapi.com',
+      privateKeyBase64: 'unused' }, point, false, 1000)).rejects.toThrow('429');
+    expect(request).toHaveBeenCalledTimes(1);
+    expect(request.mock.calls[0][0]).toMatch(/^https:\/\/clockmods-weather\.ibristlecone\.workers\.dev\//);
+    expect(request.mock.calls[0][1]?.headers).toEqual({});
+  });
+
+  it.runIf(DIRECT_WEATHER)('signs only direct requests to a dedicated host and checks error responses', async () => {
     const direct = { ...config, proxy: '', credentialId: 'C', developerId: 'D', projectId: 'P',
       apiHost: 'abc.xy.qweatherapi.com', privateKeyBase64: pkcs8Base64(SEED) };
     const request = mockApi(currentBody, {}, Response.json({ error: {} }, { status: 403 }));

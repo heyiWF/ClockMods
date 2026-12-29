@@ -1,3 +1,4 @@
+import { DIRECT_WEATHER } from '../weather/host';
 import { chineseFontControls } from '../ui/chinese-font-controls';
 import { alarmSettings } from '../ui/alarm-settings';
 import { automaticScaleRow } from '../ui/controls';
@@ -19,8 +20,6 @@ import { transitionName } from '../core/clock-themes';
  * until 应用 is pressed, and 恢复默认 restoring the documented defaults.
  *
  * Dropped: the 状态栏 group (network and battery icons are not reimplemented).
- * Added: the QWeather credential / proxy fields, which BuildConfig supplied on
- * Android, and the time-source URL for the HTTP calibration.
  */
 import {
   DEFAULT_BACKGROUND_COLOR,
@@ -385,12 +384,14 @@ class SettingsPanel {
         prefs.isWeatherIconDynamicColor(),
         t('weather_icon_dynamic_color_desc')
       ),
-      apiHost: textField(prefs.getQWeatherApiHost(), 'xxxxxxxx.xx.qweatherapi.com'),
-      credentialId: textField(prefs.getQWeatherCredentialId(), '', 'password'),
-      developerId: textField(prefs.getQWeatherDeveloperId(), '', 'password'),
-      projectId: textField(prefs.getQWeatherProjectId(), '', 'password'),
-      privateKey: textField(prefs.getQWeatherPrivateKey(), '', 'password'),
-      proxy: textField(prefs.getQWeatherProxy(), 'https://…', 'url'),
+      credentials: DIRECT_WEATHER ? {
+        apiHost: textField(prefs.getQWeatherApiHost(), 'xxxxxxxx.xx.qweatherapi.com'),
+        credentialId: textField(prefs.getQWeatherCredentialId(), '', 'password'),
+        developerId: textField(prefs.getQWeatherDeveloperId(), '', 'password'),
+        projectId: textField(prefs.getQWeatherProjectId(), '', 'password'),
+        privateKey: textField(prefs.getQWeatherPrivateKey(), '', 'password'),
+        proxy: textField(prefs.getQWeatherProxy(), 'https://…', 'url'),
+      } : null,
       weekStart: segmented(
         [
           { value: CALENDAR_WEEK_START_SUNDAY, label: t('calendar_week_start_sunday') },
@@ -534,24 +535,25 @@ class SettingsPanel {
 
     const locationRow = element('div', 'settings-group');
     locationRow.append(c.province, c.city, c.district);
-    const weatherCredentials = card(
+    const credentials = c.credentials;
+    const weatherCredentials = DIRECT_WEATHER && credentials ? card(
       t('weather_credentials_group'),
       summaryLabel(t('weather_credentials_desc')),
       subLabel(t('weather_api_host')),
-      c.apiHost,
+      credentials.apiHost,
       subLabel(t('weather_credential_id')),
-      c.credentialId,
+      credentials.credentialId,
       subLabel(t('weather_developer_id')),
-      c.developerId,
+      credentials.developerId,
       subLabel(t('weather_project_id')),
-      c.projectId,
+      credentials.projectId,
       subLabel(t('weather_private_key')),
-      c.privateKey,
+      credentials.privateKey,
       subLabel(t('weather_proxy')),
-      c.proxy,
+      credentials.proxy,
       summaryLabel(t('weather_proxy_desc')),
       summaryLabel(t('weather_cors_hint'))
-    );
+    ) : null;
 
     this.functionBoard.append(
       card(t('display_settings_group'), subLabel(t('screen_orientation')), c.orientation.row),
@@ -572,7 +574,6 @@ class SettingsPanel {
         c.iconFill.row,
         c.iconDynamic.row
       ),
-      weatherCredentials,
       card(
         t('calendar_settings_group'),
         subLabel(t('calendar_week_start')),
@@ -612,8 +613,10 @@ class SettingsPanel {
     panes[1].append(this.ultimate.calendar);
     panes[2].append(styles[1],this.ultimate.display);
     panes[3].append(functions[1],functions[2],functions[4],card(en?'Date display':'日期显示',c.use24Hour.row,c.showSeconds.row,c.showLunar.row));
-    panes[4].append(functions[5],functions[6],this.themes.temperature,functions[7],weatherAttribution());
-    panes[5].append(functions[8]);
+    panes[4].append(functions[5],functions[6],this.themes.temperature);
+    if (weatherCredentials) panes[4].append(weatherCredentials);
+    panes[4].append(weatherAttribution());
+    panes[5].append(functions[7]);
     const quiet=quietRow(c);const syncQuiet=()=>setTreeEnabled(quiet,c.hourlyQuiet.input.checked);c.hourlyQuiet.input.addEventListener('change',syncQuiet);syncQuiet();
     panes[6].append(card(en?'Visual chime':'视觉报时',c.hourlyChime.row,c.hourlyQuiet.row,quiet),this.ultimate.chime, this.alarms.root);
     const libraries = card(en?'System & language':'系统与语言');
@@ -982,13 +985,14 @@ class SettingsPanel {
     prefs.setWeatherDetailed(c.weatherDetailed.input.checked);
     prefs.setWeatherIconFill(c.iconFill.input.checked);
     prefs.setWeatherIconDynamicColor(c.iconDynamic.input.checked);
-    prefs.setQWeatherCredentials(
-      c.apiHost.value,
-      c.credentialId.value,
-      c.developerId.value,
-      c.projectId.value,
-      c.privateKey.value,
-      c.proxy.value
+    const credentials = c.credentials;
+    if (DIRECT_WEATHER && credentials) prefs.setQWeatherCredentials(
+      credentials.apiHost.value,
+      credentials.credentialId.value,
+      credentials.developerId.value,
+      credentials.projectId.value,
+      credentials.privateKey.value,
+      credentials.proxy.value
     );
 
     prefs.setCalendarWeekStart(c.weekStart.value());

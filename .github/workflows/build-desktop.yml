@@ -5,11 +5,19 @@ on:
   pull_request:
     branches: [desktop]
   workflow_dispatch:
+    inputs:
+      direct_weather:
+        description: 'Enable legacy user-entered weather credentials (no secrets embedded)'
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
   group: desktop-${{ github.ref }}
   cancel-in-progress: true
+env:
+  VITE_QWEATHER_DIRECT: ${{ github.event_name == 'workflow_dispatch' && inputs.direct_weather && 'true' || 'false' }}
+
 jobs:
   frontend:
     runs-on: ubuntu-24.04

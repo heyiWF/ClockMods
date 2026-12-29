@@ -1,3 +1,4 @@
+import { DIRECT_WEATHER } from '../weather/host';
 import { isDesktop, desktopFetch } from '../desktop/bridge';
 /**
  * Optional network-calibrated time.
@@ -79,7 +80,7 @@ class TimeSource {
   private endpoint(): string {
     const configured = prefs.getTimeSourceUrl();
     if (configured) return configured;
-    const proxy = prefs.getQWeatherProxy();
+    const proxy = DIRECT_WEATHER ? prefs.getQWeatherProxy() : '';
     if (proxy) return proxy;
     return isDesktop() ? 'https://www.cloudflare.com' : `${location.origin}${location.pathname}`;
   }

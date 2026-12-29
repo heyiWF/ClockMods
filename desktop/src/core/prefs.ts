@@ -1,4 +1,4 @@
-import { isQWeatherHost } from '../weather/host';
+import { DIRECT_WEATHER, WEATHER_WORKER, isQWeatherHost } from '../weather/host';
 import { CLOCK_THEMES, clockTheme } from './clock-themes';
 /**
  * User preferences, backed by localStorage.
@@ -8,10 +8,7 @@ import { CLOCK_THEMES, clockTheme } from './clock-themes';
  * compared directly. Dropped: `show_status_icons` / `status_icon_scale`, since the
  * network and battery indicators are not reimplemented on the web.
  *
- * Added (web only, `web_` prefix): the QWeather credentials and optional proxy —
- * on Android these came from BuildConfig, injected at build time from
- * qweather.properties; in the browser they have to be entered by the user and are
- * kept in local storage only, never sent anywhere but to the weather endpoint.
+ * Existing local credentials are left untouched and ignored in Worker builds.
  */
 import { DEFAULT_PATTERN_CN, DEFAULT_PATTERN_EN, isValidPattern } from '../format/date-formatter';
 import { normalizeFontFamily, normalizeChineseFont, nearestWeight } from './fonts';
@@ -644,13 +641,13 @@ export const prefs = {
   },
 
   // ---- QWeather credentials (web only) ----
-  getQWeatherApiHost: (): string => store.string(K.qweatherApiHost, ''),
-  getQWeatherCredentialId: (): string => store.string(K.qweatherCredentialId, ''),
-  getQWeatherDeveloperId: (): string => store.string(K.qweatherDeveloperId, ''),
-  getQWeatherProjectId: (): string => store.string(K.qweatherProjectId, ''),
-  getQWeatherPrivateKey: (): string => store.string(K.qweatherPrivateKey, ''),
+  getQWeatherApiHost: (): string => DIRECT_WEATHER ? store.string(K.qweatherApiHost, '') : '',
+  getQWeatherCredentialId: (): string => DIRECT_WEATHER ? store.string(K.qweatherCredentialId, '') : '',
+  getQWeatherDeveloperId: (): string => DIRECT_WEATHER ? store.string(K.qweatherDeveloperId, '') : '',
+  getQWeatherProjectId: (): string => DIRECT_WEATHER ? store.string(K.qweatherProjectId, '') : '',
+  getQWeatherPrivateKey: (): string => DIRECT_WEATHER ? store.string(K.qweatherPrivateKey, '') : '',
   /** Base URL of an optional signing proxy; when set, no key is used in-browser. */
-  getQWeatherProxy: (): string => store.string(K.qweatherProxy, ''),
+  getQWeatherProxy: (): string => DIRECT_WEATHER ? store.string(K.qweatherProxy, '') : WEATHER_WORKER,
 
   setQWeatherCredentials: (
     apiHost: string,
@@ -660,6 +657,7 @@ export const prefs = {
     privateKey: string,
     proxy: string
   ): void => {
+    if (!DIRECT_WEATHER) return;
     store.write(K.qweatherApiHost, apiHost.trim());
     store.write(K.qweatherCredentialId, credentialId.trim());
     store.write(K.qweatherDeveloperId, developerId.trim());
@@ -670,7 +668,7 @@ export const prefs = {
 
   /** Mirrors QWeatherConfig.isConfigured: a proxy alone is enough. */
   isWeatherConfigured: (): boolean => {
-    if (prefs.getQWeatherProxy().length > 0) return true;
+    if (!DIRECT_WEATHER || prefs.getQWeatherProxy().length > 0) return true;
     return (
       isQWeatherHost(prefs.getQWeatherApiHost()) &&
       prefs.getQWeatherCredentialId().length > 0 &&

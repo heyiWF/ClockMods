@@ -5,6 +5,7 @@
  * tests construct it for real: every section must appear, edits must stay local
  * until 应用, and applying must write exactly the preferences that were changed.
  */
+import { DIRECT_WEATHER } from '../src/weather/host';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { openSettings } from '../src/app/settings-panel';
 import {
@@ -71,7 +72,7 @@ describe('settings sheet', () => {
     expect(titles).toContain('日期格式');
     expect(titles).toContain('自定义留言');
     expect(titles).toContain('天气');
-    expect(titles).toContain('天气服务凭据');
+    expect(titles.includes('天气服务凭据')).toBe(DIRECT_WEATHER);
     expect(titles).toContain('月历');
     // The Android status-bar group is deliberately gone.
     expect(titles).not.toContain('状态栏');
@@ -208,7 +209,13 @@ describe('settings sheet', () => {
     expect(prefs.getBackgroundMode()).not.toBe(MODE_IMAGE);
   });
 
-  it('stores QWeather credentials and strips a trailing proxy slash', () => {
+  it.skipIf(DIRECT_WEATHER)('does not create credential inputs in Worker builds', () => {
+    const { sheet } = open();
+    expect(sheet.querySelector('input[type=password]')).toBeNull();
+    expect(sheet.querySelector('input[placeholder*="qweatherapi.com"]')).toBeNull();
+  });
+
+  it.runIf(DIRECT_WEATHER)('stores QWeather credentials and strips a trailing proxy slash', () => {
     const { sheet } = open();
     const inputs = [...sheet.querySelectorAll<HTMLInputElement>('.settings-input')];
     const host = inputs.find((input) => input.placeholder === 'xxxxxxxx.xx.qweatherapi.com')!;

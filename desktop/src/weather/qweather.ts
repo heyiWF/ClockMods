@@ -1,27 +1,22 @@
 import { isDesktop, desktopFetch } from '../desktop/bridge';
-/**
- * QWeather client: JWT signing plus the five endpoints the app uses.
- *
- * Ported from com.clockmods.weather.QWeatherSigner and QWeatherClient. The Java
- * build signed with net.i2p.crypto:eddsa and injected credentials from
- * BuildConfig; the browser signs with WebCrypto (falling back to @noble/ed25519
- * where Ed25519 is unavailable) using credentials the user entered, or delegates
- * signing entirely to a proxy.
- */
-import { isQWeatherHost } from './host';
+/** All weather paths use the Worker unless built for legacy direct access. */
+import { DIRECT_WEATHER, WEATHER_WORKER, isQWeatherHost } from './host';
 import type { DailyForecast, DailyForecastData, WeatherDetail, WeatherDisplayData } from './models';
 
-export interface QWeatherConfig {
+interface DirectWeatherConfig {
   apiHost: string;
   credentialId: string;
   developerId: string;
   projectId: string;
   privateKeyBase64: string;
-  /** When set, requests go here unsigned and the proxy adds the Authorization header. */
+}
+
+export type QWeatherConfig = (DirectWeatherConfig | { apiHost?: never }) & {
+  /** A non-empty proxy always receives unsigned requests. */
   proxy: string;
   /** QWeather `lang` value: zh / zh-hant / en. */
   lang: string;
-}
+};
 
 const TIMEOUT_MS = 15000;
 
@@ -143,10 +138,12 @@ async function requestRaw(
   try {
     const headers: Record<string, string> = {};
     let url: string;
-    if (config.proxy) {
+    if (!DIRECT_WEATHER) {
+      url = WEATHER_WORKER + path;
+    } else if (config.proxy) {
       url = config.proxy + path;
     } else {
-      if (!isQWeatherHost(config.apiHost)) throw new QWeatherError('Invalid QWeather API Host');
+      if (!config.apiHost || !isQWeatherHost(config.apiHost)) throw new QWeatherError('Invalid QWeather API Host');
       url = `https://${config.apiHost}${path}`;
       headers.Authorization = `Bearer ${await createToken(
         config.credentialId,

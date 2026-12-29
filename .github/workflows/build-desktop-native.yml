@@ -8,6 +8,10 @@ on:
     branches: [desktop]
   workflow_dispatch:
     inputs:
+      direct_weather:
+        description: 'Enable legacy user-entered weather credentials (no secrets embedded)'
+        type: boolean
+        default: false
       architecture:
         description: Architecture label of the native Linux runner
         required: true
@@ -15,6 +19,9 @@ on:
         options: [riscv64, loongarch64, armv7, i686]
 permissions:
   contents: read
+env:
+  VITE_QWEATHER_DIRECT: ${{ github.event_name == 'workflow_dispatch' && inputs.direct_weather && 'true' || 'false' }}
+
 jobs:
   frontend:
     if: github.ref == 'refs/heads/desktop' && (github.event_name == 'workflow_dispatch' || (vars.CLOCKMODS_NATIVE_ARCHES != '' && vars.CLOCKMODS_NATIVE_ARCHES != '[]'))
