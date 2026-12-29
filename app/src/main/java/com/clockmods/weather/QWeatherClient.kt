@@ -97,7 +97,11 @@ class QWeatherClient @JvmOverloads constructor(context: Context, private val hos
         if (!QWeatherConfig.isConfigured() || host != QWeatherConfig.apiHost()) {
             throw IOException("Invalid weather endpoint")
         }
-        val connection = URL("https://$host$path").openConnection() as HttpURLConnection
+        return WeatherRequest.get(path, ::requestAt)
+    }
+
+    private fun requestAt(url: URL): JSONObject {
+        val connection = url.openConnection() as HttpURLConnection
         try {
             if (connection is HttpsURLConnection && socketFactory != null) connection.sslSocketFactory = socketFactory
             connection.requestMethod = "GET"
@@ -105,12 +109,8 @@ class QWeatherClient @JvmOverloads constructor(context: Context, private val hos
             connection.connectTimeout = timeoutMs
             connection.readTimeout = timeoutMs
             WeatherRoute.authorize(connection)
-            val status = connection.responseCode
-            if (status in 300..399) throw IOException("QWeather redirect rejected")
-            val response = read(if (status in 200..299) connection.inputStream else connection.errorStream)
-            val json = JSONObject(response)
-            if (status !in 200..299) throw IOException("QWeather error: " + json.optString("code", status.toString()))
-            return json
+            WeatherRequest.checkStatus(connection.responseCode)
+            return JSONObject(read(connection.inputStream))
         } finally {
             connection.disconnect()
         }

@@ -86,7 +86,7 @@ https://github.com/user-attachments/assets/9612d5c0-6eae-4e21-8d2e-f674cd9564c9
 
 新版 Studio 主题和本地预览包支持 Material 按钮、开关、筛选标签、复选框、滑杆、确认弹窗及应用内消息。返回时先关闭弹窗，再返回上一页。点击底部的城市按钮可以搜索和选择天气城市，选择结果保存在本机。天气服务署名统一显示在「设置 → 天气」底部。仅在显示相关内容时向和风天气请求实况、7 天预报或 24 小时预报。搜索词和所选城市坐标会通过 Worker 转发给和风天气。未单独选城时会使用已启用的时钟天气城市或缓存的自动定位城市。
 
-天气默认通过 `https://clockmods-weather.ibristlecone.workers.dev` 请求和风天气。客户端只发送查询参数，签名由 Worker 完成。超额或请求失败时不会自动直连。
+天气请求优先使用 `https://weather.greenlandshadow.me`。遇到网络故障、超时、HTTP 408、5xx 或无法解析的 JSON 响应时，客户端会保留原路径和参数，改用 `https://clockmods-weather.ibristlecone.workers.dev` 重试一次。下一次请求仍优先使用主域名。两个入口共用每天 1,500 次的额度，收到 HTTP 429 时不重试。签名由 Worker 完成，客户端不会自动直连和风天气。
 
 备用直连构建默认关闭。启用后，客户端在每次发出请求时按当前时间签发 Ed25519 JWT，`iat` 回退 30 秒，`exp` 为 `iat` 加 900 秒。构建时不生成固定 Token。
 

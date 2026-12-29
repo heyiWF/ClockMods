@@ -16,7 +16,7 @@ Debug APK 位于 `app/build/outputs/apk/ultimate/debug/`。组合所需任务可
 
 ### 天气构建配置
 
-天气默认通过 `https://clockmods-weather.ibristlecone.workers.dev` 请求和风天气。客户端只发送查询参数，签名由 Worker 完成。超额或请求失败时不会自动直连。实况和每日预报通过天气 v1 按纬度、经度查询。旧版手选城市若只保存了 ID，会先查本地城市表，必要时再通过 GeoAPI v2 补齐坐标。
+天气请求优先使用 `https://weather.greenlandshadow.me`。遇到网络故障、超时、HTTP 408、5xx 或无法解析的 JSON 响应时，客户端会保留原路径和参数，改用 `https://clockmods-weather.ibristlecone.workers.dev` 重试一次。下一次请求仍优先使用主域名。两个入口共用每天 1,500 次的额度，收到 HTTP 429 时不重试。签名由 Worker 完成，客户端不会自动直连和风天气。实况和每日预报通过天气 v1 按纬度、经度查询。旧版手选城市若只保存了 ID，会先查本地城市表，必要时再通过 GeoAPI v2 补齐坐标。
 
 备用直连构建默认关闭。启用后，客户端在每次发出请求时按当前时间签发 Ed25519 JWT，`iat` 回退 30 秒，`exp` 为 `iat` 加 900 秒。构建时不生成固定 Token。
 
