@@ -21,7 +21,8 @@ final class WeatherRoute {
     }
 
     static void authorize(HttpURLConnection connection) throws Exception {
-        if (!isConfigured() || !HOST.equalsIgnoreCase(connection.getURL().getHost())) {
+        if (!isConfigured() || !"https".equalsIgnoreCase(connection.getURL().getProtocol())
+                || !HOST.equalsIgnoreCase(connection.getURL().getHost())) {
             throw new IllegalStateException("Invalid QWeather signing destination");
         }
         connection.setRequestProperty("Authorization", "Bearer " + QWeatherSigner.token(

@@ -16,7 +16,9 @@ Debug APK 位于 `app/build/outputs/apk/compat/debug/`。
 
 天气默认通过 `https://clockmods-weather.ibristlecone.workers.dev` 请求和风天气。客户端只发送查询参数，签名由 Worker 完成。超额或请求失败时不会自动直连。实况通过天气 v1 按纬度、经度查询。旧版手选城市若只保存了 ID，会先查本地城市表，必要时再通过 GeoAPI v2 补齐坐标。
 
-如需恢复本地签名，按 [qweather.properties.example](../qweather.properties.example) 配置专属 API Host、凭据 ID、开发者 ID、项目 ID 与 PKCS#8 Ed25519 私钥，并在构建时显式传入 `-Pqweather.direct=true`。可用 `-Pqweather.file=/path/to/qweather.properties` 指定外部文件。默认构建忽略该文件。**直连 APK 中的私钥可被提取，请勿公开分发。**
+备用直连构建默认关闭。启用后，客户端在每次发出请求时按当前时间签发 Ed25519 JWT，`iat` 回退 30 秒，`exp` 为 `iat` 加 900 秒。构建时不生成固定 Token。
+
+如需本地测试，按 [qweather.properties.example](../qweather.properties.example) 配置专属 API Host、凭据 ID、开发者 ID、项目 ID 与 PKCS#8 Ed25519 私钥，并在构建时显式传入 `-Pqweather.direct=true`。可用 `-Pqweather.file=/path/to/qweather.properties` 指定外部文件。默认构建忽略该文件。`privateKeyFile` 指向独立测试用的 PKCS#8 PEM 文件，相对路径从配置文件所在目录解析。留空时兼容 `privateKeyBase64`。请勿使用线上 Worker 的私钥。**直连 APK 中的私钥可被提取，请勿公开分发。**
 
 本分支没有 CI 工作流。请勿提交本地凭据。
 
