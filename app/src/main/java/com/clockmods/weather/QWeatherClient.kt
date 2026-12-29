@@ -94,8 +94,27 @@ class QWeatherClient @JvmOverloads constructor(context: Context, private val hos
     }
 
     private fun requestRaw(path: String): JSONObject {
-        if (!QWeatherConfig.isApiHost(host)) throw IOException("Invalid QWeather API Host")
-        val connection = URL("https://$host$path").openConnection() as HttpURLConnection; try { if (connection is HttpsURLConnection && socketFactory != null) connection.sslSocketFactory = socketFactory; connection.requestMethod = "GET"; connection.instanceFollowRedirects = false; connection.connectTimeout = timeoutMs; connection.readTimeout = timeoutMs; connection.setRequestProperty("Authorization", "Bearer " + QWeatherSigner.token(QWeatherConfig.credentialId(), QWeatherConfig.developerId(), QWeatherConfig.projectId(), QWeatherConfig.privateKeyBase64(), System.currentTimeMillis() / 1000L)); val status = connection.responseCode; if (status in 300..399) throw IOException("QWeather redirect rejected"); val response = read(if (status in 200..299) connection.inputStream else connection.errorStream); val json = JSONObject(response); if (status !in 200..299) throw IOException("QWeather error: ${json.optString("code", status.toString())}"); return json } finally { connection.disconnect() } }
+        if (!QWeatherConfig.isConfigured() || host != QWeatherConfig.apiHost()) {
+            throw IOException("Invalid weather endpoint")
+        }
+        val connection = URL("https://$host$path").openConnection() as HttpURLConnection
+        try {
+            if (connection is HttpsURLConnection && socketFactory != null) connection.sslSocketFactory = socketFactory
+            connection.requestMethod = "GET"
+            connection.instanceFollowRedirects = false
+            connection.connectTimeout = timeoutMs
+            connection.readTimeout = timeoutMs
+            WeatherRoute.authorize(connection)
+            val status = connection.responseCode
+            if (status in 300..399) throw IOException("QWeather redirect rejected")
+            val response = read(if (status in 200..299) connection.inputStream else connection.errorStream)
+            val json = JSONObject(response)
+            if (status !in 200..299) throw IOException("QWeather error: " + json.optString("code", status.toString()))
+            return json
+        } finally {
+            connection.disconnect()
+        }
+    }
 
     companion object {
         @JvmStatic @Throws(IOException::class) fun read(input: java.io.InputStream?): String {

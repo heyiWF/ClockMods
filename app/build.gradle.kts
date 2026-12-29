@@ -6,9 +6,12 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
+// Only explicit direct builds compile the signer or read any credentials.
+val directWeather = providers.gradleProperty("qweather.direct").orNull == "true"
+val weatherSource = if (directWeather) "direct" else "proxy"
 val qweatherProperties = Properties()
 val qweatherFile = rootProject.file(providers.gradleProperty("qweather.file").getOrElse("qweather.properties"))
-if (qweatherFile.isFile) {
+if (directWeather && qweatherFile.isFile) {
     qweatherFile.inputStream().use(qweatherProperties::load)
 }
 
@@ -18,6 +21,13 @@ fun qweatherValue(key: String, fallback: String): String =
         .replace("\"", "\\\"")
 
 android {
+    sourceSets.getByName("main").java.directories.add("src/$weatherSource/java")
+    sourceSets.getByName("test").java.directories.add("src/$weatherSource-test/java")
+    if (directWeather) {
+        sourceSets.getByName("main").kotlin.directories.add("src/direct/kotlin")
+        sourceSets.getByName("test").kotlin.directories.add("src/direct-test/kotlin")
+    }
+
     namespace = "com.clockmods"
     compileSdk = 37
     buildToolsVersion = "37.0.0"
@@ -41,11 +51,13 @@ android {
         versionCode = 1
         versionName = "1.0"
 
-        buildConfigField("String", "QWEATHER_API_HOST", "\"${qweatherValue("apiHost", "")}\"")
-        buildConfigField("String", "QWEATHER_CREDENTIAL_ID", "\"${qweatherValue("credentialId", "")}\"")
-        buildConfigField("String", "QWEATHER_DEVELOPER_ID", "\"${qweatherValue("developerId", "")}\"")
-        buildConfigField("String", "QWEATHER_PROJECT_ID", "\"${qweatherValue("projectId", "")}\"")
-        buildConfigField("String", "QWEATHER_PRIVATE_KEY_BASE64", "\"${qweatherValue("privateKeyBase64", "")}\"")
+        if (directWeather) {
+            buildConfigField("String", "QWEATHER_API_HOST", "\"${qweatherValue("apiHost", "")}\"")
+            buildConfigField("String", "QWEATHER_CREDENTIAL_ID", "\"${qweatherValue("credentialId", "")}\"")
+            buildConfigField("String", "QWEATHER_DEVELOPER_ID", "\"${qweatherValue("developerId", "")}\"")
+            buildConfigField("String", "QWEATHER_PROJECT_ID", "\"${qweatherValue("projectId", "")}\"")
+            buildConfigField("String", "QWEATHER_PRIVATE_KEY_BASE64", "\"${qweatherValue("privateKeyBase64", "")}\"")
+        }
     }
 
     flavorDimensions += "experience"
@@ -129,7 +141,7 @@ dependencies {
     implementation("androidx.work:work-runtime:2.11.2")
     implementation("androidx.exifinterface:exifinterface:1.3.7")
     implementation("cn.6tail:tyme4j:1.5.1")
-    implementation("net.i2p.crypto:eddsa:0.3.0")
+    if (directWeather) implementation("net.i2p.crypto:eddsa:0.3.0")
     implementation("org.apache.commons:commons-csv:1.10.0")
 
     testImplementation("junit:junit:4.13.2")
