@@ -2,9 +2,12 @@ plugins {
     id 'com.android.application'
 }
 
+// Only explicit direct builds compile the signer or read any credentials.
+def directWeather = providers.gradleProperty('qweather.direct').orNull == 'true'
+def weatherSource = directWeather ? 'direct' : 'proxy'
 def qweatherProperties = new Properties()
-def qweatherFile = rootProject.file('qweather.properties')
-if (qweatherFile.isFile()) {
+def qweatherFile = rootProject.file(providers.gradleProperty('qweather.file').getOrElse('qweather.properties'))
+if (directWeather && qweatherFile.isFile()) {
     qweatherFile.withInputStream { qweatherProperties.load(it) }
 }
 def qweatherValue = { String key, String fallback ->
@@ -13,6 +16,9 @@ def qweatherValue = { String key, String fallback ->
 }
 
 android {
+    sourceSets.main.java.directories.add("src/$weatherSource/java")
+    sourceSets.test.java.directories.add("src/$weatherSource-test/java")
+
     namespace 'com.clockmods'
     compileSdk = 37
 
@@ -86,11 +92,13 @@ android {
     }
 
     defaultConfig {
-        buildConfigField 'String', 'QWEATHER_API_HOST', '"' + qweatherValue('apiHost', '') + '"'
-        buildConfigField 'String', 'QWEATHER_CREDENTIAL_ID', '"' + qweatherValue('credentialId', '') + '"'
-        buildConfigField 'String', 'QWEATHER_DEVELOPER_ID', '"' + qweatherValue('developerId', '') + '"'
-        buildConfigField 'String', 'QWEATHER_PROJECT_ID', '"' + qweatherValue('projectId', '') + '"'
-        buildConfigField 'String', 'QWEATHER_PRIVATE_KEY_BASE64', '"' + qweatherValue('privateKeyBase64', '') + '"'
+        if (directWeather) {
+            buildConfigField 'String', 'QWEATHER_API_HOST', '"' + qweatherValue('apiHost', '') + '"'
+            buildConfigField 'String', 'QWEATHER_CREDENTIAL_ID', '"' + qweatherValue('credentialId', '') + '"'
+            buildConfigField 'String', 'QWEATHER_DEVELOPER_ID', '"' + qweatherValue('developerId', '') + '"'
+            buildConfigField 'String', 'QWEATHER_PROJECT_ID', '"' + qweatherValue('projectId', '') + '"'
+            buildConfigField 'String', 'QWEATHER_PRIVATE_KEY_BASE64', '"' + qweatherValue('privateKeyBase64', '') + '"'
+        }
     }
 
     lint {
@@ -115,7 +123,7 @@ dependencies {
     implementation 'cn.6tail:tyme4j:1.5.1'
 
     testImplementation 'junit:junit:4.13.2'
-    implementation 'net.i2p.crypto:eddsa:0.3.0'
+    if (directWeather) implementation('net.i2p.crypto:eddsa:0.3.0')
     implementation 'commons-codec:commons-codec:1.17.1'
     implementation 'org.apache.commons:commons-csv:1.10.0'
     testImplementation 'org.json:json:20240303'
