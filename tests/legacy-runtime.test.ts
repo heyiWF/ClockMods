@@ -131,7 +131,7 @@ it('upgrades an old proxy path and maps Weather v1 without losing zeroes or corr
   const win = dom.window;
   try {
     for (const [name, value] of Object.entries({
-      weather: 'true', 'weather-url': 'https://proxy.example/v7/weather/now?location={location}',
+      weather: 'true', 'weather-custom': 'true', 'weather-url': 'https://proxy.example/v7/weather/now?location={location}',
       'weather-location': '101280601', language: 'zh-Hant',
     })) win.localStorage.setItem('clockmods_legacy.' + name, value);
     let url = '';
@@ -158,5 +158,37 @@ it('upgrades an old proxy path and maps Weather v1 without losing zeroes or corr
     expect(saved().humidity).toBe('72');
     respond({ data: { city: '北京', temperature: '10', text: '晴' } });
     expect(saved().temperature).toBe('10');
+  } finally { win.close(); }
+});
+
+it('resolves the city and uses the shared Worker even with a previously saved custom endpoint', () => {
+  const dom = new JSDOM(html, { url: 'https://clock.example/', runScripts: 'outside-only' });
+  const win = dom.window;
+  try {
+    for (const [name, value] of Object.entries({
+      weather: 'true', 'weather-url': 'https://proxy.example/v7/weather/now?location={location}',
+      'weather-location': '101280601', language: 'zh-Hant',
+    })) win.localStorage.setItem('clockmods_legacy.' + name, value);
+    let url = '';
+    let respond!: (body: unknown) => void;
+    win.XMLHttpRequest = class {
+      status = 200;
+      readyState = 4;
+      responseText = '';
+      onreadystatechange!: () => void;
+      open(_method: string, target: string) { url = target; }
+      send() {
+        respond = body => { this.responseText = JSON.stringify(body); this.onreadystatechange(); };
+      }
+      abort() {}
+    };
+    win.eval(script);
+    const base = 'https://clockmods-weather.ibristlecone.workers.dev';
+    expect(url).toBe(base + '/geo/v2/city/lookup?location=101280601&number=1&lang=zh-hant');
+    respond({ code: '200', location: [{ id: '101280601', name: '深圳', lat: '22.547', lon: '114.091' }] });
+    expect(url).toBe(base + '/weather/v1/current/22.55/114.09?localTime=true&lang=zh-hant');
+    respond({ condition: { text: '晴' }, temperature: { value: 0 } });
+    expect(JSON.parse(win.localStorage.getItem('clockmods_legacy.weather-cache')!))
+      .toMatchObject({ city: '深圳', temperature: '0' });
   } finally { win.close(); }
 });

@@ -19,7 +19,7 @@
     transition: 'fade', font: 'system', language: 'zh-Hans', 'date-pattern': 'yyyy年M月d日 EEEE',
     message: '', 'time-scale': '88', 'date-scale': '55', 'time-color': '#ffffff', 'date-color': '#ffffff',
     'background-color': '#101418', 'use-image': false, dim: false, 'schedule-dim': false,
-    'dim-start': '22:00', 'dim-end': '06:00', weather: false, 'weather-url': '', 'weather-location': '',
+    'dim-start': '22:00', 'dim-end': '06:00', weather: false, 'weather-custom': false, 'weather-url': '', 'weather-location': '',
     'weather-interval': '30', 'network-time': false, 'time-url': '', 'sync-interval': '60',
     theme: 'classic', 'panel-color': '#1d2631', 'accent-color': '#a8c7fa', 'card-shadow': true, 'auto-ink': true,
     'weather-transition': 'fade', 'supporting-scale': '100', 'temperature-unit': 'celsius', 'date-size':'0', 'support-size':'0', 'font-name':'', 'font-weight':'auto'
@@ -376,8 +376,39 @@
       windDir: direction, windScale: typeof wind.scale === 'number' ? String(wind.scale) : ''
     };
   }
+  var workerBase = 'https://clockmods-weather.ibristlecone.workers.dev', resolvedCity = null;
   function fetchWeather() {
-    if (!prefs.weather || !prefs['weather-url']) return;
+    if (!prefs.weather) return;
+    if (prefs['weather-custom']) {
+      if (!prefs['weather-url']) return;
+      fetchCustomWeather();
+      return;
+    }
+    var location = prefs['weather-location'].trim();
+    if (!location) return;
+    var lang = prefs.language === 'en' ? 'en' : prefs.language === 'zh-Hant' ? 'zh-hant' : 'zh';
+    var key = lang + ':' + location;
+    function current(city) {
+      getWeather(workerBase + '/weather/v1/current/' + city.coords + '?localTime=true&lang=' + lang, function (data) {
+        data.city = city.name;
+        showWeather(data);
+      });
+    }
+    if (resolvedCity && resolvedCity.key === key) {
+      current(resolvedCity);
+      return;
+    }
+    getWeather(workerBase + '/geo/v2/city/lookup?location=' + encodeURIComponent(location) +
+      '&number=1&lang=' + lang, function (data) {
+      var row = data.location && data.location[0];
+      if (data.code !== '200' || !row || !row.id || !row.lat || !row.lon) throw new Error('Unknown city');
+      var lat = Number(row.lat), lon = Number(row.lon);
+      if (!(Math.abs(lat) <= 90 && Math.abs(lon) <= 180)) throw new Error('Invalid coordinates');
+      resolvedCity = { key: key, name: row.name, coords: lat.toFixed(2) + '/' + lon.toFixed(2) };
+      current(resolvedCity);
+    });
+  }
+  function fetchCustomWeather() {
     var url = prefs['weather-url'].replace(/\{location\}/g,encodeURIComponent(prefs['weather-location']));
     // Upgrade a saved proxy URL while leaving unrelated custom endpoints unchanged.
     url = url.replace(/\/v7\/weather\/now(?=[?#]|$)/, '/weather');
@@ -386,13 +417,22 @@
     }
     if (url.indexOf('location=') < 0) url += (url.indexOf('?')<0?'?':'&')+'location='+encodeURIComponent(prefs['weather-location']);
     url = safeUrl(url); if (!url) { status('Invalid weather URL'); return; }
+    getWeather(url, showWeather);
+  }
+  function showWeather(body) {
+    weather = parseWeather(body);
+    write('weather-cache', JSON.stringify(weather));
+    status('');
+    supportingItems();
+  }
+  function getWeather(url, receive) {
     var token = generation, xhr = new win.XMLHttpRequest(); request = xhr;
     xhr.open('GET',url,true); xhr.timeout = 15000;
     xhr.onprogress=function(event){if(event.loaded>1048576)xhr.abort();};
     xhr.onreadystatechange = function () {
       if (xhr.readyState !== 4 || token !== generation) return;
       if (xhr.status >= 200 && xhr.status < 300 && xhr.responseText.length <= 1048576) {
-        try { var body = JSON.parse(xhr.responseText); weather = parseWeather(body); write('weather-cache',JSON.stringify(weather)); status(''); supportingItems(); }
+        try { receive(JSON.parse(xhr.responseText)); }
         catch (ignore) { status('Weather response unavailable'); }
       } else status('Weather unavailable');
     };

@@ -218,6 +218,7 @@
             <fieldset class="settings-section">
               <legend>天气</legend>
               <label class="check-label"><input id="pref-weather" type="checkbox" /> 显示实时天气</label>
+              <label class="check-label"><input id="pref-weather-custom" type="checkbox" /> 使用自定义天气代理</label>
               <div class="settings-grid settings-grid--two compact-top">
                 <label class="field-label">天气代理地址
                   <input id="pref-weather-url" class="field-control" type="text" maxlength="240" placeholder="https://example.com/weather" />
@@ -236,7 +237,7 @@
                   <option value="720">每 12 小时</option>
                 </select>
               </label>
-              <p class="field-help">使用示例代理时，地址末尾加 /weather 并填写城市 ID。支持和风天气 v1 或自定义天气数据。私钥请保留在服务端。</p>
+              <p class="field-help">默认只需填写城市 ID。勾选自定义代理后才使用上方地址。私钥请保留在服务端。</p>
               <div id="weather-attribution" class="weather-attribution">天气服务由和风天气驱动</div>
             </fieldset>
 

@@ -6,6 +6,10 @@
 
 ### XHR 天气代理
 
+天气默认通过 `https://clockmods-weather.ibristlecone.workers.dev` 请求和风天气。客户端只发送查询参数，签名由 Worker 完成。超额或请求失败时不会自动直连。填写城市 ID 即可，页面先通过 GeoAPI v2 解析城市，再请求天气 v1 实况。要恢复原有自建代理，请勾选「使用自定义天气代理」，旧地址仍会保留。
+
+#### 可选的自定义代理
+
 建议使用同源代理，避免旧内核的跨域与服务端 TLS 支持差异。代理地址中的 `{location}` 会替换为配置的城市 ID；没有占位符时会追加 `location` 查询参数。
 
 部署 [Cloudflare Worker 示例](../proxy/cloudflare-worker.js) 后，在浏览器中填写 `https://<Worker 域名>/weather` 和城市 ID。示例通过 GeoAPI v2 查询坐标，再请求天气 v1 实况，页面读取 `condition`、`temperature.value` 和相对湿度等字段。已保存的旧实况路径会在请求时切换到 `/weather`。
