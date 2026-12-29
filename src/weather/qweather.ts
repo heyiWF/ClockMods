@@ -130,7 +130,7 @@ export async function readWeatherJson(response: Response): Promise<Record<string
 async function requestRaw(
   config: QWeatherConfig,
   path: string,
-  nowSeconds: number
+  nowSeconds: () => number
 ): Promise<Record<string, unknown>> {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), TIMEOUT_MS);
@@ -149,7 +149,7 @@ async function requestRaw(
         config.developerId,
         config.projectId,
         config.privateKeyBase64,
-        nowSeconds
+        nowSeconds()
       )}`;
     }
     const response = await fetch(url, { headers, signal: controller.signal, redirect: 'error' });
@@ -209,7 +209,7 @@ function coordinates({ latitude, longitude }: WeatherPoint): string {
   return formatCoordinate(latitude) + '/' + formatCoordinate(longitude);
 }
 
-async function lookupLocation(config: QWeatherConfig, query: string, nowSeconds: number): Promise<Json> {
+async function lookupLocation(config: QWeatherConfig, query: string, nowSeconds: () => number): Promise<Json> {
   const body = await requestRaw(
     config,
     `/geo/v2/city/lookup?location=${query}&range=cn&number=1&lang=${config.lang}`,
@@ -222,7 +222,7 @@ async function lookupLocation(config: QWeatherConfig, query: string, nowSeconds:
 }
 
 export async function locationAt(
-  config: QWeatherConfig, latitude: number, longitude: number, nowSeconds: number
+  config: QWeatherConfig, latitude: number, longitude: number, nowSeconds: () => number
 ): Promise<WeatherPoint> {
   if (!validCoordinates(latitude, longitude)) throw new QWeatherError('Invalid weather coordinates');
   const location = await lookupLocation(config, formatLocation(latitude, longitude), nowSeconds);
@@ -232,7 +232,7 @@ export async function locationAt(
 }
 
 export async function savedLocation(
-  config: QWeatherConfig, point: WeatherPoint, nowSeconds: number
+  config: QWeatherConfig, point: WeatherPoint, nowSeconds: () => number
 ): Promise<WeatherPoint> {
   if (validCoordinates(point.latitude, point.longitude)) return point;
   const location = await lookupLocation(config, encodeURIComponent(point.locationId), nowSeconds);
@@ -287,7 +287,7 @@ function currentIcon(code: string, localTime: string): string {
 }
 
 export async function fetchCurrent(
-  config: QWeatherConfig, point: WeatherPoint, detailed: boolean, nowSeconds: number
+  config: QWeatherConfig, point: WeatherPoint, detailed: boolean, nowSeconds: () => number
 ): Promise<WeatherDisplayData> {
   const now = await requestRaw(
     config, `/weather/v1/current/${coordinates(point)}?localTime=true&lang=${config.lang}`, nowSeconds
@@ -313,7 +313,7 @@ export async function fetchCurrent(
 }
 
 async function buildDetail(
-  config: QWeatherConfig, now: Json, latitude: number, longitude: number, nowSeconds: number
+  config: QWeatherConfig, now: Json, latitude: number, longitude: number, nowSeconds: () => number
 ): Promise<WeatherDetail> {
   const warning = await fetchWarning(config, latitude, longitude, nowSeconds);
   const air = await fetchAirQuality(config, latitude, longitude, nowSeconds);
@@ -335,7 +335,7 @@ async function fetchWarning(
   config: QWeatherConfig,
   latitude: number,
   longitude: number,
-  nowSeconds: number
+  nowSeconds: () => number
 ): Promise<string | null> {
   try {
     const body = await requestRaw(
@@ -356,7 +356,7 @@ async function fetchAirQuality(
   config: QWeatherConfig,
   latitude: number,
   longitude: number,
-  nowSeconds: number
+  nowSeconds: () => number
 ): Promise<{ value: string | null; category: string | null }> {
   try {
     const body = await requestRaw(
@@ -378,7 +378,7 @@ async function fetchAirQuality(
 }
 
 export async function fetchDaily(
-  config: QWeatherConfig, point: WeatherPoint, nowSeconds: number, days: 3 | 7 = 3
+  config: QWeatherConfig, point: WeatherPoint, nowSeconds: () => number, days: 3 | 7 = 3
 ): Promise<DailyForecastData> {
   const body = await requestRaw(
     config, `/weather/v1/daily/${coordinates(point)}?localTime=true&lang=${config.lang}&days=${days}`,

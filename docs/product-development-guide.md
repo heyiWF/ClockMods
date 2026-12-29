@@ -6,7 +6,9 @@
 
 ### 天气代理与可选直连
 
-天气默认通过 `https://clockmods-weather.ibristlecone.workers.dev` 请求和风天气。客户端只发送查询参数，签名由 Worker 完成。超额或请求失败时不会自动直连。浏览器默认不读取或覆盖旧凭据。只有在构建前设置 `VITE_QWEATHER_DIRECT=true` 才会恢复旧设置和客户端签名。Pages 工作流对应仓库变量为 `CLOCKMODS_WEB_DIRECT_WEATHER`，设为 `true` 后重新构建即可恢复旧版，取消变量并重建可切回 Worker。
+天气默认通过 `https://clockmods-weather.ibristlecone.workers.dev` 请求和风天气。客户端只发送查询参数，签名由 Worker 完成。超额或请求失败时不会自动直连。
+
+备用直连模式默认关闭。启用后，客户端用用户提供的独立测试密钥为每次直连请求单独签发 Ed25519 JWT。代理请求不附加客户端凭据。`iat` 回退 30 秒，`exp` 为 `iat` 加 900 秒。构建产物不包含私钥或固定 Token。浏览器默认不读取或覆盖旧凭据。只有在构建前设置 `VITE_QWEATHER_DIRECT=true` 才会恢复旧设置和客户端签名。Pages 工作流对应仓库变量为 `CLOCKMODS_WEB_DIRECT_WEATHER`，设为 `true` 后重新构建即可恢复旧版，取消变量并重建可切回 Worker。
 
 直连模式在设置中填写和风控制台「设置」分配的[专属 API Host](https://dev.qweather.com/docs/configuration/api-host/)（仅域名，不含协议和路径）、凭据 ID、开发者 ID、项目 ID 与 PKCS#8 Ed25519 私钥 Base64，浏览器生成 JWT 请求天气。自动定位需要浏览器位置权限，也可手动选城市。天气支持缓存、更新间隔、详细轮播与摄氏 / 华氏切换。
 

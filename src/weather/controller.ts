@@ -96,7 +96,7 @@ function requestPosition(): Promise<GeolocationPosition> {
 async function resolvePoint(config: QWeatherConfig, manual: boolean): Promise<WeatherPoint> {
   if (!manual) {
     const { coords } = await requestPosition();
-    return locationAt(config, coords.latitude, coords.longitude, nowSeconds());
+    return locationAt(config, coords.latitude, coords.longitude, nowSeconds);
   }
 
   const point = {
@@ -120,7 +120,7 @@ async function resolvePoint(config: QWeatherConfig, manual: boolean): Promise<We
       point.district = entry.districtEn;
     }
   }
-  return savedLocation(config, point, nowSeconds());
+  return savedLocation(config, point, nowSeconds);
 }
 
 export type WeatherListener = (state: WeatherState) => void;
@@ -202,7 +202,7 @@ export class WeatherController {
       const config = currentConfig();
       const point = await resolvePoint(config, manual);
       if (!this.running || generation !== this.generation) return;
-      const data = await fetchCurrent(config, point, this.detailedRequired(), nowSeconds());
+      const data = await fetchCurrent(config, point, this.detailedRequired(), nowSeconds);
       if (!this.running || generation !== this.generation) return;
       saveWeather(data, manual ? WEATHER_LOCATION_MANUAL : WEATHER_LOCATION_AUTOMATIC);
       this.hasData = true;
@@ -302,14 +302,14 @@ export class DailyForecastController {
       const config = currentConfig();
       const point = await resolvePoint(config, manual);
       if (!this.running || generation !== this.generation) return;
-      let data = await fetchDaily(config, point, nowSeconds());
+      let data = await fetchDaily(config, point, nowSeconds);
       if (!this.running || generation !== this.generation) return;
       const coversToday = (forecast: typeof data) =>
         coversForecastWindow(forecast, timeSource.now(), prefs.getTimeZoneId());
       if (!coversToday(data)) {
         // Around midnight the provider may still start its three-day response yesterday.
         try {
-          const extended = await fetchDaily(config, point, nowSeconds(), 7);
+          const extended = await fetchDaily(config, point, nowSeconds, 7);
           if (coversToday(extended)) data = extended;
         } catch {
           // Keep the dated rows we did receive and retry the missing day shortly.

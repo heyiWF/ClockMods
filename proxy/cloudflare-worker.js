@@ -63,23 +63,25 @@ export default {
       return json({ code: '500', error: 'Weather proxy signing is not configured' }, 500, origin);
     }
 
-    let token;
-    try {
-      token = await createToken(
-        env.QWEATHER_CREDENTIAL_ID,
-        env.QWEATHER_DEVELOPER_ID,
-        env.QWEATHER_PROJECT_ID,
-        env.QWEATHER_PRIVATE_KEY,
-        Math.floor(Date.now() / 1000)
-      );
-    } catch (error) {
-      return json({ code: '401', error: 'Weather proxy signing is not configured' }, 500, origin);
-    }
-
-    const get = (route) => fetch(`https://${host}${route}`, {
-      headers: { Authorization: `Bearer ${token}` },
-      redirect: 'error',
-    });
+    // Resolve the signing time for each upstream request, including legacy city lookups.
+    const get = async (route) => {
+      let token;
+      try {
+        token = await createToken(
+          env.QWEATHER_CREDENTIAL_ID,
+          env.QWEATHER_DEVELOPER_ID,
+          env.QWEATHER_PROJECT_ID,
+          env.QWEATHER_PRIVATE_KEY,
+          Math.floor(Date.now() / 1000)
+        );
+      } catch {
+        return json({ code: '500', error: 'Weather proxy signing is not configured' }, 500, origin);
+      }
+      return fetch('https://' + host + route, {
+        headers: { Authorization: 'Bearer ' + token },
+        redirect: 'error',
+      });
+    };
     const upstream = await get(path);
     const body = await upstream.text();
     return new Response(body, {
@@ -89,7 +91,7 @@ export default {
         'content-type': upstream.headers.get('content-type') || 'application/json',
         // Let the browser reuse a response for a minute; the app schedules its own
         // refreshes well above that.
-        'cache-control': 'public, max-age=60',
+        'cache-control': upstream.ok ? 'public, max-age=60' : 'no-store',
       },
     });
   },

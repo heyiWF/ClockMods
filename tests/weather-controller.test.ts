@@ -111,7 +111,11 @@ it('requests current weather and fills the new third date at midnight', async ()
   expect(mocks.weather).toHaveBeenCalledTimes(2);
   expect(mocks.forecast).toHaveBeenCalledTimes(3);
   expect(mocks.forecast.mock.calls[2]).toEqual([expect.anything(),
-    { locationId: 'city', city: 'City', district: 'District', latitude: 23, longitude: 113 }, expect.any(Number), 7]);
+    { locationId: 'city', city: 'City', district: 'District', latitude: 23, longitude: 113 }, expect.any(Function), 7]);
+  const signingTime = mocks.forecast.mock.calls[2][2];
+  expect(signingTime()).toBe(Math.floor(Date.now() / 1000));
+  vi.setSystemTime(Date.now() + 960_000);
+  expect(signingTime()).toBe(Math.floor(Date.now() / 1000));
   expect(mocks.forecast.mock.calls[2][1]).toBe(mocks.forecast.mock.calls[1][1]);
   const rows = listener.mock.calls[listener.mock.calls.length - 1][0].data.entries;
   expect(rows.map((row: {fxDate: string}) => row.fxDate)).toContain('2027-01-03');
