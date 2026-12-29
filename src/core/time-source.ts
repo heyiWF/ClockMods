@@ -1,3 +1,4 @@
+import { DIRECT_WEATHER } from '../weather/host';
 /**
  * Optional network-calibrated time.
  *
@@ -78,7 +79,7 @@ class TimeSource {
   private endpoint(): string {
     const configured = prefs.getTimeSourceUrl();
     if (configured) return configured;
-    const proxy = prefs.getQWeatherProxy();
+    const proxy = DIRECT_WEATHER ? prefs.getQWeatherProxy() : '';
     if (proxy) return proxy;
     return `${location.origin}${location.pathname}`;
   }

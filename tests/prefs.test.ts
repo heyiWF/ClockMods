@@ -5,6 +5,7 @@
  * The Android test only covered the status-icon scale, which the web build drops,
  * so it exercises the normalizers and defaults that survived instead.
  */
+import { DIRECT_WEATHER, WEATHER_WORKER } from '../src/weather/host';
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
   argbFromHex,
@@ -117,7 +118,17 @@ describe('weather location mode', () => {
 });
 
 describe('weather configuration', () => {
-  it('requires either a full credential set or a proxy', () => {
+  it.skipIf(DIRECT_WEATHER)('uses the Worker even with old direct credentials and custom proxy settings', () => {
+    localStorage.setItem('clock_prefs.web_qweather_private_key', 'old-key');
+    localStorage.setItem('clock_prefs.web_qweather_proxy', 'https://old.test');
+    expect(prefs.isWeatherConfigured()).toBe(true);
+    expect(prefs.getQWeatherProxy()).toBe(WEATHER_WORKER);
+    expect(prefs.getQWeatherPrivateKey()).toBe('');
+    prefs.setQWeatherCredentials('', '', '', '', 'new-key', '');
+    expect(localStorage.getItem('clock_prefs.web_qweather_private_key')).toBe('old-key');
+  });
+
+  it.runIf(DIRECT_WEATHER)('requires either a full credential set or a proxy', () => {
     expect(prefs.isWeatherConfigured()).toBe(false);
     prefs.setQWeatherCredentials('example.xy.qweatherapi.com', 'replace-with-id', 'dev', 'p', 'k', '');
     expect(prefs.isWeatherConfigured()).toBe(false);
@@ -154,7 +165,7 @@ describe('restoreDefaults', () => {
     expect(prefs.isWeatherEnabled()).toBe(false);
     expect(prefs.getSupportingScale()).toBe(1);
     expect(prefs.isThemeAutoInk()).toBe(true);
-    expect(prefs.getQWeatherCredentialId()).toBe('cred');
+    expect(prefs.getQWeatherCredentialId()).toBe(DIRECT_WEATHER ? 'cred' : '');
   });
 });
 

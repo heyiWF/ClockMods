@@ -1,3 +1,4 @@
+import { DIRECT_WEATHER, WEATHER_WORKER } from './host';
 /**
  * Weather and 3-day forecast controllers.
  *
@@ -29,6 +30,7 @@ const LOCATION_TIMEOUT_MS = 15000;
 const FORECAST_RETRY_MS = 5 * 60 * 1000;
 
 function currentConfig(): QWeatherConfig {
+  if (!DIRECT_WEATHER) return { proxy: WEATHER_WORKER, lang: apiLang() };
   return {
     apiHost: prefs.getQWeatherApiHost(),
     credentialId: prefs.getQWeatherCredentialId(),
