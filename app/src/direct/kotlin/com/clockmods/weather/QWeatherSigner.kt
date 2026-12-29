@@ -9,6 +9,8 @@ import java.security.Security
 import java.security.spec.PKCS8EncodedKeySpec
 
 object QWeatherSigner {
+    private const val CLOCK_SKEW_SECONDS = 30L
+    private const val JWT_LIFETIME_SECONDS = 900L
     private const val BASE64_URL = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"
 
     @JvmStatic
@@ -24,8 +26,8 @@ object QWeatherSigner {
             Security.addProvider(EdDSASecurityProvider())
         }
         val header = "{\"alg\":\"EdDSA\",\"kid\":\"$credentialId\"}"
-        val issuedAt = nowSeconds - 30L
-        val payload = "{\"iss\":\"$developerId\",\"sub\":\"$projectId\",\"iat\":$issuedAt,\"exp\":${issuedAt + 900L}}"
+        val issuedAt = nowSeconds - CLOCK_SKEW_SECONDS
+        val payload = "{\"iss\":\"$developerId\",\"sub\":\"$projectId\",\"iat\":$issuedAt,\"exp\":${issuedAt + JWT_LIFETIME_SECONDS}}"
         val signingInput = base64Url(header.toByteArray(StandardCharsets.UTF_8)) + "." +
             base64Url(payload.toByteArray(StandardCharsets.UTF_8))
         val privateKey: PrivateKey = EdDSAPrivateKey(PKCS8EncodedKeySpec(decodeBase64(privateKeyBase64)))
